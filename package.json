@@ -1,0 +1,46 @@
+{
+  "name": "accountant-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Desktop application shell for the accounting API (Electron + React + TypeScript)",
+  "main": "dist/main/index.js",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "clean": "node scripts/clean-output.cjs dist",
+    "build:main": "tsc -p tsconfig.main.json",
+    "build:renderer": "vite build",
+    "build": "npm run clean && npm run build:main && npm run build:renderer",
+    "typecheck": "tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.renderer.json --noEmit",
+    "test": "vitest run",
+    "dev": "npm run build && electron .",
+    "start": "electron .",
+    "smoke:electron": "node scripts/smoke-electron.cjs",
+    "tour:lab": "node scripts/lab-tour-electron.cjs",
+    "generate:countries": "node scripts/generate-countries.cjs",
+    "tour:identity": "node scripts/identity-tour-electron.cjs",
+    "tour:master-data": "node scripts/master-data-tour-electron.cjs",
+    "test-api:reset": "node scripts/phase3-test-api.cjs reset",
+    "test-api:start": "node scripts/phase3-test-api.cjs start"
+  },
+  "dependencies": {
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.7",
+    "@types/node": "^24.13.4",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "electron": "44.3.0",
+    "jsdom": "^27.4.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.0",
+    "vitest": "^5.0.0",
+    "world-countries": "^5.1.0"
+  }
+}

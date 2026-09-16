@@ -1,0 +1,205 @@
+/* Unauthenticated identity surface and status screens (Phase 3). Compact,
+   focused, on the approved tokens; not a marketing page, not a giant card. */
+.identity-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  overflow: auto;
+  padding: 10vh var(--space-4) var(--space-4);
+  background: var(--color-app-bg);
+}
+
+.identity-screen--quiet {
+  justify-content: center;
+  padding-top: var(--space-4);
+}
+
+.identity-panel {
+  width: min(100%, 460px);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.identity-panel__header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.identity-panel__title {
+  font: var(--text-page-title);
+}
+
+.identity-panel__subtitle {
+  font: var(--text-secondary);
+  color: var(--color-text-secondary);
+}
+
+.identity-panel__tabs {
+  margin: 0 calc(-1 * var(--space-5));
+  padding: 0 var(--space-5);
+}
+
+.identity-panel__body {
+  padding-top: var(--space-1);
+}
+
+.identity-panel__note {
+  font: var(--text-meta);
+  color: var(--color-text-muted);
+}
+
+.identity-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.identity-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+}
+
+.identity-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.identity-fieldset + .identity-fieldset {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.identity-fieldset__legend {
+  /* Keep the legend in normal flow so the divider sits above it, not through it. */
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font: var(--text-section);
+}
+
+.identity-fieldset__legend + * {
+  clear: both;
+}
+
+.field-row--pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.identity-screen__footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  font: var(--text-meta);
+  color: var(--color-text-muted);
+}
+
+.identity-status {
+  width: min(100%, 420px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.identity-status__title {
+  font: var(--text-section);
+  font-size: 14px;
+}
+
+.identity-status__text {
+  font: var(--text-secondary);
+  color: var(--color-text-secondary);
+}
+
+.identity-status__meta {
+  font: var(--text-meta);
+  color: var(--color-text-muted);
+}
+
+/* Password show/hide as a text button inside the input shell. */
+.input__button--text {
+  width: auto;
+  padding: 0 var(--space-2);
+  font: var(--text-meta);
+  font-weight: 500;
+}
+
+/* Top-bar company context and user menu. */
+.topbar__company {
+  font: var(--text-label);
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 320px;
+}
+
+.topbar__company-switch,
+.topbar__user {
+  height: var(--control-height-sm);
+  padding: 0 var(--space-1) 0 var(--space-2);
+  color: var(--color-text);
+}
+
+.topbar__user-name {
+  font: var(--text-secondary);
+  color: var(--color-text);
+  max-width: 220px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu__header {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-1);
+}
+
+.menu__identity {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.menu__identity-name {
+  font: var(--text-label);
+  color: var(--color-text);
+}
+
+.menu__identity-meta {
+  font: var(--text-meta);
+  color: var(--color-text-muted);
+}
+
+.menu__item--selected {
+  font-weight: 600;
+}
+
+.menu__item--selected::before {
+  content: "✓ ";
+  color: var(--color-primary);
+}
+
+.workspace-notice {
+  padding: var(--space-3) var(--space-5) 0;
+}

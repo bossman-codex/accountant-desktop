@@ -1,0 +1,29 @@
+/// <reference types="vitest/config" />
+import { fileURLToPath } from "node:url";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+const root = fileURLToPath(new URL(".", import.meta.url));
+
+// The renderer is a static bundle loaded from a file: URL by the Electron main
+// process. No dev server is used, so the strict CSP in index.html needs no
+// development exceptions.
+export default defineConfig({
+  root: root + "src/renderer",
+  base: "./",
+  publicDir: false,
+  cacheDir: root + "node_modules/.vite",
+  plugins: [react()],
+  build: {
+    outDir: root + "dist/renderer",
+    emptyOutDir: true,
+    target: "chrome130",
+    sourcemap: false,
+  },
+  test: {
+    dir: root + "tests",
+    environment: "jsdom",
+    setupFiles: [root + "tests/setup.ts"],
+    include: ["**/*.test.{ts,tsx}"],
+  },
+});

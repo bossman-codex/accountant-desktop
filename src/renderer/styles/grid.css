@@ -1,0 +1,183 @@
+/* TransactionGrid: dense row-based entry. */
+.grid {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.grid__scroll {
+  overflow: auto;
+  /* Flex items default to min-width auto, which would defeat the scroll region. */
+  min-width: 0;
+}
+
+.grid__table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font: var(--text-table);
+}
+
+.grid__col-number {
+  width: 36px;
+}
+
+.grid__col-remove {
+  width: 32px;
+}
+
+.grid__header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 28px;
+  padding: 0 var(--space-2);
+  background: var(--color-surface-muted);
+  border-bottom: 1px solid var(--color-border);
+  font: var(--text-label);
+  color: var(--color-text-secondary);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grid__header--right {
+  text-align: right;
+}
+
+.grid__header--number {
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.grid__cell {
+  padding: 2px 3px;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.grid__cell--number {
+  padding: 0;
+  height: 32px;
+  vertical-align: middle;
+  text-align: center;
+  font: var(--text-meta);
+  color: var(--color-text-muted);
+}
+
+.grid__cell--display {
+  height: 32px;
+  padding: 0 var(--space-2);
+  line-height: 32px;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grid__cell--right {
+  text-align: right;
+}
+
+.grid__cell .input {
+  height: 28px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.grid__row:hover .grid__cell .input {
+  border-color: var(--color-border);
+}
+
+/* Keep cells quiet: the clear button appears only for the hovered or focused row. */
+.grid__cell .input__button {
+  display: none;
+}
+
+.grid__row:hover .input__button,
+.grid__cell .input:focus-within .input__button {
+  display: inline-flex;
+}
+
+.grid__cell .input:focus-within {
+  border-color: var(--color-focus);
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-focus);
+}
+
+.grid__cell .field--invalid .input {
+  border-color: var(--color-danger);
+}
+
+.grid__cell .field--invalid .input:focus-within {
+  box-shadow: 0 0 0 1px var(--color-danger);
+}
+
+.grid__cell:focus-within {
+  background: var(--color-badge-info-bg);
+}
+
+.grid__row--invalid .grid__cell--number {
+  color: var(--color-danger);
+}
+
+.grid__row-error td {
+  padding: 0 var(--space-2) var(--space-1) 44px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.grid__cell--remove {
+  padding: 0;
+  height: 32px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.grid__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.grid__remove:hover {
+  background: var(--color-badge-danger-bg);
+  color: var(--color-danger);
+}
+
+.grid__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.grid__footer-extra {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-right: var(--space-2);
+  font: var(--text-secondary);
+  color: var(--color-text-secondary);
+}
+
+.grid__total {
+  font: var(--text-label);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}

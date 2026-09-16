@@ -1,0 +1,277 @@
+import { app, BrowserWindow, ipcMain, safeStorage, session } from "electron";
+import { existsSync } from "node:fs";
+import { isAbsolute, join } from "node:path";
+import { ApiClient } from "../api/client";
+import { checkHealth } from "../api/health.api";
+import { masterDataApi } from "../api/master-data.api";
+import { ledgerApi } from "../api/ledger.api";
+import { ApiClientError } from "../api/errors";
+import { readDesktopConfig } from "../config/api";
+import type { IdentitySnapshot } from "../shared/identity.types";
+import {
+  IPC_CHANNELS,
+  type HealthResponse,
+  type Result,
+  type StartupInfo,
+} from "../shared/ipc.types";
+import { IdentityManager } from "./identity";
+import {
+  parseAcceptInvitationInput,
+  parseCreateCompanyInput,
+  parseOrganizationId,
+  parseSignInInput,
+} from "./identity-input";
+import {
+  parseAccountCreate,
+  parseAccountListQuery,
+  parseBankAccountCreate,
+  parseBankAccountListQuery,
+  parseCustomerCreate,
+  parseCustomerUpdate,
+  parseId,
+  parseListQuery,
+  parsePeriodCreate,
+  parsePeriodListQuery,
+  parseSupplierCreate,
+  parseSupplierUpdate,
+} from "./master-data-input";
+import {
+  parseExpenseInput,
+  parseExpenseList,
+  parseIdList,
+  parseJournalListQuery,
+  parseJournalReverse,
+  parseLedgerId,
+  parseOpenDocuments,
+  parsePaymentInput,
+  parsePaymentList,
+  parseReportRequest,
+  parseTaxOptionsQuery,
+  parseTradeBatch,
+  parseTradeIds,
+  parseTradeList,
+  parseTradeRef,
+  parseVoucherBatch,
+} from "./ledger-input";
+import { trustedSender } from "./security";
+import { PreferenceStore, SessionStore } from "./session-store";
+import { createWindow, rendererUrl } from "./window";
+
+// Development only: read the desktop .env next to package.json. Production
+// builds take configuration from the launching environment.
+let envLoadFailed = false;
+try {
+  const path = join(app.getAppPath(), ".env");
+  if (
+    !app.isPackaged &&
+    process.env.DESKTOP_ENV !== "production" &&
+    existsSync(path)
+  )
+    process.loadEnvFile(path);
+} catch {
+  envLoadFailed = true;
+}
+
+// Development only: isolated profile directory for test runs, so a smoke test
+// never touches the developer's own stored session.
+if (!app.isPackaged) {
+  const dir = process.env.DESKTOP_USER_DATA_DIR;
+  if (dir && isAbsolute(dir)) app.setPath("userData", dir);
+}
+
+const config = readDesktopConfig(
+  envLoadFailed ? {} : process.env,
+  app.isPackaged,
+);
+
+const configurationError: Result<never> = config.ok
+  ? { ok: false, error: unreachable() }
+  : config;
+
+function unreachable() {
+  return {
+    code: "API_CONFIGURATION_ERROR",
+    message: "API configuration is missing.",
+    status: null,
+    kind: "configuration" as const,
+    isNetworkError: false,
+  };
+}
+
+const identity = new IdentityManager({
+  store: new SessionStore(app.getPath("userData"), safeStorage),
+  preferences: new PreferenceStore(app.getPath("userData")),
+  emit: (snapshot: IdentitySnapshot) => {
+    for (const window of BrowserWindow.getAllWindows())
+      if (!window.isDestroyed())
+        window.webContents.send(IPC_CHANNELS.identityChanged, snapshot);
+  },
+});
+const client = config.ok ? new ApiClient(config.data, fetch, identity.security()) : null;
+if (client) identity.attach(client);
+// Master data is always scoped to the active organization resolved in main.
+const masterData = client ? masterDataApi(client, () => identity.state.activeOrganizationId) : null;
+const books = client ? ledgerApi(client, () => identity.state.activeOrganizationId) : null;
+
+void app
+  .whenReady()
+  .then(() => {
+    session.defaultSession.setPermissionRequestHandler((_c, _p, callback) =>
+      callback(false),
+    );
+    session.defaultSession.setPermissionCheckHandler(() => false);
+
+    const authorize = (
+      event: Electron.IpcMainInvokeEvent,
+      args: unknown[],
+      count: number,
+    ) => {
+      if (
+        !trustedSender(
+          {
+            knownWindow: !!BrowserWindow.fromWebContents(event.sender),
+            mainFrame: event.senderFrame === event.sender.mainFrame,
+            url: event.senderFrame?.url ?? "",
+            argumentCount: args.length,
+          },
+          rendererUrl,
+          count,
+        )
+      )
+        throw new Error("Unapproved IPC request.");
+    };
+
+    /** Registers a fixed channel with an exact argument count. */
+    const fixed = (
+      channel: string,
+      count: number,
+      run: (args: unknown[]) => unknown,
+    ) =>
+      ipcMain.handle(channel, (event, ...args: unknown[]) => {
+        authorize(event, args, count);
+        if (!client) return configurationError;
+        return run(args);
+      });
+
+    ipcMain.handle(
+      IPC_CHANNELS.startup,
+      (event, ...args: unknown[]): StartupInfo => {
+        authorize(event, args, 0);
+        return {
+          version: app.getVersion(),
+          environment: config.ok ? config.data.environment : "development",
+          config: config.ok
+            ? { ok: true, data: { apiBaseUrl: config.data.apiBaseUrl } }
+            : config,
+        };
+      },
+    );
+
+    // Concurrent health requests share one in-flight probe.
+    let pending: Promise<Result<HealthResponse>> | null = null;
+    fixed(IPC_CHANNELS.health, 0, () => {
+      if (!pending)
+        pending = checkHealth(client!).finally(() => {
+          pending = null;
+        });
+      return pending;
+    });
+
+    // Identity: fixed channels, validated argument shapes, no token in results.
+    fixed(IPC_CHANNELS.identityState, 0, () => identity.getState());
+    fixed(IPC_CHANNELS.identityBootstrapStatus, 0, () => identity.bootstrapStatus());
+    fixed(IPC_CHANNELS.identityRefresh, 0, () => identity.refresh());
+    fixed(IPC_CHANNELS.identitySignOut, 0, () => identity.signOut());
+    fixed(IPC_CHANNELS.identitySignIn, 1, (args) => {
+      const input = parseSignInInput(args[0]);
+      return input.ok ? identity.signIn(input.data) : input;
+    });
+    fixed(IPC_CHANNELS.identityCreateCompany, 1, (args) => {
+      const input = parseCreateCompanyInput(args[0]);
+      return input.ok ? identity.createCompany(input.data) : input;
+    });
+    fixed(IPC_CHANNELS.identityAcceptInvitation, 1, (args) => {
+      const input = parseAcceptInvitationInput(args[0]);
+      return input.ok ? identity.acceptInvitation(input.data) : input;
+    });
+    fixed(IPC_CHANNELS.identitySelectOrganization, 1, (args) => {
+      const input = parseOrganizationId(args[0]);
+      return input.ok ? identity.selectOrganization(input.data) : input;
+    });
+
+    // Master data: one fixed channel per operation, validated argument
+    // shapes, organization injected from identity state, ApiError results.
+    const operation =
+      <I, O>(channel: string, parse: (value: unknown) => Result<I>, run: (input: I) => Promise<O>) =>
+        fixed(channel, 1, async (args): Promise<Result<O>> => {
+          const input = parse(args[0]);
+          if (!input.ok) return input;
+          try {
+            return { ok: true, data: await run(input.data) };
+          } catch (error) {
+            if (error instanceof ApiClientError) return { ok: false, error: error.error };
+            return {
+              ok: false,
+              error: {
+                code: "DESKTOP_REQUEST_FAILED",
+                message: "The desktop could not complete the request.",
+                status: null,
+                kind: "malformed",
+                isNetworkError: false,
+              },
+            };
+          }
+        });
+    const md = () => masterData!;
+    operation(IPC_CHANNELS.customersList, parseListQuery, (q) => md().customers.list(q));
+    operation(IPC_CHANNELS.customersGet, parseId, (id) => md().customers.get(id));
+    operation(IPC_CHANNELS.customersCreate, parseCustomerCreate, (i) => md().customers.create(i));
+    operation(IPC_CHANNELS.customersUpdate, parseCustomerUpdate, (i) => md().customers.update(i.id, i.changes));
+    operation(IPC_CHANNELS.suppliersList, parseListQuery, (q) => md().suppliers.list(q));
+    operation(IPC_CHANNELS.suppliersGet, parseId, (id) => md().suppliers.get(id));
+    operation(IPC_CHANNELS.suppliersCreate, parseSupplierCreate, (i) => md().suppliers.create(i));
+    operation(IPC_CHANNELS.suppliersUpdate, parseSupplierUpdate, (i) => md().suppliers.update(i.id, i.changes));
+    operation(IPC_CHANNELS.accountsList, parseAccountListQuery, (q) => md().accounts.list(q));
+    operation(IPC_CHANNELS.accountsGet, parseId, (id) => md().accounts.get(id));
+    operation(IPC_CHANNELS.accountsCreate, parseAccountCreate, (i) => md().accounts.create(i));
+    operation(IPC_CHANNELS.bankAccountsList, parseBankAccountListQuery, (q) => md().bankAccounts.list(q));
+    operation(IPC_CHANNELS.bankAccountsGet, parseId, (id) => md().bankAccounts.get(id));
+    operation(IPC_CHANNELS.bankAccountsCreate, parseBankAccountCreate, (i) => md().bankAccounts.create(i));
+    operation(IPC_CHANNELS.periodsList, parsePeriodListQuery, (q) => md().periods.list(q));
+    operation(IPC_CHANNELS.periodsGet, parseId, (id) => md().periods.get(id));
+    operation(IPC_CHANNELS.periodsCreate, parsePeriodCreate, (i) => md().periods.create(i));
+
+    // Books, ledgers and reports: same fixed-channel contract as master data.
+    const lg = () => books!;
+    operation(IPC_CHANNELS.journalsList, parseJournalListQuery, (q) => lg().journals.list(q));
+    operation(IPC_CHANNELS.journalsGet, parseLedgerId, (id) => lg().journals.get(id));
+    operation(IPC_CHANNELS.journalsCreateBatch, parseVoucherBatch, (rows) => lg().journals.createBatch(rows));
+    operation(IPC_CHANNELS.journalsPostBatch, parseIdList, (ids) => lg().journals.postBatch(ids));
+    operation(IPC_CHANNELS.journalsVoid, parseLedgerId, (id) => lg().journals.voidDraft(id));
+    operation(IPC_CHANNELS.journalsReverse, parseJournalReverse, (i) => lg().journals.reverse(i));
+    operation(IPC_CHANNELS.documentsList, parseTradeList, (i) => lg().documents.list(i.kind, i.query));
+    operation(IPC_CHANNELS.documentsGet, parseTradeRef, (i) => lg().documents.get(i.kind, i.id));
+    operation(IPC_CHANNELS.documentsCreateBatch, parseTradeBatch, (i) => lg().documents.createBatch(i.kind, i.documents));
+    operation(IPC_CHANNELS.documentsPostBatch, parseTradeIds, (i) => lg().documents.postBatch(i.kind, i.ids));
+    operation(IPC_CHANNELS.documentsVoid, parseTradeRef, (i) => lg().documents.voidDraft(i.kind, i.id));
+    operation(IPC_CHANNELS.documentsOpen, parseOpenDocuments, (i) => lg().documents.open(i.kind, i.partyId));
+    operation(IPC_CHANNELS.documentsTaxOptions, parseTaxOptionsQuery, (i) => lg().documents.taxOptions(i.kind, i.onDate));
+    operation(IPC_CHANNELS.paymentsList, parsePaymentList, (q) => lg().payments.list(q));
+    operation(IPC_CHANNELS.paymentsRecord, parsePaymentInput, (i) => lg().payments.record(i));
+    operation(IPC_CHANNELS.expensesList, parseExpenseList, (q) => lg().expenses.list(q));
+    operation(IPC_CHANNELS.expensesRecord, parseExpenseInput, (i) => lg().expenses.record(i));
+    operation(IPC_CHANNELS.reportsRun, parseReportRequest, (r) => lg().report(r));
+
+    createWindow();
+    app.on("activate", () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    });
+  })
+  .catch(() => {
+    console.error("Desktop startup failed.");
+    app.quit();
+  });
+
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") app.quit();
+});

@@ -1,0 +1,105 @@
+/* Master-data workspaces (Phase 4): record details, nested navigation,
+   multi-line inputs. Built on the Phase 1 tokens and Phase 2 patterns. */
+
+/* ---- Sidebar module headings with real destinations --------------------- */
+.nav-item--heading {
+  color: var(--color-sidebar-text-muted);
+  cursor: default;
+  user-select: none;
+  height: 26px;
+}
+
+.nav-children {
+  margin: 0 0 var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+
+.nav-item--child {
+  height: 28px;
+  padding-left: calc(var(--space-2) + 16px + var(--space-2));
+  font-weight: 500;
+}
+
+/* ---- Record detail list ------------------------------------------------- */
+.detail-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-6);
+  margin: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-1) var(--space-4);
+}
+
+.detail-list__row {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: var(--space-3);
+  min-height: 30px;
+  align-items: center;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--color-border);
+  font: var(--text-secondary);
+}
+
+.detail-list__row:last-child,
+.detail-list__row:nth-last-child(2):nth-child(odd) {
+  border-bottom: 0;
+}
+
+@media (max-width: 1100px) {
+  .detail-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .detail-list__row:nth-last-child(2):nth-child(odd) {
+    border-bottom: 1px solid var(--color-border);
+  }
+}
+
+.detail-list dt {
+  color: var(--color-text-muted);
+}
+
+.detail-list dd {
+  margin: 0;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.detail-list__empty {
+  color: var(--color-text-muted);
+}
+
+.detail-list__multiline {
+  white-space: pre-wrap;
+}
+
+.badge-row {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+/* ---- Work-list footer (paging) ------------------------------------------ */
+.worklist__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+/* ---- Multi-line input --------------------------------------------------- */
+.input--multiline {
+  height: auto;
+  align-items: stretch;
+}
+
+.input__control--multiline {
+  height: auto;
+  padding: 6px var(--space-2);
+  resize: vertical;
+  line-height: 1.4;
+}

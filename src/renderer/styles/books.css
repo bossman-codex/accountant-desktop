@@ -1,0 +1,350 @@
+/* Ledger-first ERP screens (Phase 5): registers, ledgers, reports, dashboard.
+   Dense by design: accountants scan many rows. Every value comes from tokens.css. */
+
+.books-page {
+  min-height: 100%;
+}
+
+.books-params {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-5);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.books-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5) var(--space-6);
+}
+
+.books-body > * {
+  min-width: 0;
+}
+
+.books-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.books-section__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.books-section__head .section-heading {
+  margin-bottom: 0;
+}
+
+.books-section__aside {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.books-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.books-filters .input--search {
+  width: 220px;
+}
+
+.books-hint {
+  font: var(--text-meta);
+  color: var(--color-text-muted);
+}
+
+.books-meta {
+  font: var(--text-meta);
+  color: var(--color-text-secondary);
+}
+
+.books-warning {
+  font: var(--text-label);
+  color: var(--color-danger);
+}
+
+.books-ok {
+  font: var(--text-label);
+  color: var(--color-success);
+}
+
+.money {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.money--strong {
+  font-weight: 600;
+}
+
+.select-box {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.register-totals {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-5);
+  padding: var(--space-1) var(--space-3);
+  font: var(--text-secondary);
+  color: var(--color-text-secondary);
+}
+
+.review-reasons {
+  font: var(--text-meta);
+  color: var(--color-warning);
+}
+
+/* ---- Ledger and report tables ------------------------------------------- */
+.ledger-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font: var(--text-table);
+}
+
+.ledger-table th {
+  position: sticky;
+  top: 0;
+  height: 28px;
+  padding: 0 var(--space-3);
+  background: var(--color-surface-muted);
+  border-bottom: 1px solid var(--color-border);
+  font: var(--text-label);
+  color: var(--color-text-secondary);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ledger-table td {
+  height: 26px;
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 28rem;
+}
+
+.ledger-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  width: 1%;
+  min-width: 8.5rem;
+}
+
+.ledger-table tbody tr:hover td {
+  background: var(--color-surface-muted);
+}
+
+.ledger-table tfoot td {
+  height: 30px;
+  font-weight: 600;
+  border-top: 1px solid var(--color-border-strong);
+  border-bottom: 0;
+  background: var(--color-surface);
+}
+
+.ledger-table a,
+.report__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ledger-table a:hover,
+.report__link:hover {
+  color: var(--color-info);
+  text-decoration: underline;
+}
+
+.report-row--link {
+  cursor: pointer;
+}
+
+.report-group td {
+  height: 28px;
+  padding-top: var(--space-2);
+  font: var(--text-section);
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.report-subtotal td {
+  font-weight: 600;
+  background: var(--color-surface-muted);
+}
+
+.report__code {
+  display: inline-block;
+  min-width: 4.5rem;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.report__empty {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.report__heading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.report__title {
+  font: var(--text-section);
+}
+
+.report__subtitle {
+  font: var(--text-secondary);
+  color: var(--color-text-secondary);
+}
+
+.report-params {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.report-params .field {
+  width: 150px;
+}
+
+.report-params__account {
+  width: 320px;
+}
+
+.report-footnote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font: var(--text-secondary);
+  color: var(--color-text-secondary);
+}
+
+/* ---- Dashboard ------------------------------------------------------------ */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--space-2);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: border-color var(--transition-fast);
+}
+
+.tile:hover {
+  border-color: var(--color-primary);
+}
+
+.tile__label {
+  font: var(--text-label);
+  color: var(--color-text-secondary);
+}
+
+.tile__value {
+  font: 600 19px/1.25 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.tile__detail {
+  font: var(--text-meta);
+  color: var(--color-text-muted);
+}
+
+.tile__pending {
+  color: var(--color-text-muted);
+}
+
+.dashboard-columns {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .dashboard-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- Top bar working period ------------------------------------------------ */
+.topbar__period {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.topbar__period .field {
+  width: 136px;
+}
+
+.topbar__period .input {
+  height: var(--control-height-sm);
+}
+
+.topbar__period .input--select .field,
+.topbar__period .field:first-child {
+  width: 170px;
+}
+
+/* ---- Print: reports and ledgers only ---------------------------------------- */
+@media print {
+  .sidebar,
+  .topbar,
+  .page-header__actions,
+  .books-params {
+    display: none !important;
+  }
+  .app-shell {
+    display: block;
+    height: auto;
+  }
+  .workspace {
+    overflow: visible;
+  }
+  .ledger-table th {
+    position: static;
+  }
+}
