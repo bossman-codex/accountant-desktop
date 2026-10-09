@@ -83,6 +83,20 @@ async function launch(size) {
   await call("Runtime.enable");
   await call("Log.enable");
   await call("Page.enable");
+  if (env.DESKTOP_EMULATE_VIEWPORT === "1") {
+    const match = /^(\d+)x(\d+)$/.exec(size);
+    assert(match, `Invalid viewport size: ${size}`);
+    const width = Number(match[1]);
+    const height = Number(match[2]);
+    await call("Emulation.setDeviceMetricsOverride", {
+      width,
+      height,
+      screenWidth: width,
+      screenHeight: height,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+  }
 
   const key = async (name, modifiers = 0) => {
     const spec = KEYS[name];
@@ -127,6 +141,13 @@ async function launch(size) {
     await call("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount });
     await pause(80);
   };
+  /** A real pointer click at an exact point, for testing hit targets. */
+  const clickAt = async (x, y) => {
+    await call("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    await call("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
+    await call("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
+    await pause(80);
+  };
   const focus = (selector, text) => evaluate(`(() => {
     const candidates = [...document.querySelectorAll(${JSON.stringify(selector)})];
     const element = ${text === undefined ? "candidates[0]" : `candidates.find((e) => e.getAttribute('aria-label') === ${JSON.stringify(text)} || e.textContent.trim() === ${JSON.stringify(text)})`};
@@ -165,7 +186,7 @@ async function launch(size) {
     ws.close();
   };
   const mainLogs = () => logs;
-  return { call, evaluate, key, typeText, selectAll, click, focus, active, text, shot, problems, overflow, close, mainLogs };
+  return { call, evaluate, key, typeText, selectAll, click, clickAt, focus, active, text, shot, problems, overflow, close, mainLogs };
 }
 
 async function tour(size, full) {
@@ -208,137 +229,133 @@ async function tour(size, full) {
     assert.equal(recordOverflow.workspace, false, "workspace overflow on record");
     if (!full) return { size, viewport: recordOverflow.viewport, problems: app.problems() };
 
-    // 4. Tabs: click and arrow keys.
+    // 4. Tabs on the record: click and arrow keys.
     await app.click("[role=tab]", "Related");
-    assert.equal(await app.text("[role=tabpanel]"), "No related demo itemsFuture phases will list related records here; this tab only demonstrates the pattern.");
+    assert.match(await app.text("[role=tabpanel]"), /Nothing related yet/);
     await app.key("ArrowRight");
     assert.match((await app.active()).label, /^Activity/);
-    assert.match(await app.text("[role=tabpanel]"), /Created \(demo\)/);
+    assert.match(await app.text("[role=tabpanel]"), /Component Lab/);
     await app.key("ArrowLeft");
     await app.click("[role=tab]", "General");
 
-    // 5. Entity picker with keyboard.
-    await app.focus("input[role=combobox]", undefined);
+    // 5. A saved record is read, not edited: no inputs anywhere on it.
+    assert.equal(await app.evaluate("document.querySelectorAll('#workspace input, #workspace textarea').length"), 0, "record view has no inputs");
+    assert.equal(await app.evaluate("!!document.querySelector('table[aria-label=\"Demo record lines\"]')"), true);
+
+    // 6. Edit is explicit and opens the structured form with the record loaded.
+    await app.click("button", "Edit");
+    await pause(200);
+    assert.equal(await app.text("main h1"), "Edit DEMO-003");
+    await app.shot(`lab-${tag}-03-form`);
+    const formOverflow = await app.overflow();
+    assert.equal(formOverflow.document, false, "document overflow on form");
+    assert.equal(formOverflow.workspace, false, "workspace overflow on form");
+
+    // 7. Entity picker with the keyboard.
     await app.evaluate("[...document.querySelectorAll('label')].find(l => l.textContent.startsWith('Party')).control.focus()");
     await app.selectAll();
     await app.typeText("party b");
-    await pause(100);
+    await pause(120);
     assert.equal(await app.evaluate("document.querySelectorAll('[role=listbox] [role=option]').length"), 1);
-    await app.shot(`lab-${tag}-03-picker-open`);
+    await app.shot(`lab-${tag}-04-picker-open`);
     await app.key("Enter");
     assert.equal((await app.active()).value, "Example Party B");
     assert.equal(await app.evaluate("!!document.querySelector('[role=listbox]')"), false);
 
-    // 6. Money input in the grid: exact text, padded on blur, amount recomputed.
-    await app.focus("[data-grid-cell]", "Rate, row 1");
-    await app.selectAll();
-    await app.typeText("12.5");
-    await app.key("Tab");
-    assert.equal(await app.evaluate("document.querySelector('[aria-label=\"Rate, row 1\"]').value"), "12.50");
-    assert.equal(await app.evaluate("document.querySelector('.grid__cell--display').textContent"), "12.50");
-
-    // 7. Date input via typed segments.
+    // 8. Date input typed as segments.
     await app.evaluate("[...document.querySelectorAll('label')].find(l => l.textContent.startsWith('Date')).control.focus()");
     await app.typeText("15092026");
-    await pause(100);
+    await pause(120);
     const dateValue = await app.evaluate("document.querySelector('input[type=date]').value");
-    assert.match(dateValue, /^2026-09-15$|^2026-\d{2}-\d{2}$/, "date value " + dateValue);
+    assert.match(dateValue, /^2026-\d{2}-\d{2}$/, "date value " + dateValue);
 
-    // 8. Inline error: empty reference then Apply.
+    // 9. Inline error beside the field, never a page-level panel.
     await app.evaluate("[...document.querySelectorAll('label')].find(l => l.textContent.startsWith('Reference')).control.focus()");
     await app.selectAll();
     await app.key("Backspace");
-    await app.click("button", "Apply changes (demo)");
-    await pause(100);
+    await app.click("button", "Save changes");
+    await pause(150);
     assert.equal(await app.evaluate("[...document.querySelectorAll('.field__error')].map(e => e.textContent).includes('Enter a reference.')"), true);
     assert.equal(await app.evaluate("[...document.querySelectorAll('label')].find(l => l.textContent.startsWith('Reference')).control.getAttribute('aria-invalid')"), "true");
-    await app.shot(`lab-${tag}-04-inline-error`);
+    await app.shot(`lab-${tag}-05-inline-error`);
     await app.evaluate("[...document.querySelectorAll('label')].find(l => l.textContent.startsWith('Reference')).control.focus()");
     await app.typeText("DEMO-003");
 
-    // 9. Confirmation dialog: destructive focuses Cancel, Escape restores focus.
-    await app.click("button", "Remove");
-    await pause(100);
-    assert.equal(await app.evaluate("document.querySelector('[role=dialog]')?.getAttribute('aria-modal')"), "true");
-    assert.equal((await app.active()).label, "Cancel");
-    await app.shot(`lab-${tag}-05-dialog`);
-    await app.key("Tab");
-    assert.equal((await app.active()).label, "Remove record");
-    await app.key("Tab");
-    assert.equal((await app.active()).label, "Cancel", "Tab is trapped in the dialog");
-    await app.key("Escape");
-    assert.equal(await app.evaluate("!!document.querySelector('[role=dialog]')"), false);
-    assert.equal((await app.active()).label, "Remove", "focus restored to opener");
-
-    // 10-15. Transaction grid: add row, type through cells with Enter, picker in a cell, remove.
-    const before = await app.evaluate("document.querySelectorAll('.grid__row').length");
-    await app.click("button", "Add row");
-    await pause(100);
-    assert.equal(await app.evaluate("document.querySelectorAll('.grid__row').length"), before + 1);
-    assert.equal((await app.active()).label, `Description, row ${before + 1}`);
+    // 10. Line items: add one through the structured line-item form.
+    const lineRows = () => app.evaluate("document.querySelectorAll('table[aria-label=\"Demo line items\"] tbody tr').length");
+    const before = await lineRows();
+    await app.evaluate("[...document.querySelectorAll('.line-item-form label')].find(l => l.textContent.startsWith('Description')).control.focus()");
     await app.typeText("Demo line");
-    await app.key("Enter");
-    assert.equal((await app.active()).label, `Account, row ${before + 1}`);
+    await app.evaluate("[...document.querySelectorAll('.line-item-form label')].find(l => l.textContent.startsWith('Account')).control.focus()");
     await app.typeText("5000");
-    await pause(80);
+    await pause(120);
     assert.equal(await app.evaluate("document.querySelectorAll('[role=listbox] [role=option]').length"), 1);
-    await app.shot(`lab-${tag}-06-grid-picker`);
     await app.key("Enter");
     assert.equal((await app.active()).value, "5000 — Demo Costs");
-    await app.key("Enter");
-    assert.equal((await app.active()).label, `Qty, row ${before + 1}`);
+    await app.evaluate("[...document.querySelectorAll('.line-item-form label')].find(l => l.textContent.startsWith('Quantity')).control.focus()");
     await app.selectAll();
     await app.typeText("3");
-    await app.key("Enter");
-    assert.equal((await app.active()).label, `Rate, row ${before + 1}`);
-    await app.typeText("10");
-    await app.key("Enter");
-    assert.equal((await app.active()).label, `Option, row ${before + 1}`);
-    await app.key("Enter");
-    await pause(100);
-    assert.equal(await app.evaluate("document.querySelectorAll('.grid__row').length"), before + 2, "Enter on the last cell adds a row");
-    assert.equal((await app.active()).label, `Description, row ${before + 2}`);
-    await app.shot(`lab-${tag}-07-grid-entry`);
-    // Tab order across a row.
-    await app.focus("[data-grid-cell]", "Description, row 1");
-    const order = [];
-    for (let i = 0; i < 6; i++) {
-      await app.key("Tab");
-      order.push((await app.active()).label);
-    }
-    assert.deepEqual(order, ["Account, row 1", "Qty, row 1", "Rate, row 1", "Option, row 1", "Remove row 1", "Description, row 2"]);
-    // Escape closes an open cell picker without clearing anything.
-    await app.focus("[data-grid-cell]", "Account, row 2");
-    await app.key("ArrowDown");
-    assert.equal(await app.evaluate("!!document.querySelector('[role=listbox]')"), true);
-    await app.key("Escape");
-    assert.equal(await app.evaluate("!!document.querySelector('[role=listbox]')"), false);
-    assert.equal(await app.evaluate("document.querySelectorAll('.grid__row').length"), before + 2);
-    // Remove the empty trailing row.
-    await app.click("button", `Remove row ${before + 2}`);
-    await pause(100);
-    assert.equal(await app.evaluate("document.querySelectorAll('.grid__row').length"), before + 1);
-    assert.equal((await app.active()).label, `Description, row ${before + 1}`);
-
-    // Apply and return to the list with the record selected and updated.
-    await app.click("button", "Apply changes (demo)");
+    await app.evaluate("[...document.querySelectorAll('.line-item-form label')].find(l => l.textContent.startsWith('Rate')).control.focus()");
+    await app.typeText("12.5");
+    // 11. Money stays exact text and is padded on blur.
+    await app.key("Tab");
+    assert.equal(await app.evaluate("[...document.querySelectorAll('.line-item-form label')].find(l => l.textContent.startsWith('Rate')).control.value"), "12.50");
+    await app.click("button", "Add item");
     await pause(150);
+    assert.equal(await lineRows(), before + 1, "Add item appends one review row");
+    assert.match(await app.evaluate("[...document.querySelectorAll('table[aria-label=\"Demo line items\"] tbody tr')].at(-1).textContent"), /37\.50/);
+    await app.shot(`lab-${tag}-06-line-items`);
+
+    // 12. Editing a line loads it back into the form; no cell is editable.
+    assert.equal(await app.evaluate("document.querySelectorAll('table[aria-label=\"Demo line items\"] input').length"), 0, "line table has no inputs");
+    await app.click("table[aria-label='Demo line items'] tbody tr:last-child button", "Edit");
+    await pause(150);
+    assert.equal(await app.evaluate("[...document.querySelectorAll('.line-item-form label')].find(l => l.textContent.startsWith('Description')).control.value"), "Demo line");
+    assert.equal(await app.evaluate("!!document.querySelector('.line-item-form--editing')"), true);
+    await app.evaluate("[...document.querySelectorAll('.line-item-form label')].find(l => l.textContent.startsWith('Description')).control.focus()");
+    await app.selectAll();
+    await app.typeText("Demo line updated");
+    await app.click("button", "Update item");
+    await pause(150);
+    assert.match(await app.evaluate("[...document.querySelectorAll('table[aria-label=\"Demo line items\"] tbody tr')].at(-1).textContent"), /Demo line updated/);
+    assert.equal(await lineRows(), before + 1, "updating a line does not add one");
+
+    // 13. Removing a line is an explicit row action.
+    await app.click("table[aria-label='Demo line items'] tbody tr:last-child button", "Remove");
+    await pause(150);
+    assert.equal(await lineRows(), before, "Remove takes the line out");
+
+    // 14. Leaving a dirty form asks before discarding.
+    await app.click("button", "Demo records");
+    await pause(150);
+    assert.equal(await app.evaluate("document.querySelector('[role=dialog] h2')?.textContent"), "Discard this demo record?");
+    assert.equal((await app.active()).label, "Cancel", "destructive confirmation focuses Cancel");
+    await app.key("Tab");
+    assert.equal((await app.active()).label, "Discard");
+    await app.key("Escape");
+    await pause(100);
+    assert.equal(await app.evaluate("!!document.querySelector('[role=dialog]')"), false);
+    assert.equal(await app.text("main h1"), "Edit DEMO-003");
+    await app.shot(`lab-${tag}-07-unsaved-guard`);
+
+    // 15. Saving returns to the record view, which shows the saved values.
+    await app.click("button", "Save changes");
+    await pause(250);
+    assert.equal(await app.text("main h1"), "DEMO-003");
+    assert.match(await app.text("#workspace"), /Example Party B/);
+    await app.click("button", "Demo records");
+    await pause(200);
     assert.equal(await app.text("main h1"), "UI Lab");
     assert.equal(await app.evaluate("document.querySelector('tr[aria-selected=true]')?.dataset.row"), "rec-003");
     await app.shot(`lab-${tag}-08-back-to-list`);
 
-    // Discard dialog with Tab trap on a dirty record.
-    await app.click("tr[data-row] td", "DEMO-001", 2);
+    // 16. Creating a record starts from the table, never a permanent form.
+    await app.click("button", "New demo record");
+    await pause(200);
+    assert.equal(await app.text("main h1"), "New demo record");
+    await app.click("button", "Cancel");
     await pause(150);
-    assert.equal(await app.text("main h1"), "DEMO-001");
-    await app.evaluate("[...document.querySelectorAll('label')].find(l => l.textContent.startsWith('Notes')).control.focus()");
-    await app.typeText("edited");
-    await app.click("button", "Demo records");
-    await pause(100);
-    assert.equal(await app.evaluate("document.querySelector('[role=dialog] h2')?.textContent"), "Discard demo changes?");
-    assert.equal((await app.active()).label, "Discard changes");
-    await app.click("button", "Keep editing");
-    assert.equal(await app.text("main h1"), "DEMO-001");
+    assert.equal(await app.text("main h1"), "UI Lab", "a clean form leaves without asking");
 
     const result = await app.overflow();
     return { size, viewport: result.viewport, problems: app.problems() };

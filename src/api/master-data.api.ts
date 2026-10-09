@@ -8,6 +8,15 @@ import {
   PERIOD_STATUSES,
   type Account,
   type AccountCreateInput,
+  type AccountUpdateInput,
+  type AccountingSettings,
+  type AccountingSettingsInput,
+  type Company,
+  type CompanyInput,
+  type OrganizationMember,
+  type MemberUpdateInput,
+  type InvitationInput,
+  type Invitation,
   type AccountListQuery,
   type AccountingPeriod,
   type BankAccount,
@@ -25,6 +34,16 @@ import {
   type SupplierListQuery,
   type SupplierUpdateInput,
 } from "../shared/master-data.types";
+import {
+  PRODUCT_SERVICE_TYPES,
+  type ProductService,
+  type ProductServiceCreateInput,
+  type ProductServiceImportResult,
+  type ProductServiceImportResultRow,
+  type ProductServiceImportRow,
+  type ProductServiceListQuery,
+  type ProductServiceUpdateInput,
+} from "../shared/product-service.types";
 
 /** Resolves the active organization at request time; null when none. */
 export type OrganizationScope = () => string | null;
@@ -46,6 +65,93 @@ function page<T>(value: unknown, key: string, parse: (row: unknown) => T): Page<
   if (!Array.isArray(rows) || typeof payload.limit !== "number" || typeof payload.offset !== "number" || !bool(payload.hasMore))
     throw new Error("Invalid page");
   return { items: rows.map(parse), limit: payload.limit, offset: payload.offset, hasMore: payload.hasMore };
+}
+
+/**
+ * The API answers `{ configured: false }` until the accounts are chosen, and the
+ * saved pair with their codes and names afterwards.
+ */
+function parseAccountingSettings(value: unknown): AccountingSettings {
+  if (!isObject(value)) throw new Error("Invalid accounting settings");
+  if (!str(value.accountsReceivableAccountId) || !str(value.accountsPayableAccountId))
+    return {
+      configured: false,
+      accountsReceivableAccountId: null,
+      accountsPayableAccountId: null,
+      receivableCode: null,
+      receivableName: null,
+      payableCode: null,
+      payableName: null,
+      defaultSalesRevenueAccountId: null,
+      salesRevenueCode: null,
+      salesRevenueName: null,
+    };
+  return {
+    configured: true,
+    accountsReceivableAccountId: value.accountsReceivableAccountId,
+    accountsPayableAccountId: value.accountsPayableAccountId,
+    receivableCode: str(value.receivableCode) ? value.receivableCode : null,
+    receivableName: str(value.receivableName) ? value.receivableName : null,
+    payableCode: str(value.payableCode) ? value.payableCode : null,
+    payableName: str(value.payableName) ? value.payableName : null,
+    defaultSalesRevenueAccountId: str(value.defaultSalesRevenueAccountId) ? value.defaultSalesRevenueAccountId : null,
+    salesRevenueCode: str(value.salesRevenueCode) ? value.salesRevenueCode : null,
+    salesRevenueName: str(value.salesRevenueName) ? value.salesRevenueName : null,
+  };
+}
+
+function parseCompany(value: unknown): Company {
+  if (!isObject(value) || !str(value.id) || !str(value.name) || !str(value.countryCode) || !str(value.currencyCode))
+    throw new Error("Invalid company");
+  const optional = (v: unknown) => (str(v) ? v : null);
+  return {
+    id: value.id,
+    name: value.name,
+    legalName: optional(value.legalName),
+    registrationNumber: optional(value.registrationNumber),
+    taxIdentificationNumber: optional(value.taxIdentificationNumber),
+    email: optional(value.email),
+    phone: optional(value.phone),
+    address: optional(value.address),
+    countryCode: value.countryCode,
+    currencyCode: value.currencyCode,
+    logoMediaType: optional(value.logoMediaType),
+    logoByteSize: typeof value.logoByteSize === "number" ? value.logoByteSize : null,
+    logoUpdatedAt: optional(value.logoUpdatedAt),
+  };
+}
+
+function parseMember(value: unknown): OrganizationMember {
+  if (!isObject(value) || !str(value.id) || !str(value.userId) || !str(value.email) || !str(value.role) || !str(value.status))
+    throw new Error("Invalid member");
+  return {
+    id: value.id,
+    userId: value.userId,
+    email: value.email,
+    firstName: str(value.firstName) ? value.firstName : null,
+    lastName: str(value.lastName) ? value.lastName : null,
+    role: value.role,
+    status: value.status === "inactive" ? "inactive" : "active",
+  };
+}
+
+function parseRole(value: unknown): { role: string; permissions: readonly string[] } {
+  if (!isObject(value) || !str(value.role) || !Array.isArray(value.permissions))
+    throw new Error("Invalid role");
+  return { role: value.role, permissions: value.permissions.filter((p): p is string => typeof p === "string") };
+}
+
+function parseInvitation(value: unknown): Invitation {
+  if (!isObject(value) || !str(value.id) || !str(value.email) || !str(value.role) || !str(value.expiresAt))
+    throw new Error("Invalid invitation");
+  return {
+    id: value.id,
+    email: value.email,
+    role: value.role,
+    expiresAt: value.expiresAt,
+    acceptedAt: str(value.acceptedAt) ? value.acceptedAt : null,
+    revokedAt: str(value.revokedAt) ? value.revokedAt : null,
+  };
 }
 
 function parseCustomer(value: unknown): Customer {
@@ -77,13 +183,63 @@ function parseSupplier(value: unknown): Supplier {
   };
 }
 
+function parseProductService(value: unknown): ProductService {
+  if (
+    !isObject(value) || !str(value.id) || !str(value.name) ||
+    !PRODUCT_SERVICE_TYPES.includes(value.type as never) || !nstr(value.description) ||
+    !str(value.defaultSellingPrice) || !bool(value.isActive)
+  )
+    throw new Error("Invalid product or service");
+  return {
+    id: value.id,
+    name: value.name,
+    type: value.type as ProductService["type"],
+    description: value.description,
+    defaultSellingPrice: value.defaultSellingPrice,
+    isActive: value.isActive,
+  };
+}
+
+function parseProductServiceImportRow(value: unknown): ProductServiceImportResultRow {
+  if (
+    !isObject(value) || typeof value.row !== "number" || !str(value.name) ||
+    !["created", "skipped", "failed"].includes(String(value.status)) || !str(value.message)
+  )
+    throw new Error("Invalid product import result");
+  return {
+    row: value.row,
+    name: value.name,
+    status: value.status as ProductServiceImportResultRow["status"],
+    message: value.message,
+    ...(value.productService !== undefined
+      ? { productService: parseProductService(value.productService) }
+      : {}),
+  };
+}
+
+function parseProductServiceImport(value: unknown): ProductServiceImportResult {
+  if (
+    !isObject(value) || typeof value.total !== "number" ||
+    typeof value.created !== "number" || typeof value.skipped !== "number" ||
+    typeof value.failed !== "number" || !Array.isArray(value.results)
+  )
+    throw new Error("Invalid product import response");
+  return {
+    total: value.total,
+    created: value.created,
+    skipped: value.skipped,
+    failed: value.failed,
+    results: value.results.map(parseProductServiceImportRow),
+  };
+}
+
 function parseAccount(value: unknown): Account {
   if (
     !isObject(value) || !str(value.id) || !str(value.code) || !str(value.name) ||
     !ACCOUNT_TYPES.includes(value.accountType as never) || !nstr(value.accountSubtype) ||
     (value.normalBalance !== "debit" && value.normalBalance !== "credit") ||
     !nstr(value.parentAccountId) || !nstr(value.description) ||
-    !bool(value.isSystemAccount) || !bool(value.isActive)
+    !bool(value.isSystemAccount) || !bool(value.isActive) || !bool(value.isProtected)
   )
     throw new Error("Invalid account");
   return {
@@ -91,6 +247,7 @@ function parseAccount(value: unknown): Account {
     accountSubtype: value.accountSubtype, normalBalance: value.normalBalance,
     parentAccountId: value.parentAccountId, description: value.description,
     isSystemAccount: value.isSystemAccount, isActive: value.isActive,
+    isProtected: value.isProtected,
   };
 }
 
@@ -159,7 +316,44 @@ export function masterDataApi(client: ApiClient, scope: OrganizationScope) {
   const patch = <T>(path: string, parse: (v: unknown) => T, values: Record<string, unknown>) =>
     client.request(path, (v) => parse(data(v)), { method: "PATCH", body: body(org(), values) });
 
+  const remove = <T>(path: string, parse: (v: unknown) => T) =>
+    client.request(path, (v) => parse(data(v)), { method: "DELETE", body: body(org(), {}) });
+
+  const put = <T>(path: string, parse: (v: unknown) => T, values: Record<string, unknown>) =>
+    client.request(path, (v) => parse(data(v)), { method: "PUT", body: body(org(), values) });
+
+  /** The API answers with a bare array for these, not a page. */
+  const arrayOf = <T>(path: string, parse: (v: unknown) => T, key?: string) =>
+    client.request(
+      path,
+      (v) => {
+        const payload = data(v);
+        const rows = key ? (payload as Record<string, unknown>)[key] : payload;
+        if (!Array.isArray(rows)) throw new Error("Invalid list");
+        return rows.map(parse);
+      },
+      { query: { organizationId: org() } },
+    );
+
   return {
+    company: {
+      get: () => get("/organization/company", parseCompany),
+      save: (input: CompanyInput) => patch("/organization/company", parseCompany, { ...input }),
+    },
+    access: {
+      members: () => arrayOf("/organization/members", parseMember),
+      roles: () => arrayOf("/organization/roles", parseRole),
+      updateMember: ({ id, role, status }: MemberUpdateInput) =>
+        patch(`/organization/members/${id}`, parseMember, { role, status }),
+      invite: (input: InvitationInput) => post("/organization/invitations", parseInvitation, { ...input }),
+      invitations: () => arrayOf("/organization/invitations", parseInvitation),
+      revokeInvitation: (id: string) =>
+        post(`/organization/invitations/${id}/revoke`, (v) => ({ id: String((v as { id?: unknown }).id ?? id) }), {}),
+    },
+    accountingSettings: {
+      get: () => get("/accounting-settings", parseAccountingSettings),
+      save: (input: AccountingSettingsInput) => put("/accounting-settings", parseAccountingSettings, { ...input }),
+    },
     customers: {
       list: (q: CustomerListQuery) =>
         list("/customers", "customers", parseCustomer, { search: q.search, isActive: q.isActive, limit: q.limit, offset: q.offset }),
@@ -174,11 +368,34 @@ export function masterDataApi(client: ApiClient, scope: OrganizationScope) {
       create: (input: SupplierCreateInput) => post("/suppliers", parseSupplier, { ...input }),
       update: (id: string, changes: SupplierUpdateInput) => patch(`/suppliers/${id}`, parseSupplier, { ...changes }),
     },
+    productServices: {
+      list: (q: ProductServiceListQuery) =>
+        list("/products-services", "productServices", parseProductService, {
+          search: q.search,
+          type: q.type,
+          isActive: q.isActive,
+          limit: q.limit,
+          offset: q.offset,
+        }),
+      get: (id: string) => get(`/products-services/${id}`, parseProductService),
+      create: (input: ProductServiceCreateInput) =>
+        post("/products-services", parseProductService, { ...input }),
+      update: (id: string, changes: ProductServiceUpdateInput) =>
+        patch(`/products-services/${id}`, parseProductService, { ...changes }),
+      delete: (id: string) =>
+        remove(`/products-services/${id}`, (value) => {
+          if (!isObject(value) || !str(value.id)) throw new Error("Invalid deleted record");
+          return { id: value.id };
+        }),
+      import: (rows: ProductServiceImportRow[]) =>
+        post("/products-services/import", parseProductServiceImport, { rows }),
+    },
     accounts: {
       list: (q: AccountListQuery) =>
         list("/accounts", "accounts", parseAccount, { accountType: q.accountType, isActive: q.isActive, limit: q.limit, offset: q.offset }),
       get: (id: string) => get(`/accounts/${id}`, parseAccount),
       create: (input: AccountCreateInput) => post("/accounts", parseAccount, { ...input }),
+      update: (id: string, changes: AccountUpdateInput) => patch(`/accounts/${id}`, parseAccount, { ...changes }),
     },
     bankAccounts: {
       list: (q: BankAccountListQuery) =>

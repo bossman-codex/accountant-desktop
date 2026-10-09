@@ -2,25 +2,6 @@
    multi-line inputs. Built on the Phase 1 tokens and Phase 2 patterns. */
 
 /* ---- Sidebar module headings with real destinations --------------------- */
-.nav-item--heading {
-  color: var(--color-sidebar-text-muted);
-  cursor: default;
-  user-select: none;
-  height: 26px;
-}
-
-.nav-children {
-  margin: 0 0 var(--space-1);
-  padding: 0;
-  list-style: none;
-}
-
-.nav-item--child {
-  height: 28px;
-  padding-left: calc(var(--space-2) + 16px + var(--space-2));
-  font-weight: 500;
-}
-
 /* ---- Record detail list ------------------------------------------------- */
 .detail-list {
   display: grid;

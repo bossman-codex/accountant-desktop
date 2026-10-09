@@ -99,16 +99,15 @@ export function LoadOrError({ status, error, onRetry, noun }: { status: string; 
 }
 
 /** Summary of a batch operation: how many succeeded, and the first failures. */
-export function BatchNotice({ result, verb, onDismiss }: { result: BatchResult<unknown>; verb: string; onDismiss: () => void }) {
+export function BatchNotice({ result, verb, onDismiss, extra }: { result: BatchResult<unknown>; verb: string; onDismiss: () => void; extra?: string }) {
   const failures = result.results.filter((r) => !r.ok);
+  const title = failures.length
+    ? `${result.succeeded} ${verb}, ${failures.length} not ${verb}. Rows that were not ${verb} stay on the sheet; select a red row number to see why.`
+    : `${result.succeeded} ${verb}.`;
   return (
     <InlineNotice
-      tone={failures.length ? "warning" : "info"}
-      title={
-        failures.length
-          ? `${result.succeeded} ${verb}, ${failures.length} not ${verb}. Rows that failed stay in the grid with the reason under them.`
-          : `${result.succeeded} ${verb}.`
-      }
+      tone={failures.length || extra ? "warning" : "info"}
+      title={extra ? `${title} ${extra}` : title}
       actions={<Button variant="ghost" size="sm" onClick={onDismiss}>Dismiss</Button>}
     />
   );

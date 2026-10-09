@@ -21,7 +21,10 @@ export type IconName =
   | "expenses"
   | "ledger"
   | "party"
-  | "print";
+  | "print"
+  | "check"
+  | "info"
+  | "ai";
 
 const PATHS: Record<IconName, string> = {
   home: "M2.5 7.5 8 3l5.5 4.5V13a.5.5 0 0 1-.5.5h-3v-4h-4v4H3a.5.5 0 0 1-.5-.5Z",
@@ -47,6 +50,10 @@ const PATHS: Record<IconName, string> = {
   ledger: "M2.5 3.5h11v9h-11ZM2.5 6.5h11M6 6.5v6M9.5 6.5v6",
   party: "M8 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM3 13.5c0-2.5 2.2-4 5-4s5 1.5 5 4",
   print: "M4.5 6V2.5h7V6M4.5 11h-2V6h11v5h-2M4.5 9.5h7v4h-7Z",
+  check: "M3.5 8.5 6.5 11.5l6-7",
+  info: "M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM8 7v4M8 5h.01",
+  // A quiet four-point spark: the assistant, in the same stroke as the rest.
+  ai: "M6.5 2.5 7.6 5.4 10.5 6.5 7.6 7.6 6.5 10.5 5.4 7.6 2.5 6.5 5.4 5.4ZM11.5 9.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6Z",
 };
 
 export function Icon({ name, className }: { name: IconName; className?: string }) {

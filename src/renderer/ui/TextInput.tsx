@@ -20,7 +20,7 @@ export interface TextInputProps {
   onBlur?: () => void;
   type?: "text" | "email";
   autoComplete?: string;
-  inputMode?: "text" | "email" | "numeric";
+  inputMode?: "text" | "email" | "numeric" | "decimal";
   maxLength?: number;
   "aria-label"?: string;
   "data-grid-cell"?: string;

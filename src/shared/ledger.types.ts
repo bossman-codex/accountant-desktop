@@ -3,7 +3,7 @@
 // batch and reports modules. Money is always exact decimal text; nothing here is
 // a JavaScript number except counts, indexes and paging values. The renderer
 // never supplies an organizationId or a request id: the main process adds both.
-import type { Result } from "./ipc.types";
+import type { ApiError, Result } from "./ipc.types";
 
 export type DecimalString = string;
 export type IsoDate = string;
@@ -18,7 +18,8 @@ export interface BatchRowResult<T> {
   index: number;
   ok: boolean;
   data?: T;
-  error?: { code: string; message: string };
+  /** Carries the same safe business facts a single refusal does. */
+  error?: { code: string; message: string; details?: ApiError["details"] };
 }
 
 export interface BatchResult<T> {
@@ -128,8 +129,21 @@ export interface TradeDocumentDetail extends TradeDocumentSummary {
     accountCode: string;
     accountName: string;
     taxCodeLabel: string | null;
+    /** Present on invoice lines created from the catalogue. */
+    productServiceId?: string | null;
+    /** Present on invoice lines; absent on a bill. */
+    discountPercent?: DecimalString;
+    discountAmount?: DecimalString;
   }>;
-  allocations: Array<{ paymentId: string; paymentDate: IsoDate; reference: string | null; amount: DecimalString }>;
+  allocations: Array<{
+    paymentId: string;
+    paymentDate: IsoDate;
+    reference: string | null;
+    paymentMethod: PaymentMethod | null;
+    /** The receipt's own business number; null for a supplier payment. */
+    receiptNumber: string | null;
+    amount: DecimalString;
+  }>;
 }
 
 export interface TradeListQuery {
@@ -153,8 +167,19 @@ export interface TradeDocumentInput {
     description: string;
     quantity: DecimalString;
     unitPrice: DecimalString;
-    accountId: string;
+    /** Optional catalogue source for an invoice line; document snapshots remain authoritative. */
+    productServiceId?: string;
+    /**
+     * A bill names the expense it is for. A sales invoice does not: normal users
+     * sell things rather than choose ledger accounts, so the accounting service
+     * resolves the company's configured sales revenue account.
+     */
+    accountId?: string;
     taxOptionId?: string | null;
+    /** Per cent as a person says it: "10" is ten per cent. */
+    discountPercent?: string;
+    /** Money off this line before tax. */
+    discountAmount?: DecimalString;
   }>;
 }
 
@@ -188,11 +213,17 @@ export interface TaxOption {
 // ---- Payments and expenses --------------------------------------------------
 export type PaymentKind = "customer_receipt" | "supplier_payment";
 
+/** How the money changed hands outside this application. Metadata only: it
+ * never decides the ledger account, which comes from the bank account. */
+export const PAYMENT_METHODS = ["bank_transfer", "cash", "cheque", "other"] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
 export interface PaymentSummary {
   id: string;
   paymentType: PaymentKind;
   paymentDate: IsoDate;
   reference: string | null;
+  paymentMethod: PaymentMethod | null;
   amount: DecimalString;
   status: string;
   journalId: string | null;
@@ -207,6 +238,7 @@ export interface PaymentInput {
   paymentDate: IsoDate;
   bankAccountId: string;
   reference?: string | null;
+  paymentMethod?: PaymentMethod | null;
   allocations: Array<{ documentId: string; amount: DecimalString }>;
 }
 
@@ -214,6 +246,7 @@ export interface ExpenseSummary {
   id: string;
   expenseDate: IsoDate;
   reference: string | null;
+  paymentMethod: PaymentMethod | null;
   description: string;
   total: DecimalString;
   journalId: string | null;
@@ -231,6 +264,8 @@ export interface ExpenseInput {
   amount: DecimalString;
   description: string;
   reference?: string | null;
+  /** How the money left. Metadata: the bank account decides the accounting. */
+  paymentMethod?: PaymentMethod | null;
 }
 
 export interface RecordedRef {
@@ -379,7 +414,15 @@ export interface LedgerApi {
     taxOptions(input: { kind: TradeKind; onDate: IsoDate }): Promise<Result<TaxOption[]>>;
   };
   payments: {
-    list(query: { paymentType?: PaymentKind; partyId?: string; limit?: number; offset?: number }): Promise<Result<Paged<PaymentSummary>>>;
+    list(query: {
+      paymentType?: PaymentKind;
+      partyId?: string;
+      /** Inclusive calendar range on the payment date, filtered by the API. */
+      fromDate?: IsoDate;
+      toDate?: IsoDate;
+      limit?: number;
+      offset?: number;
+    }): Promise<Result<Paged<PaymentSummary>>>;
     record(input: PaymentInput): Promise<Result<RecordedRef>>;
   };
   expenses: {

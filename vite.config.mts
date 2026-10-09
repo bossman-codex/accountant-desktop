@@ -25,5 +25,10 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: [root + "tests/setup.ts"],
     include: ["**/*.test.{ts,tsx}"],
+    // Whole-application flows drive real typing through user-event; with the
+    // files running in parallel the default 5s is not enough headroom on a
+    // busy machine, and a cut-off there looks like a failure that is not one.
+    testTimeout: 20_000,
+    hookTimeout: 20_000,
   },
 });

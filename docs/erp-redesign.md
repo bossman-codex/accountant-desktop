@@ -16,9 +16,11 @@ way round:
 1. **Books first.** Day-to-day work happens in registers (journal, sales,
    purchases, bank). Setup records are created from inside those registers when
    they are needed.
-2. **Rows, not forms.** Transactions are typed into dense grids, the way Tally
-   voucher entry, Sage batch entry and QuickBooks registers work. There is no
-   form page per transaction.
+2. **Tables to review, forms to enter.** Every register is a table of what has
+   been recorded. A transaction is entered in a structured form opened from
+   that table, and multi-line documents use a line-item form with a review
+   table (see [ui-architecture.md](ui-architecture.md)). Spreadsheet-style cell
+   entry is no longer part of this product.
 3. **Every number drills down.** Balance → ledger → journal → source document.
 4. **Drafts, then batch posting.** Rows save as drafts; an accountant reviews and
    posts the selection. Posted entries are never edited; they are reversed.
@@ -32,7 +34,7 @@ way round:
 | Period | One working period in the top bar (from–to dates, with shortcuts to the company's accounting periods). Registers and reports default to it. |
 | Density | 28–30px rows, compact headers, no cards around tables, no empty decorative space. |
 | Status | Draft (grey), Posted (green), Part paid (blue), Paid (green), Voided (grey, struck). |
-| Keyboard | Tab/Enter move through cells; Enter on the last cell adds a row; `Ctrl+S` saves drafts; `Ctrl+Enter` posts selected. |
+| Keyboard | Tab moves through form controls; Enter inside a line-item form adds the line; Arrow/Home/End move the selection in a table and Enter opens the selected row. |
 | Drill-down | Double-click / Enter on any row opens the next level. Every balance links to the ledger rows that make it up. |
 | Errors | Per row, under the row, in the API's authored words. A failed row never blocks the rows that succeeded. |
 | Nothing invented | No tax rate, account, or statutory rule is created by the UI. Tax on a line is only ever a verified tax option from the API. |
@@ -92,47 +94,48 @@ working period.
 Every register has the same layout:
 
 ```
-┌ Page header: title · counts · [Save drafts Ctrl+S] [Post selected Ctrl+Enter] ┐
-├ ENTRY GRID  (rows being typed; unsaved; per-row errors)                         ┤
+┌ Page header: title · [New <document>]                                          ┐
 ├ Filter bar: Drafts | Posted | All · search · (period from top bar)             ┤
-├ REGISTER TABLE (saved rows; checkbox column; totals footer)                    ┤
+├ REGISTER TABLE (saved records; draft tick column; open on Enter/double-click)  ┤
+├ Status line: count · working period · selected drafts                          ┤
 └──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-"Save drafts" sends the whole entry grid in one batch request. Rows that succeed
-leave the grid and appear in the register table as drafts; rows that fail stay
-in the grid with the API's message under them. "Post selected" posts the ticked
-drafts in one batch request and reports per-row results. "Void draft" removes a
-draft from the working list without deleting its audit history.
+"New …" opens the structured entry form for that document. Saving sends the one
+document; the register reloads and the new record opens. Ticking drafts in the
+table enables "Post selected", which posts them in one batch request and reports
+per-row results, and "Void drafts", which removes drafts from the working list
+without deleting their audit history.
 
 ### 5.1 Journal
 
-Entry grid columns: **Voucher** · Date · Account · Description · Debit · Credit.
+Entry form: transaction date · posting date · voucher/reference · narration,
+then a line-item form (Account · Line description · Debit · Credit) and the
+lines table.
 
-- Consecutive rows with the same voucher number form one journal. A new row
-  copies the voucher and date from the row above, so typing a voucher is: set
-  the voucher once, then add lines.
-- The grid footer shows, per voucher, whether it balances, and the total
-  difference. A voucher that does not balance cannot be saved.
-- The voucher's narration is the first line's description.
+- A line is a debit or a credit, never both; the form says so before the line
+  is added.
+- The lines table totals debits and credits, and the totals panel says whether
+  the entry is balanced or by how much it is out. An entry that does not
+  balance cannot be saved.
+- The narration belongs to the journal, not to a line.
 - Creates: one manual journal draft per voucher (`POST /journals/batch`).
 - Register columns: Date · Entry · Reference · Narration · Debit · Credit · Status.
 - Posting: `POST /journals/post-batch`.
 
 ### 5.2 Sales (invoices)
 
-Entry grid columns: Date · Due · **Customer** · Reference · Description ·
-Income account · Qty · Unit price · Tax · Amount.
+Entry form: customer · invoice number/reference · document date · due date ·
+notes, then a line-item form (Description · Income account · Qty · Unit price ·
+Tax) and the lines table with a net total.
 
-- A row with a customer starts an invoice. A row with no customer adds another
-  line to the invoice above; so does a row with the same customer, date and
-  non-empty reference as the row above. Due date defaults to the invoice date
-  when left blank.
+- Each line is added explicitly; Edit loads a line back into the form and
+  Remove takes it out.
 - A customer that does not exist can be created from the picker without leaving
-  the register (name and code; the rest is completed later under Ledgers).
+  the form (name and code; the rest is completed later under Ledgers).
 - Tax column lists only verified tax options for invoices on that date
   (`GET /tax-options?documentType=invoice`). Empty means untaxed.
-- Amount is quantity × unit price, shown for checking; the API computes and
+- Net is quantity × unit price, shown for checking; the API computes and
   stores the authoritative totals (and the tax, through the tax engine).
 - Creates: invoice drafts (`POST /invoices/batch`). Posts: `POST /invoices/post-batch`.
 - Register columns: Date · Number · Reference · Customer · Due · Total · Balance due · Status.
@@ -146,23 +149,20 @@ Identical to Sales with Supplier, supplier reference and Expense/asset account.
 
 Toggle: **Customer receipts** | **Supplier payments**.
 
-Entry grid columns: Date · Bank account · **Invoice / bill** (every open
-document, labelled `INV-00012 · Customer · balance`) · Amount · Reference.
+Entry form: party · bank account · date · reference, then an allocation form
+(open invoice/bill · amount applied) and the allocations table.
 
-- Choosing a document fills the amount with its balance due; a smaller amount
-  is a part payment.
-- Rows for the same document and date that sit together are allowed; the API
-  refuses over-allocation.
+- Choosing a document offers its balance due as the amount applied; a smaller
+  amount is a part payment. The API refuses over-allocation.
 - The API has no payment draft state: a payment is created and posted in one
-  transaction. So this register holds rows locally until **Record all**, then
-  records them one by one and reports per-row results.
+  transaction, so the form confirms before recording.
 - Register columns: Date · Party · Reference · Bank account · Amount · Status.
 
 ### 5.5 Expenses
 
-Entry grid columns: Date · Payee (optional supplier) · Expense account · Paid
-from (bank account) · Description · Amount · Reference.
-Recorded and posted per row on **Record all** (`POST /expenses`), same as 5.4.
+Entry form: date · amount · reference · description, then where it posts
+(expense account · paid from · optional payee). Recorded and posted in one step
+(`POST /expenses`) after the same confirmation as 5.4.
 
 ## 6. Ledgers
 

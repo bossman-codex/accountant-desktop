@@ -1,10 +1,16 @@
-import { app, BrowserWindow, ipcMain, safeStorage, session } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, safeStorage, session } from "electron";
 import { existsSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { ApiClient } from "../api/client";
 import { checkHealth } from "../api/health.api";
 import { masterDataApi } from "../api/master-data.api";
 import { ledgerApi } from "../api/ledger.api";
+import { documentsApi } from "../api/documents.api";
+import { printDocument, renderPdf } from "./document-render";
+import type { DocumentRef } from "../shared/document.types";
+import { parseDocumentRef, parseSendDocument } from "./document-input";
+import { payrollApi } from "../api/payroll.api";
 import { ApiClientError } from "../api/errors";
 import { readDesktopConfig } from "../config/api";
 import type { IdentitySnapshot } from "../shared/identity.types";
@@ -23,6 +29,8 @@ import {
 } from "./identity-input";
 import {
   parseAccountCreate,
+  parseAccountUpdate,
+  parseAccountingSettings,
   parseAccountListQuery,
   parseBankAccountCreate,
   parseBankAccountListQuery,
@@ -34,6 +42,9 @@ import {
   parsePeriodListQuery,
   parseSupplierCreate,
   parseSupplierUpdate,
+  parseCompanySave,
+  parseMemberUpdate,
+  parseInvitation,
 } from "./master-data-input";
 import {
   parseExpenseInput,
@@ -53,9 +64,35 @@ import {
   parseTradeRef,
   parseVoucherBatch,
 } from "./ledger-input";
+import {
+  parseAssignmentCreate,
+  parseAssignmentEnd,
+  parseAssignmentListQuery,
+  parseComponentCreate,
+  parseComponentListQuery,
+  parseEmployeeCreate,
+  parseEmployeeListQuery,
+  parseEmployeeUpdate,
+  parsePayrollId,
+  parsePayslipRef,
+  parseRunApprove,
+  parseRunCreate,
+  parseRunListQuery,
+  parseRunPost,
+} from "./payroll-input";
 import { trustedSender } from "./security";
 import { PreferenceStore, SessionStore } from "./session-store";
 import { createWindow, rendererUrl } from "./window";
+import {
+  parseProductServiceCreate,
+  parseProductServiceImport,
+  parseProductServiceList,
+  parseProductServiceUpdate,
+} from "./product-service-input";
+import {
+  chooseProductServiceImportFile,
+  saveProductServiceImportTemplate,
+} from "./product-service-import";
 
 // Development only: read the desktop .env next to package.json. Production
 // builds take configuration from the launching environment.
@@ -112,6 +149,8 @@ if (client) identity.attach(client);
 // Master data is always scoped to the active organization resolved in main.
 const masterData = client ? masterDataApi(client, () => identity.state.activeOrganizationId) : null;
 const books = client ? ledgerApi(client, () => identity.state.activeOrganizationId) : null;
+const documents = client ? documentsApi(client, () => identity.state.activeOrganizationId) : null;
+const people = client ? payrollApi(client, () => identity.state.activeOrganizationId) : null;
 
 void app
   .whenReady()
@@ -231,9 +270,97 @@ void app
     operation(IPC_CHANNELS.suppliersGet, parseId, (id) => md().suppliers.get(id));
     operation(IPC_CHANNELS.suppliersCreate, parseSupplierCreate, (i) => md().suppliers.create(i));
     operation(IPC_CHANNELS.suppliersUpdate, parseSupplierUpdate, (i) => md().suppliers.update(i.id, i.changes));
+    operation(IPC_CHANNELS.productsServicesList, parseProductServiceList, (q) => md().productServices.list(q));
+    operation(IPC_CHANNELS.productsServicesGet, parseId, (id) => md().productServices.get(id));
+    operation(IPC_CHANNELS.productsServicesCreate, parseProductServiceCreate, (i) => md().productServices.create(i));
+    operation(IPC_CHANNELS.productsServicesUpdate, parseProductServiceUpdate, (i) => md().productServices.update(i.id, i.changes));
+    operation(IPC_CHANNELS.productsServicesDelete, parseId, (id) => md().productServices.delete(id));
+    operation(IPC_CHANNELS.productsServicesImport, parseProductServiceImport, (rows) => md().productServices.import(rows));
+    // Paths and file bytes remain in main. Both channels have zero arguments,
+    // so the renderer cannot ask Electron to read or write an arbitrary path.
+    fixed(IPC_CHANNELS.productsServicesChooseImportFile, 0, () => chooseProductServiceImportFile());
+    fixed(IPC_CHANNELS.productsServicesSaveImportTemplate, 0, () => saveProductServiceImportTemplate());
     operation(IPC_CHANNELS.accountsList, parseAccountListQuery, (q) => md().accounts.list(q));
     operation(IPC_CHANNELS.accountsGet, parseId, (id) => md().accounts.get(id));
     operation(IPC_CHANNELS.accountsCreate, parseAccountCreate, (i) => md().accounts.create(i));
+    operation(IPC_CHANNELS.accountsUpdate, parseAccountUpdate, (i) => md().accounts.update(i.id, i.changes));
+    // The control accounts a company must choose before it can post a document.
+    fixed(IPC_CHANNELS.accountingSettingsGet, 0, async () => {
+      try {
+        return { ok: true as const, data: await md().accountingSettings.get() };
+      } catch (error) {
+        if (error instanceof ApiClientError) return { ok: false as const, error: error.error };
+        throw error;
+      }
+    });
+    operation(IPC_CHANNELS.accountingSettingsSave, parseAccountingSettings, (i) => md().accountingSettings.save(i));
+    // The company as its customers see it, and who may work in it. Reads take no
+    // argument; the organization is injected here, never supplied by the renderer.
+    for (const [channel, read] of [
+      [IPC_CHANNELS.companyGet, () => md().company.get()],
+      [IPC_CHANNELS.accessMembers, () => md().access.members()],
+      [IPC_CHANNELS.accessRoles, () => md().access.roles()],
+      [IPC_CHANNELS.accessInvitations, () => md().access.invitations()],
+    ] as const)
+      fixed(channel, 0, async () => {
+        try {
+          return { ok: true as const, data: await read() };
+        } catch (error) {
+          if (error instanceof ApiClientError) return { ok: false as const, error: error.error };
+          throw error;
+        }
+      });
+    operation(IPC_CHANNELS.companySave, parseCompanySave, (i) => md().company.save(i));
+    operation(IPC_CHANNELS.accessUpdateMember, parseMemberUpdate, (i) => md().access.updateMember(i));
+    operation(IPC_CHANNELS.accessInvite, parseInvitation, (i) => md().access.invite(i));
+    operation(IPC_CHANNELS.accessRevokeInvitation, parseId, (id) => md().access.revokeInvitation(id));
+
+    // ---- Customer-facing documents ------------------------------------
+    // The renderer names a record; main fetches the authoritative document from
+    // the accounting service and renders the one template it owns. No markup,
+    // path or byte array is ever accepted from the renderer, and printing,
+    // saving and emailing all use that same rendered document.
+    const docs = () => documents!;
+    const loadDocument = async (ref: DocumentRef) => {
+      const result = await docs().get(ref);
+      return result;
+    };
+    operation(IPC_CHANNELS.customerDocumentGet, parseDocumentRef, (ref) => loadDocument(ref));
+
+    operation(IPC_CHANNELS.customerDocumentPrint, parseDocumentRef, async (ref) => {
+      const document = await loadDocument(ref);
+      const printed = await printDocument(document);
+      return { printed };
+    });
+
+    operation(IPC_CHANNELS.customerDocumentSave, parseDocumentRef, async (ref) => {
+      const document = await loadDocument(ref);
+      const pdf = await renderPdf(document);
+      // The user chooses where it goes; the renderer never sees or supplies a
+      // path, and nothing is written without that choice.
+      const chosen = await dialog.showSaveDialog({
+        title: "Save document",
+        defaultPath: document.fileName,
+        filters: [{ name: "PDF document", extensions: ["pdf"] }],
+      });
+      if (chosen.canceled || !chosen.filePath)
+        return { saved: false, fileName: document.fileName };
+      await writeFile(chosen.filePath, pdf);
+      return { saved: true, fileName: document.fileName };
+    });
+
+    operation(IPC_CHANNELS.customerDocumentSend, parseSendDocument, async (input) => {
+      const document = await loadDocument(input.document);
+      // The same bytes the user would have downloaded: one renderer, one
+      // document, whichever way it reaches the customer.
+      const pdf = await renderPdf(document);
+      return docs().send(input.document, {
+        to: input.to,
+        subject: input.subject,
+        body: input.message,
+        pdfBase64: pdf.toString("base64"),
+      });
+    });
     operation(IPC_CHANNELS.bankAccountsList, parseBankAccountListQuery, (q) => md().bankAccounts.list(q));
     operation(IPC_CHANNELS.bankAccountsGet, parseId, (id) => md().bankAccounts.get(id));
     operation(IPC_CHANNELS.bankAccountsCreate, parseBankAccountCreate, (i) => md().bankAccounts.create(i));
@@ -261,6 +388,25 @@ void app
     operation(IPC_CHANNELS.expensesList, parseExpenseList, (q) => lg().expenses.list(q));
     operation(IPC_CHANNELS.expensesRecord, parseExpenseInput, (i) => lg().expenses.record(i));
     operation(IPC_CHANNELS.reportsRun, parseReportRequest, (r) => lg().report(r));
+
+    // Payroll: people and pay setup in, calculated figures out. Every amount
+    // on a run comes from the API's payroll engine.
+    const pr = () => people!;
+    operation(IPC_CHANNELS.payrollEmployeesList, parseEmployeeListQuery, (q) => pr().employees.list(q));
+    operation(IPC_CHANNELS.payrollEmployeesCreate, parseEmployeeCreate, (i) => pr().employees.create(i));
+    operation(IPC_CHANNELS.payrollEmployeesUpdate, parseEmployeeUpdate, (i) => pr().employees.update(i.id, i.changes));
+    operation(IPC_CHANNELS.payrollComponentsList, parseComponentListQuery, (q) => pr().components.list(q));
+    operation(IPC_CHANNELS.payrollComponentsCreate, parseComponentCreate, (i) => pr().components.create(i));
+    operation(IPC_CHANNELS.payrollAssignmentsList, parseAssignmentListQuery, (q) => pr().assignments.list(q));
+    operation(IPC_CHANNELS.payrollAssignmentsCreate, parseAssignmentCreate, (i) => pr().assignments.create(i));
+    operation(IPC_CHANNELS.payrollAssignmentsEnd, parseAssignmentEnd, (i) => pr().assignments.end(i.id, i.effectiveTo));
+    operation(IPC_CHANNELS.payrollRunsList, parseRunListQuery, (q) => pr().runs.list(q));
+    operation(IPC_CHANNELS.payrollRunsGet, parsePayrollId, (id) => pr().runs.get(id));
+    operation(IPC_CHANNELS.payrollRunsCreate, parseRunCreate, (i) => pr().runs.create(i));
+    operation(IPC_CHANNELS.payrollRunsCalculate, parsePayrollId, (id) => pr().runs.calculate(id));
+    operation(IPC_CHANNELS.payrollRunsApprove, parseRunApprove, (i) => pr().runs.approve(i.id, i.reason));
+    operation(IPC_CHANNELS.payrollRunsPost, parseRunPost, (i) => pr().runs.post(i.id, i.postingDate));
+    operation(IPC_CHANNELS.payrollRunsPayslip, parsePayslipRef, (i) => pr().runs.payslip(i.runId, i.employeeId));
 
     createWindow();
     app.on("activate", () => {

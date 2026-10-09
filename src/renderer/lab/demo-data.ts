@@ -2,7 +2,6 @@
 // is persisted, sent to the API, or shaped like a real business record.
 import type { BadgeTone } from "../app/connection";
 import type { EntityOption } from "../ui/EntityPicker";
-import type { GridRow } from "../ui/grid/types";
 import type { SelectOption } from "../ui/SelectInput";
 
 /** ISO 4217 reserves XTS for testing; it is not a real currency. */
@@ -46,25 +45,22 @@ export const demoLineOptions: SelectOption[] = [
   { value: "option-b", label: "Option B" },
 ];
 
-/** One editable grid line. All values are text or option ids. */
-export type DemoLine = {
+/**
+ * One line of a demo record. Lines are added and edited through the
+ * structured line-item form, never by typing into a table cell.
+ */
+export interface DemoLine {
+  /** Local key; ids stay internal and are never shown or typed. */
+  key: string;
   description: string;
-  account: string | null;
+  accountId: string;
+  accountLabel: string;
   quantity: string;
   rate: string;
-  option: string | null;
-  /** Derived by the Lab (quantity × rate) for display only. */
+  option: string;
+  /** quantity × rate, worked out when the line is added. */
   amount: string;
-};
-
-export const blankLine = (): DemoLine => ({
-  description: "",
-  account: null,
-  quantity: "1",
-  rate: "",
-  option: "none",
-  amount: "",
-});
+}
 
 export interface DemoRecord {
   id: string;
@@ -74,14 +70,20 @@ export interface DemoRecord {
   status: DemoStatus;
   partyId: string | null;
   notes: string;
-  lines: GridRow<DemoLine>[];
+  lines: DemoLine[];
   /** Sum of line amounts, maintained by the Lab. */
   amount: string;
 }
 
-const line = (key: string, values: Omit<DemoLine, "amount">, amount: string): GridRow<DemoLine> => ({
+export const accountLabel = (id: string): string => demoAccounts.find((account) => account.id === id)?.label ?? "";
+
+export const optionLabel = (value: string): string =>
+  demoLineOptions.find((option) => option.value === value)?.label ?? "";
+
+const line = (key: string, values: Omit<DemoLine, "key" | "accountLabel">): DemoLine => ({
   key,
-  values: { ...values, amount },
+  accountLabel: accountLabel(values.accountId),
+  ...values,
 });
 
 export const initialDemoRecords: DemoRecord[] = [
@@ -95,8 +97,8 @@ export const initialDemoRecords: DemoRecord[] = [
     notes: "",
     amount: "125.00",
     lines: [
-      line("rec-001-l1", { description: "Demo service", account: "acct-a7e4", quantity: "2", rate: "50.00", option: "none" }, "100.00"),
-      line("rec-001-l2", { description: "Demo support", account: "acct-91c0", quantity: "1", rate: "25.00", option: "none" }, "25.00"),
+      line("rec-001-l1", { description: "Demo service", accountId: "acct-a7e4", quantity: "2", rate: "50.00", option: "none", amount: "100.00" }),
+      line("rec-001-l2", { description: "Demo support", accountId: "acct-91c0", quantity: "1", rate: "25.00", option: "none", amount: "25.00" }),
     ],
   },
   {
@@ -109,7 +111,7 @@ export const initialDemoRecords: DemoRecord[] = [
     notes: "Second fictional record.",
     amount: "250.00",
     lines: [
-      line("rec-002-l1", { description: "Demo item", account: "acct-3b2f", quantity: "5", rate: "50.00", option: "option-a" }, "250.00"),
+      line("rec-002-l1", { description: "Demo item", accountId: "acct-3b2f", quantity: "5", rate: "50.00", option: "option-a", amount: "250.00" }),
     ],
   },
   {
@@ -122,7 +124,7 @@ export const initialDemoRecords: DemoRecord[] = [
     notes: "",
     amount: "1000.01",
     lines: [
-      line("rec-003-l1", { description: "Demo line one", account: "acct-d58e", quantity: "1", rate: "1000.01", option: "none" }, "1000.01"),
+      line("rec-003-l1", { description: "Demo line one", accountId: "acct-d58e", quantity: "1", rate: "1000.01", option: "none", amount: "1000.01" }),
     ],
   },
   {
@@ -135,7 +137,7 @@ export const initialDemoRecords: DemoRecord[] = [
     notes: "",
     amount: "0.30",
     lines: [
-      line("rec-004-l1", { description: "Demo fraction", account: "acct-66aa", quantity: "3", rate: "0.10", option: "none" }, "0.30"),
+      line("rec-004-l1", { description: "Demo fraction", accountId: "acct-66aa", quantity: "3", rate: "0.10", option: "none", amount: "0.30" }),
     ],
   },
   {
@@ -148,7 +150,7 @@ export const initialDemoRecords: DemoRecord[] = [
     notes: "No party chosen yet.",
     amount: "1000000.99",
     lines: [
-      line("rec-005-l1", { description: "Demo large value", account: "acct-1f09", quantity: "1", rate: "1000000.99", option: "option-b" }, "1000000.99"),
+      line("rec-005-l1", { description: "Demo large value", accountId: "acct-1f09", quantity: "1", rate: "1000000.99", option: "option-b", amount: "1000000.99" }),
     ],
   },
   {
@@ -161,7 +163,7 @@ export const initialDemoRecords: DemoRecord[] = [
     notes: "",
     amount: "60.00",
     lines: [
-      line("rec-006-l1", { description: "Demo unit", account: "acct-a7e4", quantity: "4", rate: "15.00", option: "none" }, "60.00"),
+      line("rec-006-l1", { description: "Demo unit", accountId: "acct-a7e4", quantity: "4", rate: "15.00", option: "none", amount: "60.00" }),
     ],
   },
 ];

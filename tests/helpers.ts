@@ -174,6 +174,23 @@ export function fakeLedger(): DesktopBridge["ledger"] {
   } as unknown as DesktopBridge["ledger"];
 }
 
+export function fakePayroll(): DesktopBridge["payroll"] {
+  return {
+    employees: { list: vi.fn(emptyPage), create: vi.fn(() => Promise.resolve(failure("validation"))), update: vi.fn(() => Promise.resolve(failure("validation"))) },
+    components: { list: vi.fn(emptyPage), create: vi.fn(() => Promise.resolve(failure("validation"))) },
+    assignments: { list: vi.fn(emptyPage), create: vi.fn(() => Promise.resolve(failure("validation"))), end: vi.fn(() => Promise.resolve(failure("validation"))) },
+    runs: {
+      list: vi.fn(emptyPage),
+      get: vi.fn(() => Promise.resolve(failure("http", "x", "PAYROLL_RUN_NOT_FOUND", 404))),
+      create: vi.fn(() => Promise.resolve(failure("validation"))),
+      calculate: vi.fn(() => Promise.resolve(failure("validation"))),
+      approve: vi.fn(() => Promise.resolve(failure("validation"))),
+      post: vi.fn(() => Promise.resolve(failure("validation"))),
+      payslip: vi.fn(() => Promise.resolve(failure("validation"))),
+    },
+  } as unknown as DesktopBridge["payroll"];
+}
+
 const emptyMasterPage = () => Promise.resolve({ ok: true as const, data: { items: [], limit: 100, offset: 0, hasMore: false } });
 
 /** Installs a fake preload bridge on window and returns its spies. */
@@ -189,7 +206,21 @@ export function installBridge(
     getStartupInfo: vi.fn(() => Promise.resolve(STARTUP)),
     checkHealth: vi.fn(() => Promise.resolve(HEALTHY)),
     periods: { list: vi.fn(emptyMasterPage), get: vi.fn(), create: vi.fn() },
+    customers: { list: vi.fn(emptyMasterPage), get: vi.fn(), create: vi.fn(), update: vi.fn() },
+    suppliers: { list: vi.fn(emptyMasterPage), get: vi.fn(), create: vi.fn(), update: vi.fn() },
+    productServices: {
+      list: vi.fn(emptyMasterPage),
+      get: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      import: vi.fn(),
+      chooseImportFile: vi.fn(() => Promise.resolve({ ok: true as const, data: null })),
+      saveImportTemplate: vi.fn(() => Promise.resolve({ ok: true as const, data: { saved: false, fileName: "products-services-import-template.csv" } })),
+    },
+    accounts: { list: vi.fn(emptyMasterPage), get: vi.fn(), create: vi.fn(), update: vi.fn() },
+    bankAccounts: { list: vi.fn(emptyMasterPage), get: vi.fn(), create: vi.fn() },
     ledger: fakeLedger(),
+    payroll: fakePayroll(),
     ...overrides,
     identity,
   };

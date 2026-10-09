@@ -41,19 +41,18 @@ function WorkingPeriodControl() {
 }
 
 /**
- * ERP application bar: company, working period and user. Connection status only
- * appears when something is wrong; build details live in the user menu.
+ * Application bar: the company being worked on, the working period every
+ * register and report defaults to, and the signed-in user. Connection status
+ * only appears when something is wrong; build details live in the user menu
+ * and the navigation footer.
  */
 export function TopBar({ connection, startup }: TopBarProps) {
   return (
     <header className="topbar" role="banner">
       <div className="topbar__context">
-        <span className="topbar__title">Accountant</span>
-        <span className="topbar__divider" aria-hidden="true" />
         <OrganizationSwitcher />
-        <span className="topbar__divider" aria-hidden="true" />
-        <WorkingPeriodControl />
       </div>
+      <WorkingPeriodControl />
       <div className="topbar__status">
         {connection !== "connected" ? <ConnectionIndicator status={connection} /> : null}
         <UserMenu about={startup.version ? `Desktop v${startup.version}${startup.environment === "development" ? " · development build" : ""}` : undefined} />

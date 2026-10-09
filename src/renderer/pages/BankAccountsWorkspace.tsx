@@ -15,6 +15,7 @@ import { SearchInput } from "../ui/SearchInput";
 import { SelectInput } from "../ui/SelectInput";
 import { TextInput } from "../ui/TextInput";
 import { WorkList } from "../ui/WorkList";
+import { FormActions, FormRow, FormSection } from "../ui/form/FormLayout";
 import { ACCOUNT_TYPE_LABELS, ActiveBadge, DetailList, ListError, RecordStatus } from "../master-data/components";
 import { describeMasterDataError } from "../master-data/errors";
 import { useDesktop, useQuery, useRememberedState } from "../master-data/hooks";
@@ -249,13 +250,18 @@ function BankAccountEditor({ open, orgKey, onClose, onCreated }: { open: boolean
           action={<Button variant="secondary" size="sm" onClick={() => { onClose(); navigate(moduleRoute("accounts")); }}>Go to Chart of accounts</Button>}
         />
       ) : (
-        <form className="identity-form" onSubmit={submit} noValidate>
-          {failure ? <InlineNotice tone="danger" title={failure} /> : null}
+        <form className="dialog-form" onSubmit={submit} noValidate>
+          <FormSection title="Bank account">
+          <FormRow columns={1}>
           <TextInput label="Account name" value={accountName} onChange={(v) => { setAccountName(v); setErrors((e) => ({ ...e, accountName: undefined })); }} required maxLength={200} error={errors.accountName} inputRef={nameRef} disabled={pending} />
-          <div className="field-row field-row--pair">
+          </FormRow>
+          <FormRow columns={2}>
             <TextInput label="Bank" value={bankName} onChange={setBankName} maxLength={200} disabled={pending} />
             <TextInput label="Account number" value={accountNumber} onChange={setAccountNumber} maxLength={50} disabled={pending} help="Stored by the accounting service; only the last four digits are shown afterwards." />
-          </div>
+          </FormRow>
+          </FormSection>
+          <FormSection title="Where it posts" description="Every bank account is linked to one ledger account in the chart of accounts.">
+          <FormRow columns={1}>
           <EntityPicker
             label="Ledger account"
             value={ledgerAccountId}
@@ -269,10 +275,13 @@ function BankAccountEditor({ open, orgKey, onClose, onCreated }: { open: boolean
             disabled={pending}
             emptyState="No matching active accounts"
           />
-          <div className="identity-form__actions">
+          </FormRow>
+          </FormSection>
+          {failure ? <InlineNotice tone="danger" title={failure} /> : null}
+          <FormActions>
             <Button type="button" variant="secondary" onClick={onClose} disabled={pending}>Cancel</Button>
             <Button type="submit" variant="primary" disabled={pending}>{pending ? "Creating…" : "Create bank account"}</Button>
-          </div>
+          </FormActions>
         </form>
       )}
     </Dialog>

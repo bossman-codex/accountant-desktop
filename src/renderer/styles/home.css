@@ -1,0 +1,356 @@
+/* Home / financial overview: the product's visual north star
+   (docs/design-reference/home-dashboard.png). Calm neutral workspace, white
+   surfaces, one deep-green accent, generous but disciplined spacing. */
+
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-6) var(--space-7) var(--space-8);
+  min-height: 100%;
+}
+
+/* ---- Page header -------------------------------------------------------- */
+.home__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.home__heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.home__eyebrow {
+  margin: 0;
+  font: var(--text-eyebrow);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.home__title {
+  margin: 0;
+  font: var(--text-display);
+  letter-spacing: -0.015em;
+  color: var(--color-text);
+}
+
+.home__subtitle {
+  margin: 0;
+  max-width: 68ch;
+  font: var(--text-body);
+  color: var(--color-text-secondary);
+}
+
+.home__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.home__notice {
+  font: var(--text-body);
+  color: var(--color-text-secondary);
+  max-width: 80ch;
+}
+
+/* ---- Summary metrics ---------------------------------------------------- */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 1320px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  min-height: 118px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.metric:hover {
+  border-color: var(--color-border-strong);
+}
+
+.metric:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.metric__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.metric__label {
+  font: 500 12.5px/1.3 var(--font-sans);
+  color: var(--color-text-secondary);
+}
+
+.metric__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  color: var(--color-primary);
+}
+
+.metric__icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.metric__value {
+  font: var(--text-metric);
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric__detail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--text-meta);
+  color: var(--color-text-muted);
+  min-height: 20px;
+}
+
+.metric__split {
+  font-variant-numeric: tabular-nums;
+}
+
+.metric__pending,
+.metric__unavailable {
+  font: var(--text-secondary);
+  color: var(--color-text-muted);
+}
+
+/* Reserved space while a figure loads: never a placeholder number. */
+.metric__skeleton {
+  display: block;
+  width: 62%;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--color-surface-muted), #e8ece7, var(--color-surface-muted));
+  background-size: 200% 100%;
+  animation: metric-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes metric-shimmer {
+  0% {
+    background-position: 0% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metric__skeleton {
+    animation: none;
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font: var(--text-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.chip--danger {
+  background: var(--color-badge-danger-bg);
+  color: var(--color-badge-danger-text);
+}
+
+.chip--warning {
+  background: var(--color-badge-warning-bg);
+  color: var(--color-badge-warning-text);
+}
+
+/* ---- Content grid ------------------------------------------------------- */
+.home__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+@media (max-width: 1180px) {
+  .home__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-5) var(--space-3);
+}
+
+.card__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.card__title {
+  margin: 0;
+  font: var(--text-card-title);
+  color: var(--color-text);
+}
+
+.card__subtitle {
+  margin: 0;
+  font: var(--text-secondary);
+  color: var(--color-text-secondary);
+}
+
+.card__action {
+  flex: none;
+}
+
+/* "View all" reads as a link into the module, in the product's green. */
+.card__action .btn--ghost {
+  color: var(--color-primary);
+}
+
+.card__body {
+  padding: 0 var(--space-5) var(--space-5);
+  min-width: 0;
+}
+
+/* ---- Label / value rows ------------------------------------------------- */
+.stat-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 42px;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+  background: none;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  font: var(--text-body);
+  color: var(--color-text);
+  text-align: left;
+}
+
+.stat-rows .stat-row:last-child {
+  border-bottom: 0;
+}
+
+.stat-row--action {
+  cursor: pointer;
+}
+
+.stat-row--action:hover .stat-row__label {
+  color: var(--color-primary);
+}
+
+.stat-row--action:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.stat-row__label {
+  color: var(--color-text-secondary);
+  min-width: 0;
+}
+
+.stat-row__value {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stat-row__negative {
+  color: var(--color-danger);
+}
+
+/* ---- Overview tables ---------------------------------------------------- */
+/* Calmer than a register: taller rows, quiet headers, no vertical rules. */
+.home-table .table {
+  border: 0;
+  border-radius: 0;
+  font: var(--text-body);
+}
+
+.home-table .table__header {
+  height: 32px;
+  background: var(--color-surface-muted);
+  font: var(--text-eyebrow);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.home-table .table__row {
+  height: 44px;
+}
+
+.home-table .table__cell {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.home-table .table__row:last-child .table__cell {
+  border-bottom: 0;
+}
+
+/* An empty preview stays calm: no dashed box inside a card. */
+.home-table .empty-state {
+  border: 0;
+  padding: var(--space-6) var(--space-4);
+}

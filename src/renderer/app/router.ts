@@ -14,12 +14,16 @@ export type RouteId =
   | "sales"
   | "purchases"
   | "banking"
+  | "receipts"
+  | "payments"
   | "expenses"
+  | "payroll"
   // Ledgers. "ledger/<accountId>" opens that account's general ledger.
   | "accounts"
   | "ledger"
   | "customers"
   | "suppliers"
+  | "products-services"
   | "bank-accounts"
   // Reports
   | "trial-balance"
@@ -29,7 +33,10 @@ export type RouteId =
   | "payables"
   | "tax-liabilities"
   // Setup
-  | "periods";
+  | "periods"
+  // Settings (workspaces the approved navigation already lists)
+  | "company"
+  | "users-access";
 
 export interface Route {
   id: RouteId;
@@ -40,10 +47,10 @@ export interface Route {
 const MODULES: Record<string, RouteId> = Object.fromEntries(
   (
     [
-      "journal", "sales", "purchases", "banking", "expenses",
-      "accounts", "ledger", "customers", "suppliers", "bank-accounts",
+      "journal", "sales", "purchases", "banking", "receipts", "payments", "expenses", "payroll",
+      "accounts", "ledger", "customers", "suppliers", "products-services", "bank-accounts",
       "trial-balance", "profit-loss", "balance-sheet", "receivables", "payables", "tax-liabilities",
-      "periods",
+      "periods", "company", "users-access",
     ] as const
   ).map((id) => [id, id]),
 );

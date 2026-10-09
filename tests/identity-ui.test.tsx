@@ -209,7 +209,7 @@ describe("authenticated shell identity", () => {
     await user.click(items[1]!);
     expect(identity.selectOrganization).toHaveBeenCalledWith(MEMBERSHIP_B.id);
     expect((await screen.findByRole("button", { name: /Switch company/ })).textContent).toContain(MEMBERSHIP_B.name);
-    expect(screen.getByRole("heading", { level: 1, name: "Dashboard" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Financial overview" })).toBeTruthy();
   });
 
   it("shows a single company without a switcher and the user menu signs out", async () => {

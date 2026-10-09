@@ -137,3 +137,36 @@ export function roundDecimal(value: DecimalText, scale: number): DecimalText {
 export function sumDecimals(values: readonly DecimalText[]): DecimalText {
   return values.reduce((total, value) => addDecimals(total, value), "0");
 }
+
+/** Exact subtraction of canonical decimal texts. */
+export function subtractDecimals(a: DecimalText, b: DecimalText): DecimalText {
+  const scale = Math.max(fractionLength(a), fractionLength(b));
+  return fromScaled(toScaled(a, scale) - toScaled(b, scale), scale);
+}
+
+/**
+ * Division to a fixed scale, rounded half away from zero. Used only for screen
+ * previews — a discount percentage derived from an amount, for instance. The
+ * accounting service remains the authority on every stored figure.
+ */
+export function divideDecimals(
+  a: DecimalText,
+  b: DecimalText,
+  scale: number,
+): DecimalText | null {
+  const working = Math.max(fractionLength(a), fractionLength(b)) + scale + 1;
+  const divisor = toScaled(b, working);
+  if (divisor === 0n) return null;
+  const dividend = toScaled(a, working) * 10n ** BigInt(working);
+  const quotient = fromScaled(dividend / divisor, working);
+  return roundDecimal(quotient, scale);
+}
+
+/** `percent` per cent of `value`, e.g. 10 of 100,000 is 10,000. */
+export function percentageOf(
+  value: DecimalText,
+  percent: DecimalText,
+  scale = 2,
+): DecimalText {
+  return roundDecimal(multiplyDecimals(multiplyDecimals(value, percent), "0.01"), scale);
+}

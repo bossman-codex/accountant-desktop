@@ -72,6 +72,52 @@ describe("DataTable", () => {
     expect(onActivate).toHaveBeenLastCalledWith("r3", rows[2]);
   });
 
+  it("opens a record on a single click, and never when a row's own control is clicked", async () => {
+    const user = userEvent.setup();
+    const onActivate = vi.fn();
+    const onTick = vi.fn();
+    const withControl: DataTableColumn<Row>[] = [
+      {
+        key: "tick",
+        header: "",
+        render: (row) => (
+          <input type="checkbox" aria-label={`Select ${row.code}`} onChange={() => onTick(row.id)} />
+        ),
+      },
+      ...columns,
+    ];
+    render(
+      <DataTable
+        label="Demo rows"
+        columns={withControl}
+        rows={rows}
+        rowKey={(row) => row.id}
+        onActivate={onActivate}
+      />,
+    );
+    // One click is enough: the user never has to discover double-click.
+    await user.click(screen.getByText("DEMO-001"));
+    expect(onActivate).toHaveBeenCalledWith("r1", rows[0]);
+
+    // A tick box inside the row acts on its own and does not open the record.
+    onActivate.mockClear();
+    await user.click(screen.getByRole("checkbox", { name: "Select DEMO-002" }));
+    expect(onTick).toHaveBeenCalledWith("r2");
+    expect(onActivate).not.toHaveBeenCalled();
+
+    // The affordance matches the behaviour.
+    expect(screen.getAllByRole("row")[1]?.className).toContain("table__row--openable");
+  });
+
+  it("does not claim to be openable when it is a selection-only list", async () => {
+    const user = userEvent.setup();
+    render(<TableHarness />);
+    const row = screen.getAllByRole("row")[1]!;
+    expect(row.className).not.toContain("table__row--openable");
+    await user.click(screen.getByText("DEMO-001"));
+    expect(row.getAttribute("aria-selected")).toBe("true");
+  });
+
   it("sorts by clicking a header", async () => {
     const user = userEvent.setup();
     render(<TableHarness />);

@@ -5,3 +5,6 @@ dist/
 .env.*
 !.env.example
 *.log
+
+# Local CodeGraph index: a generated cache, not source.
+.codegraph/

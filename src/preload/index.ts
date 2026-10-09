@@ -1,14 +1,20 @@
 import { contextBridge, ipcRenderer } from "electron";
+import type { DocumentsApi } from "../shared/document.types";
 import type { IdentityApi, IdentitySnapshot } from "../shared/identity.types";
 import type { DesktopBridge, IpcChannelName } from "../shared/ipc.types";
 import type {
+  AccountingSettingsApi,
   AccountsApi,
   BankAccountsApi,
   CustomersApi,
   PeriodsApi,
   SuppliersApi,
+  CompanyApi,
+  AccessApi,
 } from "../shared/master-data.types";
 import type { LedgerApi } from "../shared/ledger.types";
+import type { PayrollApi } from "../shared/payroll.types";
+import type { ProductServicesApi } from "../shared/product-service.types";
 
 // Sandboxed preload: only Electron may be required at runtime, so the channel
 // names are literals type-checked against the shared contract. Every method
@@ -34,9 +40,32 @@ const SUPPLIERS_LIST = "suppliers:list" satisfies IpcChannelName;
 const SUPPLIERS_GET = "suppliers:get" satisfies IpcChannelName;
 const SUPPLIERS_CREATE = "suppliers:create" satisfies IpcChannelName;
 const SUPPLIERS_UPDATE = "suppliers:update" satisfies IpcChannelName;
+const PRODUCTS_SERVICES_LIST = "products-services:list" satisfies IpcChannelName;
+const PRODUCTS_SERVICES_GET = "products-services:get" satisfies IpcChannelName;
+const PRODUCTS_SERVICES_CREATE = "products-services:create" satisfies IpcChannelName;
+const PRODUCTS_SERVICES_UPDATE = "products-services:update" satisfies IpcChannelName;
+const PRODUCTS_SERVICES_DELETE = "products-services:delete" satisfies IpcChannelName;
+const PRODUCTS_SERVICES_IMPORT = "products-services:import" satisfies IpcChannelName;
+const PRODUCTS_SERVICES_CHOOSE_IMPORT_FILE = "products-services:choose-import-file" satisfies IpcChannelName;
+const PRODUCTS_SERVICES_SAVE_IMPORT_TEMPLATE = "products-services:save-import-template" satisfies IpcChannelName;
 const ACCOUNTS_LIST = "accounts:list" satisfies IpcChannelName;
 const ACCOUNTS_GET = "accounts:get" satisfies IpcChannelName;
 const ACCOUNTS_CREATE = "accounts:create" satisfies IpcChannelName;
+const ACCOUNTS_UPDATE = "accounts:update" satisfies IpcChannelName;
+const ACCOUNTING_SETTINGS_GET = "accounting-settings:get" satisfies IpcChannelName;
+const ACCOUNTING_SETTINGS_SAVE = "accounting-settings:save" satisfies IpcChannelName;
+const COMPANY_GET = "company:get" satisfies IpcChannelName;
+const COMPANY_SAVE = "company:save" satisfies IpcChannelName;
+const ACCESS_MEMBERS = "access:members" satisfies IpcChannelName;
+const ACCESS_ROLES = "access:roles" satisfies IpcChannelName;
+const ACCESS_UPDATE_MEMBER = "access:update-member" satisfies IpcChannelName;
+const ACCESS_INVITE = "access:invite" satisfies IpcChannelName;
+const ACCESS_INVITATIONS = "access:invitations" satisfies IpcChannelName;
+const ACCESS_REVOKE_INVITATION = "access:revoke-invitation" satisfies IpcChannelName;
+const CUSTOMER_DOCUMENT_GET = "customer-document:get" satisfies IpcChannelName;
+const CUSTOMER_DOCUMENT_PRINT = "customer-document:print" satisfies IpcChannelName;
+const CUSTOMER_DOCUMENT_SAVE = "customer-document:save" satisfies IpcChannelName;
+const CUSTOMER_DOCUMENT_SEND = "customer-document:send" satisfies IpcChannelName;
 const BANK_ACCOUNTS_LIST = "bank-accounts:list" satisfies IpcChannelName;
 const BANK_ACCOUNTS_GET = "bank-accounts:get" satisfies IpcChannelName;
 const BANK_ACCOUNTS_CREATE = "bank-accounts:create" satisfies IpcChannelName;
@@ -61,6 +90,21 @@ const PAYMENTS_RECORD = "payments:record" satisfies IpcChannelName;
 const EXPENSES_LIST = "expenses:list" satisfies IpcChannelName;
 const EXPENSES_RECORD = "expenses:record" satisfies IpcChannelName;
 const REPORTS_RUN = "reports:run" satisfies IpcChannelName;
+const PAYROLL_EMPLOYEES_LIST = "payroll:employees-list" satisfies IpcChannelName;
+const PAYROLL_EMPLOYEES_CREATE = "payroll:employees-create" satisfies IpcChannelName;
+const PAYROLL_EMPLOYEES_UPDATE = "payroll:employees-update" satisfies IpcChannelName;
+const PAYROLL_COMPONENTS_LIST = "payroll:components-list" satisfies IpcChannelName;
+const PAYROLL_COMPONENTS_CREATE = "payroll:components-create" satisfies IpcChannelName;
+const PAYROLL_ASSIGNMENTS_LIST = "payroll:assignments-list" satisfies IpcChannelName;
+const PAYROLL_ASSIGNMENTS_CREATE = "payroll:assignments-create" satisfies IpcChannelName;
+const PAYROLL_ASSIGNMENTS_END = "payroll:assignments-end" satisfies IpcChannelName;
+const PAYROLL_RUNS_LIST = "payroll:runs-list" satisfies IpcChannelName;
+const PAYROLL_RUNS_GET = "payroll:runs-get" satisfies IpcChannelName;
+const PAYROLL_RUNS_CREATE = "payroll:runs-create" satisfies IpcChannelName;
+const PAYROLL_RUNS_CALCULATE = "payroll:runs-calculate" satisfies IpcChannelName;
+const PAYROLL_RUNS_APPROVE = "payroll:runs-approve" satisfies IpcChannelName;
+const PAYROLL_RUNS_POST = "payroll:runs-post" satisfies IpcChannelName;
+const PAYROLL_RUNS_PAYSLIP = "payroll:runs-payslip" satisfies IpcChannelName;
 
 // Master data: every method takes exactly one argument (a query, an id or an
 // input). The active organization is added by the main process.
@@ -76,10 +120,43 @@ const suppliersApi: SuppliersApi = {
   create: (input) => ipcRenderer.invoke(SUPPLIERS_CREATE, input),
   update: (input) => ipcRenderer.invoke(SUPPLIERS_UPDATE, input),
 };
+const productServicesApi: ProductServicesApi = {
+  list: (query) => ipcRenderer.invoke(PRODUCTS_SERVICES_LIST, query),
+  get: (id) => ipcRenderer.invoke(PRODUCTS_SERVICES_GET, id),
+  create: (input) => ipcRenderer.invoke(PRODUCTS_SERVICES_CREATE, input),
+  update: (input) => ipcRenderer.invoke(PRODUCTS_SERVICES_UPDATE, input),
+  delete: (id) => ipcRenderer.invoke(PRODUCTS_SERVICES_DELETE, id),
+  import: (rows) => ipcRenderer.invoke(PRODUCTS_SERVICES_IMPORT, rows),
+  chooseImportFile: () => ipcRenderer.invoke(PRODUCTS_SERVICES_CHOOSE_IMPORT_FILE),
+  saveImportTemplate: () => ipcRenderer.invoke(PRODUCTS_SERVICES_SAVE_IMPORT_TEMPLATE),
+};
 const accountsApi: AccountsApi = {
   list: (query) => ipcRenderer.invoke(ACCOUNTS_LIST, query),
   get: (id) => ipcRenderer.invoke(ACCOUNTS_GET, id),
   create: (input) => ipcRenderer.invoke(ACCOUNTS_CREATE, input),
+  update: (input) => ipcRenderer.invoke(ACCOUNTS_UPDATE, input),
+};
+const accountingSettingsApi: AccountingSettingsApi = {
+  get: () => ipcRenderer.invoke(ACCOUNTING_SETTINGS_GET),
+  save: (input) => ipcRenderer.invoke(ACCOUNTING_SETTINGS_SAVE, input),
+};
+const companyApi: CompanyApi = {
+  get: () => ipcRenderer.invoke(COMPANY_GET),
+  save: (input) => ipcRenderer.invoke(COMPANY_SAVE, input),
+};
+const documentsApi: DocumentsApi = {
+  get: (ref) => ipcRenderer.invoke(CUSTOMER_DOCUMENT_GET, ref),
+  print: (ref) => ipcRenderer.invoke(CUSTOMER_DOCUMENT_PRINT, ref),
+  save: (ref) => ipcRenderer.invoke(CUSTOMER_DOCUMENT_SAVE, ref),
+  send: (input) => ipcRenderer.invoke(CUSTOMER_DOCUMENT_SEND, input),
+};
+const accessApi: AccessApi = {
+  members: () => ipcRenderer.invoke(ACCESS_MEMBERS),
+  roles: () => ipcRenderer.invoke(ACCESS_ROLES),
+  updateMember: (input) => ipcRenderer.invoke(ACCESS_UPDATE_MEMBER, input),
+  invite: (input) => ipcRenderer.invoke(ACCESS_INVITE, input),
+  invitations: () => ipcRenderer.invoke(ACCESS_INVITATIONS),
+  revokeInvitation: (id) => ipcRenderer.invoke(ACCESS_REVOKE_INVITATION, id),
 };
 const bankAccountsApi: BankAccountsApi = {
   list: (query) => ipcRenderer.invoke(BANK_ACCOUNTS_LIST, query),
@@ -122,6 +199,32 @@ const ledgerApi: LedgerApi = {
   report: (request) => ipcRenderer.invoke(REPORTS_RUN, request),
 };
 
+const payrollApi: PayrollApi = {
+  employees: Object.freeze({
+    list: (query) => ipcRenderer.invoke(PAYROLL_EMPLOYEES_LIST, query),
+    create: (input) => ipcRenderer.invoke(PAYROLL_EMPLOYEES_CREATE, input),
+    update: (input) => ipcRenderer.invoke(PAYROLL_EMPLOYEES_UPDATE, input),
+  }),
+  components: Object.freeze({
+    list: (query) => ipcRenderer.invoke(PAYROLL_COMPONENTS_LIST, query),
+    create: (input) => ipcRenderer.invoke(PAYROLL_COMPONENTS_CREATE, input),
+  }),
+  assignments: Object.freeze({
+    list: (query) => ipcRenderer.invoke(PAYROLL_ASSIGNMENTS_LIST, query),
+    create: (input) => ipcRenderer.invoke(PAYROLL_ASSIGNMENTS_CREATE, input),
+    end: (input) => ipcRenderer.invoke(PAYROLL_ASSIGNMENTS_END, input),
+  }),
+  runs: Object.freeze({
+    list: (query) => ipcRenderer.invoke(PAYROLL_RUNS_LIST, query),
+    get: (id) => ipcRenderer.invoke(PAYROLL_RUNS_GET, id),
+    create: (input) => ipcRenderer.invoke(PAYROLL_RUNS_CREATE, input),
+    calculate: (id) => ipcRenderer.invoke(PAYROLL_RUNS_CALCULATE, id),
+    approve: (input) => ipcRenderer.invoke(PAYROLL_RUNS_APPROVE, input),
+    post: (input) => ipcRenderer.invoke(PAYROLL_RUNS_POST, input),
+    payslip: (input) => ipcRenderer.invoke(PAYROLL_RUNS_PAYSLIP, input),
+  }),
+};
+
 const identityApi: IdentityApi = {
   getState: () => ipcRenderer.invoke(IDENTITY_STATE),
   bootstrapStatus: () => ipcRenderer.invoke(IDENTITY_BOOTSTRAP_STATUS),
@@ -148,10 +251,16 @@ const bridge: DesktopBridge = Object.freeze({
   identity,
   customers: Object.freeze(customersApi),
   suppliers: Object.freeze(suppliersApi),
+  productServices: Object.freeze(productServicesApi),
   accounts: Object.freeze(accountsApi),
+  accountingSettings: Object.freeze(accountingSettingsApi),
+  company: Object.freeze(companyApi),
+  access: Object.freeze(accessApi),
+  documents: Object.freeze(documentsApi),
   bankAccounts: Object.freeze(bankAccountsApi),
   periods: Object.freeze(periodsApi),
   ledger: Object.freeze(ledgerApi),
+  payroll: Object.freeze(payrollApi),
 });
 
 contextBridge.exposeInMainWorld("accountant", bridge);

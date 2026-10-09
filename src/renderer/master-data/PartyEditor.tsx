@@ -5,6 +5,8 @@ import { InlineNotice } from "../components/InlineNotice";
 import { Dialog } from "../ui/Dialog";
 import { TextArea } from "../ui/TextArea";
 import { TextInput } from "../ui/TextInput";
+import { FormActions, FormRow, FormSection } from "../ui/form/FormLayout";
+import { useUnsavedGuard } from "../ui/form/hooks";
 import { describeMasterDataError } from "./errors";
 
 /** Fields shared by customers and suppliers, using the API's field limits. */
@@ -34,10 +36,11 @@ const EMPTY: PartyValues = { code: "", name: "", email: "", phone: "", address: 
 const CODE_CONFLICTS = new Set(["CUSTOMER_CODE_EXISTS", "SUPPLIER_CODE_EXISTS"]);
 
 /**
- * Compact create/edit dialog for a customer or supplier. Only the API's real
- * fields; code is set once at creation (the API has no code update). Enter
- * submits, the pending state blocks duplicate submits, and the dialog closes
- * only after the API confirms.
+ * Structured create/edit form for a customer or supplier, shown in a dialog
+ * over the table it was opened from (docs/ui-architecture.md). Only the API's
+ * real fields; the code is set once at creation (the API has no code update).
+ * Enter submits, the pending state blocks duplicate submits, the dialog closes
+ * only after the API confirms, and leaving with unsaved edits asks first.
  */
 export function PartyEditor({ noun, addressLabel, mode, open, initial, onClose, onSubmit }: PartyEditorProps) {
   const [values, setValues] = useState<PartyValues>({ ...EMPTY, ...initial });
@@ -58,6 +61,13 @@ export function PartyEditor({ noun, addressLabel, mode, open, initial, onClose, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  const base = { ...EMPTY, ...initial };
+  const dirty = (Object.keys(EMPTY) as (keyof PartyValues)[]).some((key) => values[key] !== (base[key] ?? ""));
+  const guard = useUnsavedGuard(dirty && !pending, {
+    title: "Discard your changes?",
+    description: `What you have entered for this ${noun} has not been saved and will be lost.`,
+  });
+
   const set = (field: keyof PartyValues) => (value: string) => {
     setValues((current) => ({ ...current, [field]: value }));
     setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
@@ -67,7 +77,6 @@ export function PartyEditor({ noun, addressLabel, mode, open, initial, onClose, 
     event.preventDefault();
     if (inFlight.current) return;
     const next: Partial<Record<keyof PartyValues, string>> = {};
-    if (mode === "create" && values.code.trim() === "") next.code = `Enter a ${noun} code.`;
     if (values.code.trim().length > 50) next.code = "Use at most 50 characters.";
     if (values.name.trim() === "") next.name = "Enter a name.";
     if (values.email.trim() !== "" && !EMAIL.test(values.email.trim())) next.email = "Enter a valid email address, or leave it empty.";
@@ -99,39 +108,62 @@ export function PartyEditor({ noun, addressLabel, mode, open, initial, onClose, 
   };
 
   const title = mode === "create" ? `New ${noun}` : `Edit ${noun}`;
+  const partyLabel = noun === "customer" ? "Customer" : "Supplier";
   return (
-    <Dialog open={open} onClose={pending ? () => undefined : onClose} title={title} size="md" closeOnEscape={!pending} dismissible>
-      <form className="identity-form" onSubmit={submit} noValidate>
+    <Dialog
+      open={open}
+      onClose={pending ? () => undefined : () => guard.request(onClose)}
+      title={title}
+      size="md"
+      closeOnEscape={!pending}
+      dismissible
+    >
+      <form className="dialog-form" onSubmit={submit} noValidate>
+        <FormSection title={`${partyLabel} information`}>
+          <FormRow columns={2}>
+            <TextInput
+              label={`${partyLabel} code`}
+              value={values.code}
+              onChange={set("code")}
+              disabled={pending || mode === "edit"}
+              maxLength={50}
+              error={errors.code}
+              placeholder={mode === "create" ? "Assigned automatically" : undefined}
+              help={
+                mode === "edit"
+                  ? "Codes cannot be changed after creation."
+                  : "Leave empty and one is assigned. Enter your own only if this company already numbers its " +
+                    noun +
+                    "s."
+              }
+              inputRef={codeRef}
+            />
+            <TextInput label="Name" value={values.name} onChange={set("name")} required disabled={pending} maxLength={200} error={errors.name} inputRef={nameRef} />
+          </FormRow>
+          <FormRow columns={2}>
+            <TextInput label="Tax identification number" value={values.taxIdentificationNumber} onChange={set("taxIdentificationNumber")} disabled={pending} maxLength={100} />
+          </FormRow>
+        </FormSection>
+        <FormSection title="Contact">
+          <FormRow columns={2}>
+            <TextInput label="Email" value={values.email} onChange={set("email")} type="email" inputMode="email" disabled={pending} maxLength={254} error={errors.email} inputRef={emailRef} />
+            <TextInput label="Phone" value={values.phone} onChange={set("phone")} disabled={pending} maxLength={50} />
+          </FormRow>
+          <FormRow columns={1}>
+            <TextArea label={addressLabel} value={values.address} onChange={set("address")} disabled={pending} maxLength={2000} rows={3} />
+          </FormRow>
+        </FormSection>
         {failure ? <InlineNotice tone="danger" title={failure} /> : null}
-        <div className="field-row field-row--pair">
-          <TextInput
-            label={`${noun === "customer" ? "Customer" : "Supplier"} code`}
-            value={values.code}
-            onChange={set("code")}
-            required={mode === "create"}
-            disabled={pending || mode === "edit"}
-            maxLength={50}
-            error={errors.code}
-            help={mode === "edit" ? "Codes cannot be changed after creation." : undefined}
-            inputRef={codeRef}
-          />
-          <TextInput label="Name" value={values.name} onChange={set("name")} required disabled={pending} maxLength={200} error={errors.name} inputRef={nameRef} />
-        </div>
-        <div className="field-row field-row--pair">
-          <TextInput label="Email" value={values.email} onChange={set("email")} type="email" inputMode="email" disabled={pending} maxLength={254} error={errors.email} inputRef={emailRef} />
-          <TextInput label="Phone" value={values.phone} onChange={set("phone")} disabled={pending} maxLength={50} />
-        </div>
-        <TextArea label={addressLabel} value={values.address} onChange={set("address")} disabled={pending} maxLength={2000} rows={3} />
-        <TextInput label="Tax identification number" value={values.taxIdentificationNumber} onChange={set("taxIdentificationNumber")} disabled={pending} maxLength={100} />
-        <div className="identity-form__actions">
-          <Button type="button" variant="secondary" onClick={onClose} disabled={pending}>
+        <FormActions>
+          <Button type="button" variant="secondary" onClick={() => guard.request(onClose)} disabled={pending}>
             Cancel
           </Button>
           <Button type="submit" variant="primary" disabled={pending}>
             {pending ? "Saving…" : mode === "create" ? `Create ${noun}` : "Save changes"}
           </Button>
-        </div>
+        </FormActions>
       </form>
+      {guard.dialog}
     </Dialog>
   );
 }

@@ -15,6 +15,7 @@ import { SearchInput } from "../ui/SearchInput";
 import { SelectInput } from "../ui/SelectInput";
 import { TextInput } from "../ui/TextInput";
 import { WorkList } from "../ui/WorkList";
+import { FormActions, FormRow, FormSection } from "../ui/form/FormLayout";
 import { DetailList, ListError, PeriodStatusBadge, RecordStatus } from "../master-data/components";
 import { describeMasterDataError } from "../master-data/errors";
 import { useDesktop, useQuery, useRememberedState } from "../master-data/hooks";
@@ -201,17 +202,21 @@ function PeriodEditor({ open, onClose, onCreated }: { open: boolean; onClose: ()
 
   return (
     <Dialog open={open} onClose={pending ? () => undefined : onClose} title="New accounting period" size="md" closeOnEscape={!pending} dismissible>
-      <form className="identity-form" onSubmit={submit} noValidate>
-        {failure ? <InlineNotice tone="danger" title={failure} /> : null}
+      <form className="dialog-form" onSubmit={submit} noValidate>
+        <FormSection title="Period">
+        <FormRow columns={1}>
         <TextInput label="Period name" value={name} onChange={(v) => { setName(v); setErrors((e) => ({ ...e, name: undefined })); }} required maxLength={200} error={errors.name} inputRef={nameRef} disabled={pending} help="For example a month or a quarter, as this company names its periods." />
-        <div className="field-row field-row--pair">
+        </FormRow>
+        <FormRow columns={2}>
           <DateInput label="Start date" value={startDate} onChange={(v) => { setStartDate(v); setErrors((e) => ({ ...e, startDate: undefined })); }} required error={errors.startDate} inputRef={startRef} disabled={pending} />
           <DateInput label="End date" value={endDate} onChange={(v) => { setEndDate(v); setErrors((e) => ({ ...e, endDate: undefined })); }} required error={errors.endDate} inputRef={endRef} disabled={pending} />
-        </div>
-        <div className="identity-form__actions">
+        </FormRow>
+        </FormSection>
+        {failure ? <InlineNotice tone="danger" title={failure} /> : null}
+        <FormActions>
           <Button type="button" variant="secondary" onClick={onClose} disabled={pending}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={pending}>{pending ? "Creating…" : "Create period"}</Button>
-        </div>
+        </FormActions>
       </form>
     </Dialog>
   );

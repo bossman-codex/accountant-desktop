@@ -80,8 +80,13 @@ messages such as `ECONNREFUSED` never leave the main process.
   record workspaces; see [master-data-workspaces.md](master-data-workspaces.md).
   Every workspace renders inside `OrganizationScope`, which remounts on a
   company switch.
-- `ui/` holds the Phase 2 accounting UI toolkit and `lab/` the
-  development-only Component Lab; see [accounting-ui-toolkit.md](accounting-ui-toolkit.md).
+- `ui/` holds the accounting UI toolkit — field controls, `DataTable`,
+  `form/` (structured create/edit layout and line items) and `statement/`
+  (read-only statements and ledgers) — and `lab/` the development-only
+  Component Lab; see [accounting-ui-toolkit.md](accounting-ui-toolkit.md) and
+  [ui-architecture.md](ui-architecture.md) for the interaction model they
+  serve: tables browse and review records, structured forms create and edit
+  them.
 - No global state library and no router dependency were introduced; React
   state and hooks are sufficient for the shell, the toolkit and the Lab.
 

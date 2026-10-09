@@ -5,12 +5,14 @@
 import type { Result } from "../shared/ipc.types";
 import {
   JOURNAL_STATUSES,
+  PAYMENT_METHODS,
   TRADE_STATUSES,
   type ExpenseInput,
   type JournalListQuery,
   type JournalVoucherInput,
   type PaymentInput,
   type PaymentKind,
+  type PaymentMethod,
   type ReportRequest,
   type TradeDocumentInput,
   type TradeKind,
@@ -174,7 +176,17 @@ export const parseTradeBatch = (value: unknown): Result<{ kind: TradeKind; docum
                 description: text(l.description, 2000),
                 quantity: typeof l.quantity === "string" && QUANTITY.test(l.quantity) && /[1-9]/.test(l.quantity) ? l.quantity : fail(),
                 unitPrice: money(l.unitPrice),
-                accountId: uuid(l.accountId),
+                productServiceId: l.productServiceId === undefined ? undefined : uuid(l.productServiceId),
+                // Absent for a sales invoice; the service resolves it.
+                accountId: l.accountId === undefined ? undefined : uuid(l.accountId),
+                discountPercent:
+                  l.discountPercent === undefined || l.discountPercent === ""
+                    ? undefined
+                    : typeof l.discountPercent === "string" && /^\d{1,3}(\.\d{1,4})?$/.test(l.discountPercent)
+                      ? l.discountPercent
+                      : fail(),
+                discountAmount:
+                  l.discountAmount === undefined || l.discountAmount === "" ? undefined : money(l.discountAmount),
                 taxOptionId: l.taxOptionId === null || l.taxOptionId === undefined ? undefined : uuid(l.taxOptionId),
               });
             },
@@ -198,12 +210,16 @@ export const parseTaxOptionsQuery = (value: unknown): Result<{ kind: TradeKind; 
     return { kind: kind(v.kind), onDate: date(v.onDate) };
   });
 
-export const parsePaymentList = (value: unknown): Result<{ paymentType?: PaymentKind; partyId?: string; limit?: number; offset?: number }> =>
+export const parsePaymentList = (
+  value: unknown,
+): Result<{ paymentType?: PaymentKind; partyId?: string; fromDate?: string; toDate?: string; limit?: number; offset?: number }> =>
   guard(() => {
     const v = obj(value);
     return compact({
       paymentType: optional(v.paymentType, oneOf<PaymentKind>(["customer_receipt", "supplier_payment"])),
       partyId: optional(v.partyId, uuid),
+      fromDate: optional(v.fromDate, date),
+      toDate: optional(v.toDate, date),
       limit: optional(v.limit, int(1, 200)),
       offset: optional(v.offset, int(0, 1_000_000)),
     });
@@ -223,6 +239,7 @@ export const parsePaymentInput = (value: unknown): Result<PaymentInput> =>
       paymentDate: date(v.paymentDate),
       bankAccountId: uuid(v.bankAccountId),
       reference: optionalText(v.reference, 200),
+      paymentMethod: optional(v.paymentMethod, oneOf<PaymentMethod>(PAYMENT_METHODS)),
       allocations,
     });
   });
@@ -250,6 +267,7 @@ export const parseExpenseInput = (value: unknown): Result<ExpenseInput> =>
       amount: money(v.amount),
       description: text(v.description, 2000),
       reference: optionalText(v.reference, 200),
+      paymentMethod: optional(v.paymentMethod, oneOf<PaymentMethod>(PAYMENT_METHODS)),
     });
   });
 

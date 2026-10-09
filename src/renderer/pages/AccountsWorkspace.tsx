@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { ApiError } from "../../shared/ipc.types";
-import { ACCOUNT_TYPES, type Account, type AccountType, type NormalBalance } from "../../shared/master-data.types";
+import {
+  ACCOUNT_TYPES,
+  type Account,
+  type AccountType,
+  type AccountingSettings,
+  type NormalBalance,
+} from "../../shared/master-data.types";
 import { useIdentity } from "../app/identity";
 import { moduleRoute, navigate, recordRoute } from "../app/router";
 import { Button } from "../components/Button";
@@ -19,12 +25,14 @@ import { SelectInput } from "../ui/SelectInput";
 import { TextArea } from "../ui/TextArea";
 import { TextInput } from "../ui/TextInput";
 import { WorkList } from "../ui/WorkList";
+import { FormActions, FormRow, FormSection } from "../ui/form/FormLayout";
 import { ACCOUNT_TYPE_LABELS, ActiveBadge, DetailList, ListError, NORMAL_BALANCE_LABELS, RecordStatus } from "../master-data/components";
 import { describeMasterDataError } from "../master-data/errors";
 import { useDesktop, useQuery, useRememberedState } from "../master-data/hooks";
 import { useWorkingPeriod } from "../app/working-period";
 import { useAccountBalances } from "../reports/Reports";
 import { amount, shortDate } from "../books/format";
+import { ChartOfAccountsWorkspace } from "./ChartOfAccountsWorkspace";
 
 /** The API caps a page at 500; a chart of accounts is expected to fit. */
 const LIMIT = 500;
@@ -47,7 +55,7 @@ const STATUS_OPTIONS = [
 export const accountLabel = (account: Pick<Account, "code" | "name">) => `${account.code} — ${account.name}`;
 
 export function AccountsWorkspace({ recordId }: { recordId?: string }) {
-  return recordId ? <AccountRecord id={recordId} /> : <AccountsList />;
+  return <ChartOfAccountsWorkspace recordId={recordId} />;
 }
 
 function useAccountsPage(orgKey: string, type: AccountType | "all", status: "active" | "inactive" | "all") {
@@ -68,6 +76,7 @@ function useAccountsPage(orgKey: string, type: AccountType | "all", status: "act
 // ---- Work list ------------------------------------------------------------
 function AccountsList() {
   const { can, snapshot } = useIdentity();
+  const desktop = useDesktop();
   const orgKey = snapshot?.activeOrganizationId ?? "none";
   const [context, setContext] = useRememberedState<ListContext>(`${orgKey}:accounts`, {
     search: "",
@@ -116,13 +125,32 @@ function AccountsList() {
     },
   ];
   const selected = rows.find((a) => a.id === context.selectedKey) ?? null;
+  const settings = useQuery<AccountingSettings>(desktop ? () => desktop.accountingSettings.get() : null, `${orgKey}:control-accounts`);
+  const [editingControls, setEditingControls] = useState(false);
   const open = (id: string) => navigate(recordRoute("accounts", id));
   const openLedger = (id: string) => navigate(showBalances ? recordRoute("ledger", id) : recordRoute("accounts", id));
   const filtered = needle !== "" || context.type !== "all" || context.status !== "active";
   const activeFilters = (context.type !== "all" ? 1 : 0) + (context.status !== "active" ? 1 : 0);
 
+  const controlsMissing = settings.status === "ready" && settings.data !== null && !settings.data.configured;
+
   return (
     <>
+      {controlsMissing ? (
+        <InlineNotice
+          tone="warning"
+          title="Choose the receivable and payable control accounts"
+          actions={
+            manage ? (
+              <Button variant="secondary" size="sm" onClick={() => setEditingControls(true)}>
+                Choose accounts
+              </Button>
+            ) : undefined
+          }
+        >
+          Invoices and bills cannot be posted until this company says which accounts they are carried in.
+        </InlineNotice>
+      ) : null}
       <WorkList
         title="Chart of accounts"
         actions={manage ? <Button variant="primary" size="sm" onClick={() => setCreating(true)}><Icon name="plus" />New account</Button> : undefined}
@@ -133,6 +161,9 @@ function AccountsList() {
               <SelectInput label="Type" hideLabel value={context.type} onChange={(v) => setContext((c) => ({ ...c, type: (v ?? "all") as ListContext["type"] }))} options={TYPE_OPTIONS} />
               <SelectInput label="Status" hideLabel value={context.status} onChange={(v) => setContext((c) => ({ ...c, status: (v ?? "active") as ListContext["status"] }))} options={STATUS_OPTIONS} />
             </FilterBar>
+            <Button variant="secondary" size="sm" onClick={() => setEditingControls(true)}>
+              Control accounts
+            </Button>
             {showBalances ? <Button variant="secondary" size="sm" disabled={!selected} onClick={() => selected && openLedger(selected.id)}>Ledger</Button> : null}
             <Button variant="ghost" size="sm" disabled={!selected} onClick={() => selected && open(selected.id)}>Details</Button>
           </>
@@ -168,6 +199,17 @@ function AccountsList() {
           />
         )}
       </WorkList>
+      <ControlAccountsEditor
+        open={editingControls}
+        accounts={query.data?.items ?? []}
+        settings={settings.data ?? null}
+        canManage={manage}
+        onClose={() => setEditingControls(false)}
+        onSaved={() => {
+          setEditingControls(false);
+          settings.reload();
+        }}
+      />
       {manage ? (
         <AccountEditor
           open={creating}
@@ -262,6 +304,120 @@ function AccountRecord({ id }: { id: string }) {
   );
 }
 
+/**
+ * The two control accounts the posting engine needs. A company chooses its own
+ * accounts here; nothing is guessed from an account's code, name or type.
+ */
+function ControlAccountsEditor({
+  open,
+  accounts,
+  settings,
+  canManage,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  accounts: Account[];
+  settings: AccountingSettings | null;
+  canManage: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const desktop = useDesktop();
+  const [receivableId, setReceivableId] = useState<string | null>(null);
+  const [payableId, setPayableId] = useState<string | null>(null);
+  const [errors, setErrors] = useState<{ receivable?: string; payable?: string }>({});
+  const [failure, setFailure] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [openedWith, setOpenedWith] = useState<string | null>(null);
+
+  // Opening the dialog shows what the company has today.
+  const key = `${open}:${settings?.accountsReceivableAccountId ?? ""}:${settings?.accountsPayableAccountId ?? ""}`;
+  if (open && openedWith !== key) {
+    setOpenedWith(key);
+    setReceivableId(settings?.accountsReceivableAccountId ?? null);
+    setPayableId(settings?.accountsPayableAccountId ?? null);
+    setErrors({});
+    setFailure(null);
+  }
+
+  const options: EntityOption[] = accounts
+    .filter((a) => a.isActive)
+    .map((a) => ({ id: a.id, label: `${a.code} — ${a.name}`, secondary: ACCOUNT_TYPE_LABELS[a.accountType] }));
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!desktop || pending) return;
+    const next: typeof errors = {};
+    if (!receivableId) next.receivable = "Choose the account customer invoices are owed to.";
+    if (!payableId) next.payable = "Choose the account supplier bills are owed from.";
+    if (receivableId && payableId && receivableId === payableId)
+      next.payable = "Choose a different account from the receivable one.";
+    setErrors(next);
+    setFailure(null);
+    if (Object.keys(next).length) return;
+    setPending(true);
+    const result = await desktop.accountingSettings.save({
+      accountsReceivableAccountId: receivableId!,
+      accountsPayableAccountId: payableId!,
+    });
+    setPending(false);
+    if (result.ok) return onSaved();
+    setFailure(describeMasterDataError(result.error));
+  };
+
+  return (
+    <Dialog open={open} onClose={pending ? () => undefined : onClose} title="Control accounts" size="md" closeOnEscape={!pending} dismissible>
+      <form className="dialog-form" onSubmit={submit} noValidate>
+        <FormSection
+          title="Where invoices and bills are carried"
+          description="Customer invoices are owed to the receivable account; supplier bills are owed from the payable account. The accounting service posts to whichever accounts this company chooses here."
+        >
+          <FormRow columns={2}>
+            <EntityPicker
+              label="Receivable control account"
+              value={receivableId}
+              options={options}
+              onChange={(id) => {
+                setReceivableId(id);
+                setErrors((e) => ({ ...e, receivable: undefined }));
+              }}
+              placeholder="Code or name"
+              required
+              disabled={!canManage || pending}
+              error={errors.receivable ?? null}
+              emptyState="No matching account"
+            />
+            <EntityPicker
+              label="Payable control account"
+              value={payableId}
+              options={options}
+              onChange={(id) => {
+                setPayableId(id);
+                setErrors((e) => ({ ...e, payable: undefined }));
+              }}
+              placeholder="Code or name"
+              required
+              disabled={!canManage || pending}
+              error={errors.payable ?? null}
+              emptyState="No matching account"
+            />
+          </FormRow>
+        </FormSection>
+        {failure ? <InlineNotice tone="danger" title={failure} /> : null}
+        <FormActions>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={pending}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={pending || !canManage}>
+            {pending ? "Saving…" : "Save control accounts"}
+          </Button>
+        </FormActions>
+      </form>
+    </Dialog>
+  );
+}
+
 // ---- Create ---------------------------------------------------------------
 /** Standard double-entry convention offered as a default the user can change. */
 const suggestedBalance = (type: AccountType): NormalBalance => (type === "asset" || type === "expense" ? "debit" : "credit");
@@ -340,13 +496,13 @@ function AccountEditor({
 
   return (
     <Dialog open={open} onClose={pending ? () => undefined : onClose} title="New account" size="md" closeOnEscape={!pending} dismissible>
-      <form className="identity-form" onSubmit={submit} noValidate>
-        {failure ? <InlineNotice tone="danger" title={failure} /> : null}
-        <div className="field-row field-row--pair">
+      <form className="dialog-form" onSubmit={submit} noValidate>
+        <FormSection title="Account">
+        <FormRow columns={2}>
           <TextInput label="Account code" value={code} onChange={(v) => { setCode(v); setErrors((e) => ({ ...e, code: undefined })); }} required maxLength={50} error={errors.code} inputRef={codeRef} disabled={pending} />
           <TextInput label="Account name" value={name} onChange={(v) => { setName(v); setErrors((e) => ({ ...e, name: undefined })); }} required maxLength={200} error={errors.name} inputRef={nameRef} disabled={pending} />
-        </div>
-        <div className="field-row field-row--pair">
+        </FormRow>
+        <FormRow columns={2}>
           <SelectInput
             label="Type"
             value={accountType}
@@ -373,16 +529,22 @@ function AccountEditor({
             error={errors.normalBalance}
             disabled={pending}
           />
-        </div>
-        <div className="field-row field-row--pair">
-          <TextInput label="Subtype" value={subtype} onChange={setSubtype} maxLength={100} disabled={pending} help="Optional free text used by this company." />
-          <EntityPicker label="Parent account" value={parentId} options={parentOptions} onChange={setParentId} placeholder="Optional" disabled={pending} emptyState="No matching accounts" />
-        </div>
-        <TextArea label="Description" value={description} onChange={setDescription} maxLength={2000} rows={2} disabled={pending} />
-        <div className="identity-form__actions">
+        </FormRow>
+        </FormSection>
+        <FormSection title="Classification" description="Optional detail that helps this company's reporting.">
+          <FormRow columns={2}>
+            <TextInput label="Subtype" value={subtype} onChange={setSubtype} maxLength={100} disabled={pending} help="Optional free text used by this company." />
+            <EntityPicker label="Parent account" value={parentId} options={parentOptions} onChange={setParentId} placeholder="Optional" disabled={pending} emptyState="No matching accounts" />
+          </FormRow>
+          <FormRow columns={1}>
+            <TextArea label="Description" value={description} onChange={setDescription} maxLength={2000} rows={2} disabled={pending} />
+          </FormRow>
+        </FormSection>
+        {failure ? <InlineNotice tone="danger" title={failure} /> : null}
+        <FormActions>
           <Button type="button" variant="secondary" onClick={onClose} disabled={pending}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={pending}>{pending ? "Creating…" : "Create account"}</Button>
-        </div>
+        </FormActions>
       </form>
     </Dialog>
   );

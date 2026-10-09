@@ -17,7 +17,7 @@ const customers: PartyConfig = {
     create: async (values: PartyValues) =>
       mapOne(
         await desktop.customers.create({
-          customerCode: values.code,
+          ...(values.code.trim() ? { customerCode: values.code.trim() } : {}),
           name: values.name,
           email: nullable(values.email),
           phone: nullable(values.phone),
@@ -57,7 +57,7 @@ const suppliers: PartyConfig = {
     create: async (values: PartyValues) =>
       mapOne(
         await desktop.suppliers.create({
-          supplierCode: values.code,
+          ...(values.code.trim() ? { supplierCode: values.code.trim() } : {}),
           name: values.name,
           email: nullable(values.email),
           phone: nullable(values.phone),

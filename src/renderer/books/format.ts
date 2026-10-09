@@ -26,6 +26,17 @@ export function money(value: string | null | undefined): string {
   return parsed.negative ? `(${text})` : text;
 }
 
+/**
+ * Exact text for a prefilled money box: trailing zeros beyond two decimals are
+ * dropped so "1500.0000" from the ledger reads as "1500.00", while a balance
+ * that really carries more decimals keeps every digit.
+ */
+export function trimMoney(value: string): string {
+  if (!value.includes(".")) return value;
+  const [whole, fraction = ""] = value.split(".");
+  return `${whole}.${fraction.replace(/0+$/, "").padEnd(2, "0")}`;
+}
+
 /** Debit/credit columns leave zero cells blank so the eye finds the amount. */
 export const amount = (value: string | null | undefined): string => (isZero(value) ? "" : money(value));
 
@@ -67,3 +78,37 @@ export const SOURCE_LABELS: Record<string, string> = {
 
 export const sourceLabel = (sourceType: string): string =>
   SOURCE_LABELS[sourceType] ?? sourceType.replace(/_/g, " ");
+
+/**
+ * How the money changed hands, in the words a business uses. The values are the
+ * accounting service's own; this is the single place they become labels.
+ */
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  bank_transfer: "Bank transfer",
+  cash: "Cash",
+  cheque: "Cheque",
+  other: "Other",
+};
+
+export const paymentMethodLabel = (method: string | null | undefined): string =>
+  method ? (PAYMENT_METHOD_LABELS[method] ?? "Other") : "";
+
+/** The same labels as options for a select. */
+export const paymentMethodOptions = (methods: readonly string[]) =>
+  methods.map((value) => ({ value, label: paymentMethodLabel(value) }));
+
+/**
+ * A tax rate as a person reads it. The accounting service keeps a ratio
+ * ("0.07500000" for seven and a half per cent), so the point moves two places
+ * by hand -- never through a JavaScript number.
+ */
+export function taxRateLabel(rate: string | null | undefined): string {
+  if (!rate) return "";
+  const negative = rate.startsWith("-");
+  const [whole = "0", fraction = ""] = rate.replace("-", "").split(".");
+  // Move the point two places right: a ratio becomes a percentage.
+  const padded = fraction.padEnd(2, "0");
+  const head = (whole + padded.slice(0, 2)).replace(/^0+(?=\d)/, "");
+  const tail = padded.slice(2).replace(/0+$/, "");
+  return `${negative ? "-" : ""}${head}${tail ? "." + tail : ""}%`;
+}

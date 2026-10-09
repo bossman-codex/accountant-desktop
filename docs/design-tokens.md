@@ -12,8 +12,12 @@ downloaded fonts. Base body size is 13px.
 
 | Token                | Use                          | Value            |
 | -------------------- | ---------------------------- | ---------------- |
-| `--text-app-title`   | Top bar application name     | 600 13px         |
+| `--text-app-title`   | Top bar application name     | 600 14px         |
 | `--text-page-title`  | Workspace page header        | 600 17px         |
+| `--text-display`     | Home title                   | 600 27px         |
+| `--text-metric`      | Summary card figures         | 600 26px         |
+| `--text-card-title`  | Card headings                | 600 15.5px       |
+| `--text-eyebrow`     | Uppercase context labels     | 600 10.5px       |
 | `--text-section`     | Section headings             | 600 13px         |
 | `--text-body`        | Body copy                    | 400 13px / 1.45  |
 | `--text-secondary`   | Supporting text              | 400 12px         |
@@ -28,26 +32,32 @@ addresses, versions and times via the `.mono` utility.
 
 ## Spacing and layout
 
-4px scale: `--space-1` 4, `-2` 8, `-3` 12, `-4` 16, `-5` 20, `-6` 24, `-8` 32.
-Top bar 44px, page header 44px, sidebar 220px (188px below 1024px wide),
-navigation row 30px, controls 28px (small 24px). Radii 3/5px. No 48/64/80px
-section gaps exist.
+4px scale: `--space-1` 4, `-2` 8, `-3` 12, `-4` 16, `-5` 20, `-6` 24, `-7` 28,
+`-8` 32. Top bar 56px, page header 44px, sidebar 236px (208px below 1024px
+wide), navigation row 34px, controls 28px (small 24px). Radii 4/6/10px:
+`--radius-lg` is for cards and surfaces, `--radius-md` for controls. Home uses
+28–32px page padding, 24px between sections, 16–20px between cards and 20px of
+card padding; overview table rows are 44px, register rows stay 30px.
 
 ## Colour
 
 | Group      | Tokens                                                                    |
 | ---------- | ------------------------------------------------------------------------- |
-| Surfaces   | `--color-app-bg` #e9ece9, `--color-workspace-bg` #f4f5f3, `--color-surface` #fff, `--color-surface-muted` #eff1ee |
-| Sidebar    | `--color-sidebar-bg` #1d3830, text #e2ebe5, muted #8fa79b, inert #6f877b, accent #8fd3a8, hover/active white at 6%/12% |
+| Surfaces   | `--color-app-bg` #eef0ed, `--color-workspace-bg` #f6f7f5, `--color-surface` #fff, `--color-surface-muted` #f2f4f1 |
+| Sidebar    | `--color-sidebar-bg` #fff, border #e3e7e2, text #34423c, muted #7c8a83, hover #f1f4f0, active `--color-primary` with white text |
 | Text       | `--color-text` #1c2622, `--color-text-secondary` #5b6862, `--color-text-muted` #66716c |
-| Borders    | `--color-border` #d8ddd8, `--color-border-strong` #bfc7c1                 |
+| Borders    | `--color-border` #e3e7e2, `--color-border-strong` #c8d0ca                 |
+| Elevation  | `--shadow-card` (1px hairline lift for cards), `--shadow-elevated` (dialogs, menus) |
 | Focus      | `--color-focus` #2563eb (light surfaces), `--color-focus-on-dark` #9ec5ff |
 | Actions    | `--color-primary` #24573f (+hover/active), `--color-danger` #b42318       |
 | Semantics  | `--color-success` #1f7a45, `--color-warning` #b54708, `--color-info` #175cd3 |
 | Badges     | `--color-badge-{neutral,success,warning,danger,info}-{bg,text}`           |
 
 The green of the previous desktop was kept as a direction but desaturated and
-darkened into a neutral accounting palette. Text/background pairs used in the
+darkened into a neutral accounting palette. Following the approved reference
+(`docs/design-reference/home-dashboard.png`) the navigation rail became a
+light surface and the green is now spent only where it means something: the
+current destination, the primary action, focus and positive status. Text/background pairs used in the
 shell meet 4.5:1 or better; inert sidebar entries are deliberately subdued.
 
 ## Buttons

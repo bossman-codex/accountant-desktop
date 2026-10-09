@@ -11,6 +11,13 @@ export function displayName(user: { firstName: string | null; lastName: string |
   return name || user.email;
 }
 
+/** Initials from the real name, or the email, for the avatar. */
+export function userInitials(user: { firstName: string | null; lastName: string | null; email: string }): string {
+  const parts = [user.firstName, user.lastName].filter(Boolean) as string[];
+  if (parts.length) return parts.slice(0, 2).map((part) => part[0]!.toUpperCase()).join("");
+  return user.email.slice(0, 2).toUpperCase();
+}
+
 /**
  * Top-bar identity: real user name and email, the role in the active company
  * (display only), Accept invitation for existing users, and Sign out.
@@ -31,7 +38,14 @@ export function UserMenu({ about }: { about?: string } = {}) {
         size="sm"
         className="topbar__user"
         disabled={signingOut}
-        trigger={<span className="topbar__user-name">{displayName(user)}</span>}
+        trigger={
+          <>
+            <span className="topbar__user-avatar" aria-hidden="true">
+              {userInitials(user)}
+            </span>
+            <span className="topbar__user-name">{displayName(user)}</span>
+          </>
+        }
         header={
           <div className="menu__identity">
             <span className="menu__identity-name">{displayName(user)}</span>

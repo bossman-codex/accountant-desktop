@@ -1,0 +1,454 @@
+/* Creating a trade document (invoice, bill): one coherent workspace — a white
+   working surface with quiet dividers on the left, a summary rail on the
+   right. Same family as the overview and the registers; roomier controls,
+   because this is where people type for minutes at a time. */
+
+.document {
+  --document-control-height: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-7) var(--space-8);
+  min-height: 100%;
+}
+
+/* ---- Header -------------------------------------------------------------- */
+.document__back {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font: var(--text-secondary);
+  cursor: pointer;
+}
+
+.document__back:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+.document__title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-6);
+  margin-top: var(--space-2);
+}
+
+/* One action hierarchy, at the top right: cancel, save, issue. */
+.document__head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.document__head-actions .btn {
+  height: var(--document-control-height);
+  padding: 0 var(--space-4);
+}
+
+.document__titles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.document__title {
+  margin: 0;
+  font: var(--text-display);
+  letter-spacing: -0.015em;
+  color: var(--color-text);
+}
+
+.document__subtitle {
+  margin: 0;
+  max-width: 68ch;
+  font: var(--text-body);
+  color: var(--color-text-secondary);
+}
+
+/* ---- Two-column composition --------------------------------------------- */
+.document__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+@media (max-width: 1280px) {
+  .document__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.document__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* Sections are separated by a hairline, not by four disconnected cards. */
+.document__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-6);
+  min-width: 0;
+}
+
+.document__section + .document__section {
+  border-top: 1px solid var(--color-border);
+}
+
+.document__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.document__section-title {
+  margin: 0;
+  font: var(--text-card-title);
+  color: var(--color-text);
+}
+
+.document__section-note {
+  font: var(--text-secondary);
+  color: var(--color-text-muted);
+}
+
+/* ---- Field rows ---------------------------------------------------------- */
+.document__row {
+  display: grid;
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+  min-width: 0;
+}
+
+.document__row--party {
+  grid-template-columns: minmax(0, 520px);
+}
+
+.document__row--details {
+  grid-template-columns: 10rem 11rem 11rem minmax(0, 1fr) 7rem;
+  max-width: 1000px;
+}
+
+@media (max-width: 1400px) {
+  .document__row--details {
+    grid-template-columns: 10rem 11rem 11rem minmax(0, 1fr);
+  }
+  .document__row--details .document__readout:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.document__row--notes {
+  grid-template-columns: minmax(0, 720px);
+}
+
+.document__row--item-top {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr);
+}
+
+.document__row--item-bottom {
+  grid-template-columns: 6.5rem 10rem minmax(0, 1fr) 9rem;
+}
+
+@media (max-width: 1200px) {
+  .document__row--item-bottom {
+    grid-template-columns: 6.5rem 10rem minmax(0, 1fr);
+  }
+  .document__row--item-bottom .document__readout {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 1100px) {
+  .document__row--details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .document__row--item-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Comfortable desktop controls, only on this screen. */
+.document .input,
+.document .input--select,
+.document .input--picker {
+  height: var(--document-control-height);
+}
+
+.document .input__control {
+  font: var(--text-body);
+}
+
+.document textarea.input__control {
+  height: auto;
+  min-height: 62px;
+  padding: var(--space-2) var(--space-3);
+}
+
+.document .field__label {
+  font: var(--text-label);
+  color: var(--color-text-secondary);
+}
+
+/* A value the form works out, shown in the run of fields but never typed. */
+.document__readout {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.document__readout-value {
+  display: flex;
+  align-items: center;
+  height: var(--document-control-height);
+  font: 600 15px/1.2 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+.document__readout--compact .document__readout-value {
+  font: 600 14px/1.2 var(--font-sans);
+  color: var(--color-text-secondary);
+}
+
+.document__readout-note {
+  font: var(--text-meta);
+  color: var(--color-text-muted);
+}
+
+/* ---- Party context ------------------------------------------------------- */
+.document__party-context {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: var(--space-3);
+  max-width: 520px;
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-md);
+}
+
+.document__party-name {
+  font: var(--text-label);
+  color: var(--color-text);
+}
+
+.document__party-meta {
+  font: var(--text-secondary);
+  color: var(--color-text-secondary);
+}
+
+/* ---- Items --------------------------------------------------------------- */
+.document__section--items .line-item-form {
+  background: var(--color-surface-muted);
+  border-color: var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  gap: var(--space-3);
+}
+
+.document__section--items .line-items {
+  margin-top: var(--space-2);
+}
+
+.document__section--items .line-items__table {
+  border-radius: var(--radius-md);
+}
+
+.document__section--items .line-items__table th {
+  height: 34px;
+  font: var(--text-eyebrow);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.document__section--items .line-items__table td {
+  height: 46px;
+  font: var(--text-body);
+}
+
+.line-items__strong {
+  font-weight: 600;
+}
+
+/* A line reads as one thing: what was sold, and where it posts. */
+.line-items__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.line-items__meta {
+  font: var(--text-meta);
+  color: var(--color-text-muted);
+}
+
+.document__section--items .line-items__table td {
+  height: auto;
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+  min-height: 46px;
+}
+
+.line-items__muted {
+  color: var(--color-text-muted);
+}
+
+.document__section--items .line-items--empty {
+  margin-top: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  background: var(--color-surface);
+  border-style: dashed;
+  border-color: var(--color-border);
+}
+
+.line-items__empty-title {
+  display: block;
+  margin-bottom: 2px;
+  font: var(--text-label);
+  color: var(--color-text);
+}
+
+/* ---- Summary rail -------------------------------------------------------- */
+.document__summary {
+  min-width: 0;
+  position: sticky;
+  top: var(--space-6);
+}
+
+@media (max-width: 1280px) {
+  .document__summary {
+    position: static;
+  }
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.summary__title {
+  margin: 0;
+  font: var(--text-card-title);
+  color: var(--color-text);
+}
+
+.summary__facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.summary__facts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.summary__facts dt {
+  font: var(--text-secondary);
+  color: var(--color-text-muted);
+}
+
+.summary__facts dd {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--color-text);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.summary__amounts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.summary__line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font: var(--text-body);
+  color: var(--color-text-secondary);
+}
+
+.summary__line .num {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.summary__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  font: 600 15px/1.3 var(--font-sans);
+  color: var(--color-text);
+}
+
+.summary__total .num {
+  font: var(--text-metric);
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary__pending {
+  color: var(--color-text-muted);
+}
+
+.summary__note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--text-meta);
+  color: var(--color-text-muted);
+}
+
+.summary__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.summary__actions .btn {
+  width: 100%;
+  height: var(--document-control-height);
+}
+
+/*
+ * The item table carries nine columns, so it spans the full width of the form
+ * rather than sharing it with the summary. The summary stays beside the shorter
+ * header sections above, where 340px is plenty.
+ */
+.document__section--wide {
+  grid-column: 1 / -1;
+}

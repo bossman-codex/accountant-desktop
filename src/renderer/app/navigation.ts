@@ -1,104 +1,174 @@
 import type { IconName } from "../components/Icon";
 import { HOME_ROUTE, LAB_ROUTE, moduleRoute, type RouteId } from "./router";
 
-export interface NavigationItem {
+/**
+ * THE approved MVP navigation, and the only place it is defined.
+ *
+ * The product owner owns this structure: labels, order, grouping and which
+ * destinations appear are product decisions, not implementation details. Pages
+ * never declare navigation of their own, a new route does not earn a place
+ * here, and a new backend capability does not either — see CLAUDE.md.
+ *
+ * Destinations whose screens do not exist yet are kept here so the approved
+ * shape stays visible, marked `available: false`. They render quietly and are
+ * never links; no placeholder page is invented for them.
+ */
+
+export interface NavigationChild {
+  id: string;
+  /** Exact approved, user-facing label. */
+  label: string;
+  /** The real destination, when one exists. */
+  route?: RouteId;
+  /** API permission required to see this destination. */
+  permission?: string;
+  /** False until the screen exists; shown, but not a link. */
+  available: boolean;
+}
+
+export interface NavigationEntry {
   id: string;
   label: string;
   icon: IconName;
-  href: string;
-  route: RouteId;
-  /** API permission required to see this destination. */
+  /** Top-level destinations (Home, AI Accountant) carry their own route. */
+  route?: RouteId;
+  href?: string;
   permission?: string;
-}
-
-export interface NavigationGroup {
-  id: string;
-  label?: string;
-  items: NavigationItem[];
-  /** Pinned to the bottom of the sidebar. */
-  bottom?: boolean;
+  available: boolean;
+  /** An expandable section; its children are the destinations. */
+  children?: NavigationChild[];
   /** Rendered only in development builds. */
   developmentOnly?: boolean;
 }
 
-const item = (id: RouteId, label: string, icon: IconName, permission?: string): NavigationItem => ({
+const child = (id: string, label: string, route?: RouteId, permission?: string): NavigationChild => ({
   id,
   label,
-  icon,
-  href: moduleRoute(id),
-  route: id,
+  available: route !== undefined,
+  ...(route ? { route } : {}),
   ...(permission ? { permission } : {}),
 });
 
-/**
- * Ledger-first ERP navigation (see docs/erp-redesign.md): books where work is
- * entered, ledgers where balances live, reports built from the ledger, and setup
- * last. Only destinations that exist are listed; nothing is shown greyed out.
- */
-export const navigationGroups: readonly NavigationGroup[] = [
+export const navigationEntries: readonly NavigationEntry[] = [
+  { id: "home", label: "Home", icon: "home", route: "home", href: HOME_ROUTE, available: true },
   {
-    id: "workspace",
-    items: [{ id: "home", label: "Dashboard", icon: "home", href: HOME_ROUTE, route: "home" }],
-  },
-  {
-    id: "books",
-    label: "Books",
-    items: [
-      item("journal", "Journal", "accounting", "journals.view"),
-      item("sales", "Sales", "sales", "invoices.view"),
-      item("purchases", "Purchases", "purchases", "bills.view"),
-      item("banking", "Receipts & payments", "banking", "payments.view"),
-      item("expenses", "Expenses", "expenses", "expenses.view"),
+    id: "sales",
+    label: "Sales",
+    icon: "sales",
+    available: true,
+    children: [
+      child("invoices", "Invoices", "sales", "invoices.view"),
+      child("customers", "Customers", "customers", "customers.view"),
+      child("products-services", "Products & Services", "products-services", "products_services.view"),
+      child("sales-payments", "Payments", "receipts", "payments.view"),
     ],
   },
   {
-    id: "ledgers",
-    label: "Ledgers",
-    items: [
-      item("accounts", "Chart of accounts", "ledger", "accounts.view"),
-      item("ledger", "General ledger", "ledger", "reports.view"),
-      item("customers", "Customers", "party", "customers.view"),
-      item("suppliers", "Suppliers", "party", "suppliers.view"),
-      item("bank-accounts", "Bank & cash", "banking", "bank_accounts.view"),
+    id: "purchases",
+    label: "Purchases",
+    icon: "purchases",
+    available: true,
+    children: [
+      child("bills", "Bills", "purchases", "bills.view"),
+      child("suppliers", "Suppliers", "suppliers", "suppliers.view"),
+      child("expenses", "Expenses", "expenses", "expenses.view"),
+      child("purchase-payments", "Payments", "payments", "payments.view"),
+    ],
+  },
+  {
+    id: "banking",
+    label: "Banking",
+    icon: "banking",
+    available: true,
+    children: [child("bank-accounts", "Bank Accounts", "bank-accounts", "bank_accounts.view")],
+  },
+  {
+    id: "accounting",
+    label: "Accounting",
+    icon: "accounting",
+    available: true,
+    children: [
+      child("chart-of-accounts", "Chart of Accounts", "accounts", "accounts.view"),
+      child("accounting-periods", "Accounting Periods", "periods", "periods.view"),
     ],
   },
   {
     id: "reports",
     label: "Reports",
-    items: [
-      item("trial-balance", "Trial balance", "reports", "reports.view"),
-      item("profit-loss", "Profit & loss", "reports", "reports.view"),
-      item("balance-sheet", "Balance sheet", "reports", "reports.view"),
-      item("receivables", "Receivables ageing", "reports", "reports.view"),
-      item("payables", "Payables ageing", "reports", "reports.view"),
-      item("tax-liabilities", "Tax liabilities", "tax", "tax.view"),
+    icon: "reports",
+    available: true,
+    children: [
+      child("profit-loss", "Profit & Loss", "profit-loss", "reports.view"),
+      child("balance-sheet", "Balance Sheet", "balance-sheet", "reports.view"),
+      child("trial-balance", "Trial Balance", "trial-balance", "reports.view"),
+      child("general-ledger", "General Ledger", "ledger", "reports.view"),
     ],
   },
   {
-    id: "setup",
-    label: "Setup",
-    bottom: true,
-    items: [item("periods", "Accounting periods", "settings", "periods.view")],
+    id: "tax",
+    label: "Tax",
+    icon: "tax",
+    available: true,
+    children: [
+      child("tax-overview", "Tax Overview"),
+      child("tax-transactions", "Tax Transactions"),
+      child("tax-review", "Tax Review"),
+    ],
+  },
+  { id: "ai-accountant", label: "AI Accountant", icon: "ai", available: false },
+  {
+    id: "settings",
+    label: "Settings",
+    icon: "settings",
+    available: true,
+    children: [
+      child("company", "Company", "company", "organization.view"),
+      child("users-access", "Users & Access", "users-access", "organization.manage_members"),
+    ],
   },
   {
     id: "development",
-    label: "Development",
+    label: "UI Lab",
+    icon: "lab",
+    route: "lab",
+    href: LAB_ROUTE,
+    available: true,
     developmentOnly: true,
-    items: [{ id: "lab", label: "UI Lab", icon: "lab", href: LAB_ROUTE, route: "lab" }],
   },
 ];
 
-/** Groups visible for the given environment. */
-export function visibleNavigationGroups(development: boolean): NavigationGroup[] {
-  return navigationGroups.filter((group) => development || !group.developmentOnly);
+/** The href for a destination that exists; undefined while it does not. */
+export const navigationHref = (entry: { route?: RouteId; href?: string; available: boolean }): string | undefined =>
+  !entry.available ? undefined : (entry.href ?? (entry.route ? moduleRoute(entry.route) : undefined));
+
+/**
+ * The approved structure with this membership's permissions applied: a real
+ * destination the user cannot view disappears, and a section left with nothing
+ * disappears with it. Destinations that do not exist yet always stay, so the
+ * shape of the product remains visible.
+ */
+export function visibleNavigation(development: boolean, can: (permission: string) => boolean): NavigationEntry[] {
+  return navigationEntries
+    .filter((entry) => development || !entry.developmentOnly)
+    .map((entry) =>
+      entry.children
+        ? { ...entry, children: entry.children.filter((item) => !item.permission || can(item.permission)) }
+        : entry,
+    )
+    .filter((entry) => (entry.children ? entry.children.length > 0 : !entry.permission || can(entry.permission)));
 }
 
-/** Applies real permissions: destinations the user cannot view are removed, and empty groups disappear. */
-export function permittedNavigationGroups(
-  development: boolean,
-  can: (permission: string) => boolean,
-): NavigationGroup[] {
-  return visibleNavigationGroups(development)
-    .map((group) => ({ ...group, items: group.items.filter((entry) => !entry.permission || can(entry.permission)) }))
-    .filter((group) => group.items.length > 0);
+/** The section a route belongs to, for auto-expansion and the parent's state. */
+export function sectionForRoute(route: RouteId): string | null {
+  const entry = navigationEntries.find((candidate) => candidate.children?.some((item) => item.route === route));
+  return entry?.id ?? null;
+}
+
+/** The child destination a route belongs to, for the active item. */
+export function childForRoute(route: RouteId): string | null {
+  for (const entry of navigationEntries) {
+    const match = entry.children?.find((item) => item.route === route);
+    if (match) return match.id;
+  }
+  return null;
 }

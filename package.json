@@ -21,10 +21,14 @@
     "generate:countries": "node scripts/generate-countries.cjs",
     "tour:identity": "node scripts/identity-tour-electron.cjs",
     "tour:master-data": "node scripts/master-data-tour-electron.cjs",
+    "tour:forms": "node scripts/forms-tour-electron.cjs",
+    "shots:home": "node scripts/home-shots-electron.cjs",
+    "tour:navigation": "node scripts/navigation-tour-electron.cjs",
     "test-api:reset": "node scripts/phase3-test-api.cjs reset",
     "test-api:start": "node scripts/phase3-test-api.cjs start"
   },
   "dependencies": {
+    "exceljs": "^4.4.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },
@@ -42,5 +46,10 @@
     "vite": "^8.3.0",
     "vitest": "^5.0.0",
     "world-countries": "^5.1.0"
+  },
+  "overrides": {
+    "exceljs": {
+      "uuid": "11.1.1"
+    }
   }
 }

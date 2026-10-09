@@ -171,7 +171,7 @@ export function ledgerApi(client: ApiClient, scope: OrganizationScope) {
         get("/tax-options", (v) => rows<TaxOption>(data(v).options, ["id", "name", "taxCode"]), { documentType: kind, onDate }),
     },
     payments: {
-      list: (q: { paymentType?: string; partyId?: string; limit?: number; offset?: number }) =>
+      list: (q: { paymentType?: string; partyId?: string; fromDate?: string; toDate?: string; limit?: number; offset?: number }) =>
         get("/payments", (v) => paged<PaymentSummary>(v, "payments", ["id", "paymentType", "paymentDate", "amount"]), { ...q }),
       record: ({ kind, ...input }: PaymentInput) =>
         post(kind === "customer_receipt" ? "/customer-receipts" : "/supplier-payments", (v) => {

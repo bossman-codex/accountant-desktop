@@ -8,8 +8,13 @@
   --font-mono:
     "Cascadia Mono", Consolas, ui-monospace, "SF Mono", Menlo, monospace;
 
-  --text-app-title: 600 13px/1.2 var(--font-sans);
+  --text-app-title: 600 14px/1.2 var(--font-sans);
   --text-page-title: 600 17px/1.25 var(--font-sans);
+  /* Home/overview hierarchy: one display size, one metric size, one eyebrow. */
+  --text-display: 600 27px/1.2 var(--font-sans);
+  --text-metric: 600 26px/1.15 var(--font-sans);
+  --text-eyebrow: 600 10.5px/1.4 var(--font-sans);
+  --text-card-title: 600 15.5px/1.3 var(--font-sans);
   --text-section: 600 13px/1.3 var(--font-sans);
   --text-body: 400 13px/1.45 var(--font-sans);
   --text-secondary: 400 12px/1.4 var(--font-sans);
@@ -26,41 +31,44 @@
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
+  --space-7: 28px;
   --space-8: 32px;
 
   /* Layout metrics. */
-  --topbar-height: 44px;
-  --sidebar-width: 212px;
-  --sidebar-width-narrow: 188px;
-  --nav-row-height: 27px;
+  --topbar-height: 56px;
+  --sidebar-width: 236px;
+  --sidebar-width-narrow: 208px;
+  --nav-row-height: 34px;
   --control-height: 28px;
   --control-height-sm: 24px;
   --page-header-height: 44px;
-  --radius-sm: 3px;
-  --radius-md: 5px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
   --radius-pill: 999px;
 
   /* Colour: neutral accounting palette with a deep green sidebar. */
-  --color-app-bg: #e9ece9;
-  --color-workspace-bg: #f4f5f3;
+  --color-app-bg: #eef0ed;
+  --color-workspace-bg: #f6f7f5;
   --color-surface: #ffffff;
   --color-surface-elevated: #ffffff;
-  --color-surface-muted: #eff1ee;
+  --color-surface-muted: #f2f4f1;
 
-  --color-sidebar-bg: #1d3830;
-  --color-sidebar-bg-hover: rgba(255, 255, 255, 0.06);
-  --color-sidebar-bg-active: rgba(255, 255, 255, 0.12);
-  --color-sidebar-border: rgba(255, 255, 255, 0.09);
-  --color-sidebar-text: #e2ebe5;
-  --color-sidebar-text-muted: #8fa79b;
-  --color-sidebar-text-inert: #6f877b;
-  --color-sidebar-accent: #8fd3a8;
+  /* Light navigation rail: neutral surface, deep-green active destination. */
+  --color-sidebar-bg: #ffffff;
+  --color-sidebar-bg-hover: #f1f4f0;
+  --color-sidebar-bg-active: var(--color-primary);
+  --color-sidebar-border: #e3e7e2;
+  --color-sidebar-text: #34423c;
+  --color-sidebar-text-muted: #7c8a83;
+  --color-sidebar-text-inert: #9aa79f;
+  --color-sidebar-accent: #24573f;
 
   --color-text: #1c2622;
   --color-text-secondary: #5b6862;
   --color-text-muted: #66716c;
-  --color-border: #d8ddd8;
-  --color-border-strong: #bfc7c1;
+  --color-border: #e3e7e2;
+  --color-border-strong: #c8d0ca;
 
   --color-focus: #2563eb;
   --color-focus-on-dark: #9ec5ff;
@@ -87,6 +95,8 @@
   --color-badge-danger-text: #8c1d14;
   --color-badge-info-bg: #e3ecfb;
   --color-badge-info-text: #1a4b9c;
+
+  --shadow-card: 0 1px 2px rgba(28, 38, 34, 0.04);
 
   --shadow-elevated:
     0 1px 2px rgba(28, 38, 34, 0.06), 0 2px 8px rgba(28, 38, 34, 0.06);

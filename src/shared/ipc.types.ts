@@ -1,14 +1,20 @@
 // The complete renderer <-> main contract. Every method on the bridge maps to
 // one fixed IPC channel handled in the main process. Nothing here accepts a
 // URL, path, method, header, or channel name from the renderer.
+import type { DocumentsApi } from "./document.types";
 import type { IdentityApi } from "./identity.types";
 import type { LedgerApi } from "./ledger.types";
+import type { PayrollApi } from "./payroll.types";
+import type { ProductServicesApi } from "./product-service.types";
 import type {
+  AccountingSettingsApi,
   AccountsApi,
   BankAccountsApi,
   CustomersApi,
   PeriodsApi,
   SuppliersApi,
+  CompanyApi,
+  AccessApi,
 } from "./master-data.types";
 
 export type ApiErrorKind =
@@ -28,6 +34,12 @@ export interface ApiError {
   status: number | null;
   kind: ApiErrorKind;
   isNetworkError: boolean;
+  /**
+   * Safe business facts the service attached to a refusal, so the desktop can
+   * explain it in the user's own terms -- an accounting date, a period's name,
+   * dates and status. Scalars only, and never an internal id.
+   */
+  details?: Readonly<Record<string, string | number | boolean>>;
 }
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: ApiError };
@@ -57,10 +69,16 @@ export interface DesktopBridge {
   identity: IdentityApi;
   customers: CustomersApi;
   suppliers: SuppliersApi;
+  productServices: ProductServicesApi;
   accounts: AccountsApi;
+  accountingSettings: AccountingSettingsApi;
+  company: CompanyApi;
+  access: AccessApi;
+  documents: DocumentsApi;
   bankAccounts: BankAccountsApi;
   periods: PeriodsApi;
   ledger: LedgerApi;
+  payroll: PayrollApi;
 }
 
 // The main process registers exactly these channels. The sandboxed preload
@@ -89,9 +107,34 @@ export const IPC_CHANNELS = {
   suppliersGet: "suppliers:get",
   suppliersCreate: "suppliers:create",
   suppliersUpdate: "suppliers:update",
+  productsServicesList: "products-services:list",
+  productsServicesGet: "products-services:get",
+  productsServicesCreate: "products-services:create",
+  productsServicesUpdate: "products-services:update",
+  productsServicesDelete: "products-services:delete",
+  productsServicesImport: "products-services:import",
+  productsServicesChooseImportFile: "products-services:choose-import-file",
+  productsServicesSaveImportTemplate: "products-services:save-import-template",
   accountsList: "accounts:list",
   accountsGet: "accounts:get",
   accountsCreate: "accounts:create",
+  accountsUpdate: "accounts:update",
+  accountingSettingsGet: "accounting-settings:get",
+  accountingSettingsSave: "accounting-settings:save",
+  // Company identity and who may work in this company.
+  companyGet: "company:get",
+  companySave: "company:save",
+  accessMembers: "access:members",
+  accessRoles: "access:roles",
+  accessUpdateMember: "access:update-member",
+  accessInvite: "access:invite",
+  accessInvitations: "access:invitations",
+  accessRevokeInvitation: "access:revoke-invitation",
+  // Customer-facing documents: named by record, never by content.
+  customerDocumentGet: "customer-document:get",
+  customerDocumentPrint: "customer-document:print",
+  customerDocumentSave: "customer-document:save",
+  customerDocumentSend: "customer-document:send",
   bankAccountsList: "bank-accounts:list",
   bankAccountsGet: "bank-accounts:get",
   bankAccountsCreate: "bank-accounts:create",
@@ -117,6 +160,22 @@ export const IPC_CHANNELS = {
   expensesList: "expenses:list",
   expensesRecord: "expenses:record",
   reportsRun: "reports:run",
+  // Payroll: people, pay setup and runs. One fixed channel per operation.
+  payrollEmployeesList: "payroll:employees-list",
+  payrollEmployeesCreate: "payroll:employees-create",
+  payrollEmployeesUpdate: "payroll:employees-update",
+  payrollComponentsList: "payroll:components-list",
+  payrollComponentsCreate: "payroll:components-create",
+  payrollAssignmentsList: "payroll:assignments-list",
+  payrollAssignmentsCreate: "payroll:assignments-create",
+  payrollAssignmentsEnd: "payroll:assignments-end",
+  payrollRunsList: "payroll:runs-list",
+  payrollRunsGet: "payroll:runs-get",
+  payrollRunsCreate: "payroll:runs-create",
+  payrollRunsCalculate: "payroll:runs-calculate",
+  payrollRunsApprove: "payroll:runs-approve",
+  payrollRunsPost: "payroll:runs-post",
+  payrollRunsPayslip: "payroll:runs-payslip",
 } as const;
 
 export type IpcChannelName = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

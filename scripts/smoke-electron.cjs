@@ -179,10 +179,11 @@ async function runOnce(size, expect) {
     if (expect) assert.equal(state.connection, expect, JSON.stringify(state));
     assert.equal(state.node, "undefined", "require leaked into renderer");
     assert.equal(state.process, "undefined", "process leaked into renderer");
-    // The fixed bridge surface: startup, health, identity and the five
-    // master-data namespaces (Phase 4). Nothing generic, nothing else.
+    // The fixed bridge surface: startup, health, identity, the five master-data
+    // namespaces, the ledger and payroll. Nothing generic, nothing else.
     assert.deepEqual(state.bridge, [
-      "accounts", "bankAccounts", "checkHealth", "customers", "getStartupInfo", "identity", "periods", "suppliers",
+      "access", "accountingSettings", "accounts", "bankAccounts", "checkHealth", "company", "customers", "documents", "getStartupInfo", "identity",
+      "ledger", "payroll", "periods", "productServices", "suppliers",
     ]);
     assert.deepEqual(state.identity, [
       "acceptInvitation", "bootstrapStatus", "createCompany", "getState", "refresh",
@@ -192,17 +193,15 @@ async function runOnce(size, expect) {
     if (state.authenticated) {
       assert.equal(state.workspaceOverflowX, false, "workspace overflows horizontally");
       assert.deepEqual(state.landmarks, { banner: true, navigation: true, main: true });
-      assert.equal(state.heading, "Home");
-      assert.deepEqual(state.activeNav, ["Home"]);
-      // Home, then whichever master-data workspaces this membership may view
-      // (Phase 4), then the development-only UI Lab link. Nothing else links.
-      const MODULES = ["#/customers", "#/suppliers", "#/bank-accounts", "#/accounts", "#/periods"];
+      assert.equal(state.heading, "Dashboard");
+      assert.deepEqual(state.activeNav, ["Dashboard"]);
+      // Every sidebar entry is a real destination the membership may view; the
+      // last one is the development-only UI Lab.
       assert.equal(state.links[0], "#/");
       assert.equal(state.links[state.links.length - 1], "#/lab");
-      const modules = state.links.slice(1, -1);
-      assert.deepEqual(modules, MODULES.filter((route) => modules.includes(route)), JSON.stringify(state.links));
-      // Reports, Tax, Payroll and Settings stay inert previews.
-      assert.equal(state.inertNav.length, 4, `four inert module entries expected: ${JSON.stringify(state.inertNav)}`);
+      assert.equal(state.links.length > 2, true, JSON.stringify(state.links));
+      assert.equal(new Set(state.links).size, state.links.length, "duplicate sidebar links");
+      assert.equal(state.inertNav.length, 0, `no inert module entries expected: ${JSON.stringify(state.inertNav)}`);
     } else {
       // No stored session: the focused identity surface, nothing of the shell.
       assert.equal(state.identityScreen, "Accountant", "identity screen expected");

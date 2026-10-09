@@ -32,6 +32,12 @@ export function WorkingPeriodProvider({ children }: { children: ReactNode }) {
     [query.data],
   );
 
+  // A working period belongs to one company: switching companies drops the
+  // chosen range so the new company's own open period is picked up.
+  useEffect(() => {
+    setRange(null);
+  }, [orgKey]);
+
   useEffect(() => {
     if (range || query.status !== "ready") return;
     const now = today();

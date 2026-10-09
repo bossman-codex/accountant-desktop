@@ -9,21 +9,11 @@ import { DateInput, formatDateDisplay } from "../ui/DateInput";
 import { DecimalInput, type DecimalValue } from "../ui/DecimalInput";
 import { Dialog } from "../ui/Dialog";
 import { EntityPicker, type EntityOption } from "../ui/EntityPicker";
-import type { GridRow } from "../ui/grid/types";
-import { newGridRow } from "../ui/grid/TransactionGrid";
 import { MoneyInput, type MoneyValue } from "../ui/MoneyInput";
 import { SelectInput } from "../ui/SelectInput";
 import { ErrorState, LoadingState } from "../ui/states";
 import { TextInput } from "../ui/TextInput";
-import {
-  DEMO_CURRENCY,
-  blankLine,
-  demoAccounts,
-  demoLineOptions,
-  initialDemoRecords,
-  type DemoLine,
-} from "./demo-data";
-import { clearDemoErrors, DemoGrid, validateDemoRows } from "./DemoGrid";
+import { DEMO_CURRENCY, demoAccounts, demoLineOptions, initialDemoRecords } from "./demo-data";
 
 function Example({ title, children, note }: { title: string; children: ReactNode; note?: string }) {
   return (
@@ -347,40 +337,6 @@ export function DialogsSection() {
           <EntityPicker label="Account" value={null} options={demoAccounts} onChange={() => undefined} placeholder="Search accounts" />
         </div>
       </Dialog>
-    </div>
-  );
-}
-
-/* ---- Grid ------------------------------------------------------------- */
-export function GridSection() {
-  const [rows, setRows] = useState<GridRow<DemoLine>[]>(() => [
-    newGridRow({ ...blankLine(), description: "Demo service", account: "acct-a7e4", quantity: "2", rate: "50.00", amount: "100.00" }),
-    newGridRow({ ...blankLine(), description: "Demo support", account: "acct-91c0", quantity: "1", rate: "25.00", amount: "25.00" }),
-  ]);
-  const [loading, setLoading] = useState(false);
-  return (
-    <div className="lab-grid">
-      <Example
-        title="Transaction grid"
-        note="Tab visits every control including Remove; Enter moves to the next editable cell, then the next row, and adds a row after the last cell. Escape only closes a picker. Arrow keys stay inside controls."
-      >
-        <DemoGrid rows={rows} onChange={setRows} accountsLoading={loading} />
-        <div className="btn-row">
-          <Button variant="secondary" size="sm" onClick={() => setRows(validateDemoRows(rows))}>
-            Validate rows (demo)
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => setRows(clearDemoErrors(rows))}>
-            Clear validation
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => setLoading((v) => !v)}>
-            {loading ? "Stop picker loading" : "Show picker loading"}
-          </Button>
-        </div>
-        <details className="reference">
-          <summary>Emitted row values</summary>
-          <pre className="lab-pre mono">{JSON.stringify(rows.map((row) => ({ key: row.key, ...row.values })), null, 2)}</pre>
-        </details>
-      </Example>
     </div>
   );
 }

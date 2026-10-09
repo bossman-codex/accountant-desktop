@@ -8,7 +8,7 @@ describe("API connection state", () => {
   it("stays quiet when the main-process health probe succeeds", async () => {
     const bridge = installBridge();
     render(<App />);
-    await screen.findByRole("heading", { level: 1, name: "Dashboard" });
+    await screen.findByRole("heading", { level: 1, name: "Financial overview" });
     await vi.waitFor(() => expect(bridge.checkHealth).toHaveBeenCalledTimes(1));
     expect(document.querySelector("[data-connection]")).toBeNull();
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
@@ -24,7 +24,7 @@ describe("API connection state", () => {
     expect(container.textContent).not.toContain("ECONNREFUSED");
     expect(container.textContent).not.toContain("raw transport text");
     expect(screen.getByRole("navigation", { name: "Primary" })).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1, name: "Dashboard" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Financial overview" })).toBeTruthy();
   });
 
   it("re-runs the same safe probe on Retry and recovers", async () => {

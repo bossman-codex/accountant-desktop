@@ -6,9 +6,14 @@ import {
   ACCOUNT_TYPES,
   PERIOD_STATUSES,
   type AccountCreateInput,
+  type AccountUpdateInput,
+  type AccountingSettingsInput,
   type AccountListQuery,
   type BankAccountCreateInput,
   type BankAccountListQuery,
+  type CompanyInput,
+  type MemberUpdateInput,
+  type InvitationInput,
   type CustomerCreateInput,
   type CustomerListQuery,
   type CustomerUpdateInput,
@@ -154,11 +159,20 @@ function partyFields(s: Shape, addressKey: "billingAddress" | "address") {
 export function parseCustomerCreate(value: unknown): Result<CustomerCreateInput> {
   if (!isObject(value)) return invalid();
   const s = new Shape(value);
-  const customerCode = s.text("customerCode", 50);
+  // The code is a system identifier: absent means "assign one". A supplied one
+  // must still be a real value, never an empty string.
+  const customerCode = value.customerCode === undefined ? undefined : s.text("customerCode", 50);
   const name = s.text("name", 200);
   const fields = partyFields(s, "billingAddress");
-  if (!customerCode || !name || Object.values(fields).some((v) => v === "!")) return invalid();
-  return { ok: true, data: { customerCode, name, ...(fields as Omit<CustomerCreateInput, "customerCode" | "name">) } };
+  if (customerCode === null || !name || Object.values(fields).some((v) => v === "!")) return invalid();
+  return {
+    ok: true,
+    data: {
+      ...(customerCode !== undefined ? { customerCode } : {}),
+      name,
+      ...(fields as Omit<CustomerCreateInput, "customerCode" | "name">),
+    },
+  };
 }
 
 export function parseCustomerUpdate(value: unknown): Result<{ id: string; changes: CustomerUpdateInput }> {
@@ -179,11 +193,18 @@ export function parseCustomerUpdate(value: unknown): Result<{ id: string; change
 export function parseSupplierCreate(value: unknown): Result<SupplierCreateInput> {
   if (!isObject(value)) return invalid();
   const s = new Shape(value);
-  const supplierCode = s.text("supplierCode", 50);
+  const supplierCode = value.supplierCode === undefined ? undefined : s.text("supplierCode", 50);
   const name = s.text("name", 200);
   const fields = partyFields(s, "address");
-  if (!supplierCode || !name || Object.values(fields).some((v) => v === "!")) return invalid();
-  return { ok: true, data: { supplierCode, name, ...(fields as Omit<SupplierCreateInput, "supplierCode" | "name">) } };
+  if (supplierCode === null || !name || Object.values(fields).some((v) => v === "!")) return invalid();
+  return {
+    ok: true,
+    data: {
+      ...(supplierCode !== undefined ? { supplierCode } : {}),
+      name,
+      ...(fields as Omit<SupplierCreateInput, "supplierCode" | "name">),
+    },
+  };
 }
 
 export function parseSupplierUpdate(value: unknown): Result<{ id: string; changes: SupplierUpdateInput }> {
@@ -201,27 +222,77 @@ export function parseSupplierUpdate(value: unknown): Result<{ id: string; change
   };
 }
 
+/** The two control accounts, which must be two different accounts. */
+export function parseAccountingSettings(
+  value: unknown,
+): Result<AccountingSettingsInput> {
+  if (!isObject(value)) return invalid();
+  const s = new Shape(value);
+  const receivable = s.uuid("accountsReceivableAccountId");
+  const payable = s.uuid("accountsPayableAccountId");
+  const revenue = s.optionalUuid("defaultSalesRevenueAccountId");
+  if (
+    !receivable ||
+    !payable ||
+    receivable === payable ||
+    revenue === "!" ||
+    (typeof revenue === "string" && (revenue === receivable || revenue === payable))
+  )
+    return invalid();
+  return {
+    ok: true,
+    data: {
+      accountsReceivableAccountId: receivable,
+      accountsPayableAccountId: payable,
+      ...(revenue !== undefined ? { defaultSalesRevenueAccountId: revenue } : {}),
+    },
+  };
+}
+
 export function parseAccountCreate(value: unknown): Result<AccountCreateInput> {
   if (!isObject(value)) return invalid();
   const s = new Shape(value);
-  const code = s.text("code", 50);
+  const code = s.optionalText("code", 50);
   const name = s.text("name", 200);
   const accountType = s.optionalEnum("accountType", ACCOUNT_TYPES);
   const normalBalance = s.optionalEnum("normalBalance", ["debit", "credit"] as const);
   const accountSubtype = s.optionalText("accountSubtype", 100);
   const parentAccountId = s.optionalUuid("parentAccountId");
   const description = s.optionalText("description", 2000);
-  if (!code || !name || !accountType || accountType === "!" || !normalBalance || normalBalance === "!" || bad(accountSubtype, parentAccountId, description))
+  if (!name || !accountType || accountType === "!" || bad(code, normalBalance, accountSubtype, parentAccountId, description))
     return invalid();
   return {
     ok: true,
     data: {
-      code, name, accountType, normalBalance,
+      name, accountType,
+      ...(code ? { code } : {}),
+      ...(normalBalance && normalBalance !== "!" ? { normalBalance } : {}),
       ...(accountSubtype !== undefined ? { accountSubtype: accountSubtype as string | null } : {}),
       ...(parentAccountId !== undefined ? { parentAccountId: parentAccountId as string | null } : {}),
       ...(description !== undefined ? { description: description as string | null } : {}),
     },
   };
+}
+
+export function parseAccountUpdate(value: unknown): Result<{ id: string; changes: AccountUpdateInput }> {
+  if (!isObject(value) || !isObject(value.changes)) return invalid();
+  const id = new Shape(value).uuid("id");
+  const s = new Shape(value.changes);
+  const name = s.optionalText("name", 200);
+  const accountSubtype = s.optionalText("accountSubtype", 100);
+  const parentAccountId = s.optionalUuid("parentAccountId");
+  const description = s.optionalText("description", 2000);
+  const isActive = s.optionalBoolean("isActive");
+  if (!id || bad(name, accountSubtype, parentAccountId, description, isActive)) return invalid();
+  const changes: AccountUpdateInput = {
+    ...(typeof name === "string" ? { name } : {}),
+    ...(accountSubtype !== undefined ? { accountSubtype: accountSubtype as string | null } : {}),
+    ...(parentAccountId !== undefined ? { parentAccountId: parentAccountId as string | null } : {}),
+    ...(description !== undefined ? { description: description as string | null } : {}),
+    ...(isActive !== undefined ? { isActive: isActive as boolean } : {}),
+  };
+  if (Object.keys(changes).length === 0 || changes.name === null) return invalid();
+  return { ok: true, data: { id, changes } };
 }
 
 export function parseBankAccountCreate(value: unknown): Result<BankAccountCreateInput> {
@@ -250,4 +321,48 @@ export function parsePeriodCreate(value: unknown): Result<PeriodCreateInput> {
   const endDate = s.text("endDate", 10);
   if (!name || !startDate || !endDate || !DATE.test(startDate) || !DATE.test(endDate) || endDate < startDate) return invalid();
   return { ok: true, data: { name, startDate, endDate } };
+}
+
+// ---- Company identity and access -------------------------------------------
+/**
+ * The company as its customers see it. A name is required because it is the
+ * company's identity; everything else is optional and may be cleared. The
+ * organization is injected by the main process and is never accepted here.
+ */
+export function parseCompanySave(value: unknown): Result<CompanyInput> {
+  if (!isObject(value)) return invalid();
+  const s = new Shape(value);
+  const name = s.text("name", 200);
+  const fields = {
+    legalName: s.optionalText("legalName", 200),
+    registrationNumber: s.optionalText("registrationNumber", 100),
+    taxIdentificationNumber: s.optionalText("taxIdentificationNumber", 100),
+    email: s.optionalEmail("email"),
+    phone: s.optionalText("phone", 50),
+    address: s.optionalText("address", 2000),
+  } as Record<string, string | null | undefined | "!">;
+  if (!name || Object.values(fields).some((v) => v === "!")) return invalid();
+  return { ok: true, data: { name, ...(fields as Omit<CompanyInput, "name">) } };
+}
+
+/** Roles are a closed vocabulary; anything outside it never reaches the API. */
+const ROLES = new Set(["owner", "admin", "accountant", "bookkeeper", "finance_manager", "auditor"]);
+
+export function parseMemberUpdate(value: unknown): Result<MemberUpdateInput> {
+  if (!isObject(value)) return invalid();
+  const id = parseId(value.id);
+  if (!id.ok) return invalid();
+  const role = typeof value.role === "string" && ROLES.has(value.role) ? value.role : null;
+  const status = value.status === "active" || value.status === "inactive" ? value.status : null;
+  if (!role || !status) return invalid();
+  return { ok: true, data: { id: id.data, role, status } };
+}
+
+export function parseInvitation(value: unknown): Result<InvitationInput> {
+  if (!isObject(value)) return invalid();
+  const s = new Shape(value);
+  const email = s.optionalEmail("email");
+  const role = typeof value.role === "string" && ROLES.has(value.role) ? value.role : null;
+  if (!email || email === "!" || !role) return invalid();
+  return { ok: true, data: { email, role } };
 }

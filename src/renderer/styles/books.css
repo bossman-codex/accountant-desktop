@@ -310,23 +310,35 @@
 }
 
 /* ---- Top bar working period ------------------------------------------------ */
+/* One compact control group, the way the reference shows its period chip. */
 .topbar__period {
   display: flex;
   align-items: center;
   gap: var(--space-1);
+  padding: 3px var(--space-2);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
 .topbar__period .field {
-  width: 136px;
+  width: 116px;
 }
 
 .topbar__period .input {
   height: var(--control-height-sm);
+  background: transparent;
+  border-color: transparent;
+}
+
+.topbar__period .input:focus-within {
+  background: var(--color-surface);
+  border-color: var(--color-focus);
 }
 
 .topbar__period .input--select .field,
 .topbar__period .field:first-child {
-  width: 170px;
+  width: 158px;
 }
 
 /* ---- Print: reports and ledgers only ---------------------------------------- */
@@ -348,3 +360,255 @@
     position: static;
   }
 }
+
+/* ---- Registers (table-first books screens) ------------------------------ */
+.register {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.register__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.register__draft-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.register__switch {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: 2px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.register__switch [role="radio"][aria-checked="true"] {
+  background: var(--color-surface);
+  border-color: var(--color-border-strong);
+  font-weight: 600;
+}
+
+.register__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--color-text-secondary);
+  font: var(--text-meta);
+}
+
+/* A visible, reversible reason that the register is showing fewer records. */
+.register__clear {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.register__clear:hover {
+  color: var(--color-primary-hover);
+}
+
+.register__clear:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Facts that make an accounting-period refusal actionable: which date, which
+   period, what state it is in. Compact, inside the notice, never a card. */
+.period-refusal__facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px var(--space-3);
+  margin: var(--space-2) 0;
+}
+
+.period-refusal__facts > div {
+  display: contents;
+}
+
+.period-refusal__facts dt {
+  color: var(--color-text-secondary);
+  font: var(--text-label);
+}
+
+.period-refusal__facts dd {
+  margin: 0;
+  color: var(--color-text);
+}
+
+/* Delivery actions inside a table row stay on one line, so a receipt row keeps
+   the register's density rather than growing three rows tall. */
+.record-toolbar--inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+
+/* ---- Line item editor ----------------------------------------------------
+ * One invoice item per row, every field editable in place. A structured table,
+ * deliberately not a spreadsheet: ordinary labelled controls, sitting flush in
+ * their cells so the row reads as data rather than as a wall of boxes.
+ */
+.line-editor {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  /* The table scrolls within its own panel rather than clipping the Amount and
+     remove columns at narrower workspace widths. */
+  overflow-x: auto;
+}
+
+.line-editor__table {
+  width: 100%;
+  /* Description takes what is left; this floor keeps it readable before the
+     panel starts scrolling. */
+  min-width: 76rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.line-editor__header {
+  height: 36px;
+  padding: 0 var(--space-3);
+  background: var(--color-surface-muted);
+  border-bottom: 1px solid var(--color-border);
+  font: var(--text-label);
+  color: var(--color-text-secondary);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.line-editor__header.num {
+  text-align: right;
+}
+
+.line-editor__cell {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.line-editor__row:last-child .line-editor__cell {
+  border-bottom: 0;
+}
+
+.line-editor__row:hover {
+  background: var(--color-surface-muted);
+}
+
+/* Controls sit flush in the cell until they are focused, so a row of five
+   inputs does not read as five boxes. */
+.line-editor__cell .field {
+  margin: 0;
+}
+
+/*
+ * Controls live inside the row, not on top of it. The border belongs to the
+ * `.input` wrapper, so that is what is flattened: a row reads as one line of
+ * data until the cell being typed into lifts out of it.
+ */
+.line-editor__cell .input {
+  border-color: transparent;
+  background: transparent;
+  min-height: 34px;
+}
+
+.line-editor__row:hover .line-editor__cell .input {
+  border-color: var(--color-border);
+}
+
+.line-editor__cell .input:focus-within {
+  border-color: var(--color-focus);
+  background: var(--color-surface);
+}
+
+.line-editor__cell .input--disabled {
+  background: transparent;
+}
+
+.line-editor__cell.num .input__control {
+  text-align: right;
+}
+
+.line-editor__amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.line-editor__cell--actions {
+  text-align: right;
+}
+
+/* Removing a line is available, not shouted about. */
+.line-editor__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity var(--transition-fast), color var(--transition-fast);
+}
+
+.line-editor__row:hover .line-editor__remove {
+  opacity: 1;
+}
+
+.line-editor__remove:hover:not(:disabled) {
+  color: var(--color-badge-danger-text);
+  background: var(--color-badge-danger-bg);
+}
+
+.line-editor__remove:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+.line-editor__remove:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.line-editor__empty {
+  padding: var(--space-5);
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+/* Part of the table, directly under the last row. */
+.line-editor__add {
+  display: flex;
+  padding: var(--space-2) var(--space-2);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+/* At the narrowest supported width the table scrolls rather than crushing
+   figures into unreadable columns. */
+

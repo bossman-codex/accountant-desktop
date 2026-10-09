@@ -73,7 +73,7 @@ export function DemoWorkList({ records, selectedId, onSelect, onOpen, onNew }: D
       actions={
         <Button variant="primary" size="sm" onClick={onNew}>
           <Icon name="plus" />
-          New
+          New demo record
         </Button>
       }
       toolbar={

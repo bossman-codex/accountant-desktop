@@ -18,7 +18,7 @@ describe("preload bridge", () => {
   const preload = read("src/preload/index.ts");
 
   it("exposes a fixed bridge: startup, health, identity, master data and the books namespaces only", () => {
-    const methods = [...preload.matchAll(/^\s+(\w+): \((?:input|organizationId|listener|query|id|vouchers|ids|request)?\) =>/gm)].map(
+    const methods = [...preload.matchAll(/^\s+(\w+): \((?:input|organizationId|listener|query|id|vouchers|ids|request|ref|rows)?\) =>/gm)].map(
       (match) => match[1],
     );
     const identity = [
@@ -26,10 +26,19 @@ describe("preload bridge", () => {
       "getState", "refresh", "selectOrganization", "signIn", "signOut", "subscribe",
     ];
     // Five master-data namespaces: list/get/create each; update only for
-    // customers and suppliers (the API defines no other PATCH).
+    // customers and suppliers (the API defines no other PATCH). The control
+    // accounts a company must choose before posting are read and saved here
+    // too, through their own fixed channels.
     const masterData = [
       ...["list", "get", "create", "update"], ...["list", "get", "create", "update"],
-      ...["list", "get", "create"], ...["list", "get", "create"], ...["list", "get", "create"],
+      ...["list", "get", "create", "update", "delete", "import", "chooseImportFile", "saveImportTemplate"],
+      ...["list", "get", "create", "update"], ...["list", "get", "create"], ...["list", "get", "create"],
+      ...["get", "save"],
+      // Company identity, and who may work in this company.
+      ...["get", "save"],
+      ...["members", "roles", "updateMember", "invite", "invitations", "revokeInvitation"],
+      // Customer-facing documents: named by record, never by content.
+      ...["get", "print", "save", "send"],
     ];
     // Books, ledgers and reports: journals, documents, payments, expenses, report.
     const ledger = [
@@ -37,9 +46,18 @@ describe("preload bridge", () => {
       "list", "get", "createBatch", "postBatch", "voidDraft", "open", "taxOptions",
       "list", "record", "list", "record", "report",
     ];
-    expect(methods.sort()).toEqual([...identity, ...masterData, ...ledger].sort());
-    // Frozen: identity, five master-data namespaces, four ledger namespaces, ledger, the bridge itself.
-    expect(preload.match(/Object\.freeze\(/g)).toHaveLength(12);
+    // Payroll: employees, components, assignments and runs.
+    const payroll = [
+      "list", "create", "update",
+      "list", "create",
+      "list", "create", "end",
+      "list", "get", "create", "calculate", "approve", "post", "payslip",
+    ];
+    expect(methods.sort()).toEqual([...identity, ...masterData, ...ledger, ...payroll].sort());
+    // Frozen: identity, five master-data namespaces, the control-account
+    // namespace, four ledger namespaces, ledger, four payroll namespaces,
+    // payroll, the bridge itself.
+    expect(preload.match(/Object\.freeze\(/g)).toHaveLength(22);
     // The renderer can never supply the organization: no master-data call
     // carries an organization key (the identity switcher is the only mention).
     expect(preload).not.toMatch(/organizationId\s*[:,}]/);

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -11,7 +11,7 @@ const options: EntityOption[] = [
   { id: "off-uuid", label: "9999 — Archived", secondary: "Disabled", disabled: true },
 ];
 
-function Harness(props: { initial?: string | null; onChange?: (id: string | null) => void; loading?: boolean; emptyAction?: (q: string) => void }) {
+function Harness(props: { initial?: string | null; onChange?: (id: string | null) => void; loading?: boolean; disabled?: boolean; emptyAction?: (q: string) => void }) {
   const [value, setValue] = useState<string | null>(props.initial ?? null);
   return (
     <>
@@ -20,6 +20,7 @@ function Harness(props: { initial?: string | null; onChange?: (id: string | null
         value={value}
         options={options}
         loading={props.loading}
+        disabled={props.disabled}
         onChange={(id) => {
           setValue(id);
           props.onChange?.(id);
@@ -120,6 +121,48 @@ describe("EntityPicker", () => {
     expect(screen.getByText("No accounts match")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Add option" }));
     expect(onEmpty).toHaveBeenCalledWith("nothing here");
+  });
+
+  it("opens from anywhere inside the control, including the chevron", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const control = input().closest(".input") as HTMLElement;
+    const chevron = control.querySelector(".input__chevron") as HTMLElement;
+    expect(chevron).toBeTruthy();
+
+    // The chevron is decorative, so a click there lands on the control itself.
+    // Before this was a trigger, clicking the arrow did nothing at all.
+    await user.click(chevron);
+    expect(await screen.findByRole("listbox")).toBeTruthy();
+    expect(input().getAttribute("aria-expanded")).toBe("true");
+    // Focus follows, so typing continues to filter and the keyboard still works.
+    expect(document.activeElement).toBe(input());
+
+    // Clicking it again closes, as a single trigger should.
+    await user.click(chevron);
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+
+    // Padding to the right of the text, inside the border, opens it too.
+    await user.click(control);
+    expect(await screen.findByRole("listbox")).toBeTruthy();
+  });
+
+  it("stays shut when it is disabled, wherever it is clicked", async () => {
+    const user = userEvent.setup();
+    render(<Harness disabled />);
+    const control = input().closest(".input") as HTMLElement;
+    await user.click(control.querySelector(".input__chevron") as HTMLElement);
+    await user.click(control);
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("clearing the selection does not also open the list", async () => {
+    const user = userEvent.setup();
+    render(<Harness initial="a7e4-uuid" />);
+    await user.click(screen.getByRole("button", { name: /Clear Account/ }));
+    expect(value()).toBeNull();
+    // The clear button does its own work; the trigger must not fight it.
+    expect(screen.queryByRole("listbox")).toBeNull();
   });
 
   it("exposes error and disabled states", () => {

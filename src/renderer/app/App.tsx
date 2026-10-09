@@ -12,9 +12,12 @@ import { Sidebar } from "../layout/Sidebar";
 import { TopBar } from "../layout/TopBar";
 import { LabPage } from "../lab/LabPage";
 import { Dashboard } from "../pages/Dashboard";
+import { ToastProvider } from "../ui/Toasts";
 import { WorkingPeriodProvider } from "./working-period";
 import { JournalWorkspace } from "../books/JournalWorkspace";
 import { PURCHASES, SALES, TradeWorkspace } from "../books/TradeWorkspace";
+import { PayrollWorkspace } from "../payroll/PayrollWorkspace";
+import { PayrollRunWorkspace } from "../payroll/PayrollRun";
 import { ExpensesWorkspace, PaymentsWorkspace } from "../books/CashWorkspaces";
 import {
   AgeingReport,
@@ -28,6 +31,9 @@ import { AccountsWorkspace } from "../pages/AccountsWorkspace";
 import { BankAccountsWorkspace } from "../pages/BankAccountsWorkspace";
 import { CustomersWorkspace, SuppliersWorkspace } from "../pages/parties";
 import { PeriodsWorkspace } from "../pages/PeriodsWorkspace";
+import { CompanyWorkspace } from "../pages/CompanyWorkspace";
+import { UsersAccessWorkspace } from "../pages/UsersAccessWorkspace";
+import { ProductsServicesWorkspace } from "../pages/ProductsServicesWorkspace";
 import { IdentityScreen } from "../pages/identity/IdentityScreen";
 import { NoCompanyAccess, StartupScreen, UnavailableScreen } from "../pages/identity/StatusScreens";
 import type { DesktopBridge } from "../../shared/ipc.types";
@@ -95,20 +101,24 @@ function Root({ bridge }: { bridge: DesktopBridge | null }) {
   if (snapshot.status === "unauthenticated")
     return <IdentityScreen startup={startup} connection={connection.state.status} />;
 
-  // The working period belongs to one company, so it lives inside the organization scope.
+  // The shell (rail, bar, working period) is persistent; only the workspace is
+  // scoped to the company, so switching companies cannot carry one company's
+  // records into another — and cannot rewrite the navigation either.
   return (
-    <OrganizationScope organizationId={snapshot.activeOrganizationId}>
-      <WorkingPeriodProvider>
+    <WorkingPeriodProvider>
+      <ToastProvider>
         <AppShell
           topBar={<TopBar connection={connection.state.status} startup={startup} />}
-          sidebar={<Sidebar activeRoute={route.id} development={development} can={identity.can} />}
+          sidebar={<Sidebar activeRoute={route.id} development={development} can={identity.can} environment={startup.environment} version={startup.version} />}
         >
           <ConnectionNotice connection={connection.state} onRetry={() => void connection.check()} />
           <AuthenticatedNotice />
-          {!identity.activeMembership ? <NoCompanyAccess /> : <Workspace route={route} />}
+          <OrganizationScope organizationId={snapshot.activeOrganizationId}>
+            {!identity.activeMembership ? <NoCompanyAccess /> : <Workspace route={route} />}
+          </OrganizationScope>
         </AppShell>
-      </WorkingPeriodProvider>
-    </OrganizationScope>
+      </ToastProvider>
+    </WorkingPeriodProvider>
   );
 }
 
@@ -135,10 +145,17 @@ function Workspace({ route }: { route: Route }) {
       return guard("invoices.view", <TradeWorkspace key="sales" config={SALES} recordId={id} />);
     case "purchases":
       return guard("bills.view", <TradeWorkspace key="purchases" config={PURCHASES} recordId={id} />);
+    // Customer receipts and supplier payments are one workspace with two
+    // destinations; "banking" is kept for links made before they were split.
+    case "receipts":
     case "banking":
-      return guard("payments.view", <PaymentsWorkspace />);
+      return guard("payments.view", <PaymentsWorkspace key="receipts" kind="customer_receipt" />);
+    case "payments":
+      return guard("payments.view", <PaymentsWorkspace key="payments" kind="supplier_payment" />);
     case "expenses":
       return guard("expenses.view", <ExpensesWorkspace />);
+    case "payroll":
+      return guard("payroll.view", id ? <PayrollRunWorkspace key={id} runId={id} /> : <PayrollWorkspace />);
     case "accounts":
       return guard("accounts.view", <AccountsWorkspace recordId={id} />);
     case "ledger":
@@ -147,6 +164,8 @@ function Workspace({ route }: { route: Route }) {
       return guard("customers.view", <CustomersWorkspace recordId={id} />);
     case "suppliers":
       return guard("suppliers.view", <SuppliersWorkspace recordId={id} />);
+    case "products-services":
+      return guard("products_services.view", <ProductsServicesWorkspace recordId={id} />);
     case "bank-accounts":
       return guard("bank_accounts.view", <BankAccountsWorkspace recordId={id} />);
     case "trial-balance":
@@ -163,6 +182,10 @@ function Workspace({ route }: { route: Route }) {
       return guard("tax.view", <TaxLiabilitiesReport />);
     case "periods":
       return guard("periods.view", <PeriodsWorkspace recordId={id} />);
+    case "company":
+      return guard("organization.view", <CompanyWorkspace />);
+    case "users-access":
+      return guard("organization.manage_members", <UsersAccessWorkspace />);
     default:
       return <Dashboard />;
   }

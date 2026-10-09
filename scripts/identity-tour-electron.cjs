@@ -108,7 +108,7 @@ async function open(size = "1366x768") {
   return { ...app, identityState, waitFor, setField, tabsText, noticeText, submit };
 }
 
-const shell = "!!document.querySelector('nav[aria-label=Primary]') && document.querySelector('main h1')?.textContent === 'Home'";
+const shell = "!!document.querySelector('nav[aria-label=Primary]') && document.querySelector('main h1')?.textContent === 'Financial overview'";
 const signInScreen = "!!document.querySelector('#identity-title') && !document.querySelector('nav[aria-label=Primary]')";
 
 async function scenarioFreshInstall() {
@@ -424,15 +424,18 @@ async function scenarioApiUnavailable() {
   try {
     await app.waitFor(shell, "shell");
     await stopApi();
-    await app.click("button", "Check connection");
-    await app.waitFor("document.querySelector('[data-connection]')?.dataset.connection === 'unavailable'", "unavailable badge");
+    // A workspace request made while the service is down fails in the module
+    // that asked for it. The session is kept, the shell stays, and the raw
+    // transport error never reaches the screen.
+    await app.evaluate("location.hash = '#/customers'");
+    await app.waitFor("/could not be loaded|unavailable/i.test(document.querySelector('#workspace')?.innerText ?? '')", "workspace failure");
     assert.equal((await app.identityState()).status, "authenticated", "session kept while API down");
     assert.equal(await app.evaluate("!!document.querySelector('nav[aria-label=Primary]')"), true, "shell intact");
     assert.equal(await app.evaluate("document.body.innerText.includes('ECONNREFUSED')"), false);
     await app.shot("identity-offline-01-authenticated");
     await startApi();
-    await app.click("button", "Check connection");
-    await app.waitFor("document.querySelector('[data-connection]')?.dataset.connection === 'connected'", "reconnected");
+    await app.click("button", "Retry");
+    await app.waitFor("!!document.querySelector('table[role=grid]')", "workspace recovered", 200);
     assert.deepEqual(app.problems(), []);
   } finally {
     await app.close();

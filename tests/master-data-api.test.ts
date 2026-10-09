@@ -3,6 +3,7 @@ import { masterDataApi } from "../src/api/master-data.api";
 import type { ApiClient } from "../src/api/client";
 import {
   parseAccountCreate,
+  parseAccountUpdate,
   parseAccountListQuery,
   parseBankAccountCreate,
   parseBankAccountListQuery,
@@ -50,6 +51,18 @@ describe("master-data API module", () => {
     await api.customers.update(ID, { name: "Renamed", isActive: false });
     expect(request.mock.calls[2]![0]).toBe(`/customers/${ID}`);
     expect(request.mock.calls[2]![2]).toEqual({ method: "PATCH", body: { organizationId: ORG, name: "Renamed", isActive: false } });
+
+    const accountRow = {
+      id: ID, code: "AUTO-x", name: "Cash", accountType: "asset", accountSubtype: "cash",
+      normalBalance: "debit", parentAccountId: null, description: null,
+      isSystemAccount: false, isActive: true, isProtected: false,
+    };
+    const accountClient = stubClient({ data: accountRow });
+    await masterDataApi(accountClient.client, () => ORG).accounts.update(ID, { name: "Petty cash" });
+    expect(accountClient.request.mock.calls[0]![2]).toEqual({
+      method: "PATCH",
+      body: { organizationId: ORG, name: "Petty cash" },
+    });
   });
 
   it("serialises only defined filters and keeps the organization first", async () => {
@@ -133,7 +146,13 @@ describe("main-process input validation", () => {
       ok: true, data: { customerCode: "C-1", name: "Fictional", email: null, phone: null, billingAddress: undefined, taxIdentificationNumber: undefined },
     });
     expect(parseCustomerCreate({ customerCode: "C-1", name: "Fictional", email: "not-an-email" })).toMatchObject({ ok: false });
-    expect(parseCustomerCreate({ name: "Fictional" })).toMatchObject({ ok: false });
+    // The code is a system identifier: absent means "assign one".
+    expect(parseCustomerCreate({ name: "Fictional" })).toEqual({
+      ok: true, data: { name: "Fictional", email: undefined, phone: undefined, billingAddress: undefined, taxIdentificationNumber: undefined },
+    });
+    expect(parseSupplierCreate({ name: "Fictional Supplier" })).toMatchObject({ ok: true });
+    // A supplied code must still be a real value.
+    expect(parseCustomerCreate({ customerCode: "  ", name: "Fictional" })).toMatchObject({ ok: false });
     expect(parseCustomerCreate({ customerCode: "x".repeat(51), name: "Fictional" })).toMatchObject({ ok: false });
     expect(parseCustomerUpdate({ id: ID, changes: { isActive: false } })).toEqual({ ok: true, data: { id: ID, changes: { isActive: false } } });
     expect(parseCustomerUpdate({ id: ID, changes: { name: "" } })).toMatchObject({ ok: false });
@@ -143,11 +162,19 @@ describe("main-process input validation", () => {
   });
 
   it("validates account, bank account and period creation", () => {
+    expect(parseAccountCreate({ name: "Cash", accountType: "asset", accountSubtype: "cash" })).toEqual({
+      ok: true, data: { name: "Cash", accountType: "asset", accountSubtype: "cash" },
+    });
     expect(parseAccountCreate({ code: "1000", name: "Cash", accountType: "asset", normalBalance: "debit", parentAccountId: null, description: null, accountSubtype: null })).toEqual({
       ok: true, data: { code: "1000", name: "Cash", accountType: "asset", normalBalance: "debit", accountSubtype: null, parentAccountId: null, description: null },
     });
     expect(parseAccountCreate({ code: "1000", name: "Cash", accountType: "asset", normalBalance: "sideways" })).toMatchObject({ ok: false });
     expect(parseAccountCreate({ code: "1000", name: "Cash", accountType: "asset", normalBalance: "debit", parentAccountId: "1000" })).toMatchObject({ ok: false });
+    expect(parseAccountUpdate({ id: ID, changes: { name: "Petty cash", isActive: false } })).toEqual({
+      ok: true, data: { id: ID, changes: { name: "Petty cash", isActive: false } },
+    });
+    expect(parseAccountUpdate({ id: ID, changes: {} })).toMatchObject({ ok: false });
+    expect(parseAccountUpdate({ id: ID, changes: { name: "" } })).toMatchObject({ ok: false });
     expect(parseBankAccountCreate({ accountName: "Operating", ledgerAccountId: ID, accountNumber: "12345678" })).toEqual({
       ok: true, data: { accountName: "Operating", ledgerAccountId: ID, accountNumber: "12345678" },
     });

@@ -1,63 +1,79 @@
-# Application shell (Phase 1)
+# Application shell
+
+The shell follows the approved visual reference
+(`docs/design-reference/home-dashboard.png`): a light navigation rail, a
+compact application bar and a soft neutral workspace holding white surfaces.
+See [ui-architecture.md](ui-architecture.md) for the interaction model and
+[design-tokens.md](design-tokens.md) for the values.
 
 ## Frame
 
 ```text
-┌──────────────────────────────────────────────────────────────────┐
-│ Accountant │ No company selected      ● Connected  Development v │  top bar, 44px
-├───────────────┬──────────────────────────────────────────────────┤
-│ Home          │ Home                          [Check connection] │  page header, 44px
-│ MODULES       │                                                  │
-│ Sales …       │ workspace (scrolls independently)                │
-│ Settings      │                                                  │
+┌───────────────┬──────────────────────────────────────────────────┐
+│ ▣ Accountant  │ ET Example Company   [period]   ● TO Test Owner  │  app bar, 56px
+├───────────────┼──────────────────────────────────────────────────┤
+│ Dashboard     │ COMPANY OVERVIEW · 01 SEP TO 30 SEP 2026         │
+│ BOOKS         │ Financial overview            [secondary] [green]│
+│ Journal …     │ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐             │  summary cards
+│ LEDGERS       │ └──────┘ └──────┘ └──────┘ └──────┘             │
+│ Chart …       │ ┌───────────────────────┐ ┌──────────────┐      │  2fr + 1fr grid
+│ REPORTS       │ └───────────────────────┘ └──────────────┘      │
+│ SETUP         │                                                  │
+│ ● Development │ workspace (scrolls independently)                │
 └───────────────┴──────────────────────────────────────────────────┘
-   220px (188px under 1024px wide)
+   236px (208px under 1024px wide)
 ```
 
-`AppShell` is a CSS grid filling the window. The document never scrolls;
-only the `main#workspace` region does, so the top bar and sidebar stay put.
-Minimum window size is 800×560.
+`AppShell` is a CSS grid filling the window. The rail spans the full height
+with the application bar beside it, as in the reference. The document never
+scrolls; only `main#workspace` does, so the bar and rail stay put. Minimum
+window size is 800×560.
 
 ## Top bar
 
-`<header role="banner">` with the application name, a divider and the active
-company (Phase 3: the real membership name; a compact switcher menu when the
-user has several). On the right: the live API connection badge, a
-“Development” tag (development builds only), the real desktop version from
-`app.getVersion()`, and the current user's menu (identity, Accept
-invitation…, Sign out). The shell renders only after a session is validated.
+`<header role="banner">`, 56px, white with a hairline bottom border. It holds
+only real state:
+
+- **Left** — the active company: a small initials mark and the real
+  membership name (a switcher menu when the user belongs to several).
+- **Middle** — the working period every register, ledger and report defaults
+  to: the company's accounting periods plus the two date fields, grouped in
+  one compact control.
+- **Right** — the connection badge *only when something is wrong*, then the
+  signed-in user as an initials avatar plus their real name, opening the
+  account menu (identity, Accept invitation…, Sign out).
+
+Build details (environment, version) live in the rail footer and the account
+menu, not in the bar. The shell renders only after a session is validated.
 
 ## Sidebar
 
-`<nav aria-label="Primary">` with three groups:
+A light rail carrying the **approved MVP navigation** — defined once in
+`src/renderer/app/navigation.ts` and documented in
+[navigation.md](navigation.md), which is also the contract for when it may
+change (only when the project owner asks). Home, then the Sales, Purchases,
+Banking, Accounting, Reports and Tax sections, then AI Accountant and
+Settings; development builds add the UI Lab.
 
-| Group     | Items                                                         | State                          |
-| --------- | ------------------------------------------------------------- | ------------------------------ |
-| Workspace | Home                                                          | Functional link, `aria-current` |
-| Modules   | Sales → Customers; Purchases → Suppliers; Banking → Bank accounts; Accounting → Chart of accounts, Accounting periods (Phase 4, shown per permission); Reports, Tax, Payroll | Functional child links / inert previews |
-| System    | Settings (pinned to the bottom)                               | Inert structural preview       |
-| Development | UI Lab (development builds only, routes to `#/lab`)        | Functional, not a product module |
+Sections are buttons that expand, one at a time, and the section holding the
+current page opens itself — including for deep links and record routes. The
+current destination is the child link, filled deep green with white text; its
+parent is only marked as holding it. Rows are 34px with a 16px icon and a 6px
+radius; children are indented, unicoloured and iconless. Destinations whose
+screens do not exist yet (Tax, AI Accountant, Settings children) are shown
+quietly and are never links — no placeholder page is invented for them.
 
-Inert items are `<span aria-disabled="true">` with no `href`, are not in the
-tab order, are visually subdued, and show no alert when clicked. The
-“Available in later phases” note names their status in text. Every item pairs
-a 16px inline SVG icon with its label; the sidebar is never icon-only. Row
-height is 30px. No collapse behaviour was implemented.
+The footer carries real build context only: the environment and the desktop
+version from the main process. The rail scrolls on its own and is outside the
+organization scope, so switching company never remounts it.
 
 ## Workspace and Home
 
-`PageHeader` is one 44px row: title (17px semibold) left, toolbar right.
-`HomePage` uses it with a single real action, “Check connection”, and shows:
-
-1. an `InlineNotice` only when the API is unavailable, misconfigured or the
-   bridge failed (title, one sentence, Retry);
-2. a neutral empty state: “Your accounting workspace will appear here.”;
-3. development only: a compact “Connection” panel with the API address,
-   environment and last-checked time (all real values);
-4. development only: a collapsed “Visual reference” listing the button
-   variants and badge tones by their own names.
-
-Nothing on Home is financial data, a form, a table or a chart.
+The workspace is a soft neutral ground holding white surfaces. Home (`#/`) is
+the overview described in [home-overview.md](home-overview.md): an eyebrow
+with the working period, the "Financial overview" title, a one-line subtitle
+naming the company, real actions on the right, four summary cards and a
+2fr + 1fr grid of cards. Module pages keep their own `PageHeader` row.
 
 ## API connection indication
 

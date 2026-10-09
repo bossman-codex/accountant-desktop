@@ -1,0 +1,387 @@
+/* Structured entry forms: the desktop's create/edit surface (docs/ui-architecture.md).
+   Desktop density — bounded field widths, compact rows, no marketing spacing. */
+
+.form-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+
+.form-page__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-5) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.form-page__back {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font: var(--text-secondary);
+  cursor: pointer;
+}
+
+.form-page__back:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+.form-page__subtitle {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-secondary);
+}
+
+.form-page__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-6);
+  min-width: 0;
+}
+
+.form-page__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 1080px;
+  min-width: 0;
+}
+
+.form-page__notice {
+  max-width: 1080px;
+}
+
+/* ---- Sections ----------------------------------------------------------- */
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.form-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.form-section__head .section-heading {
+  margin-bottom: 0;
+}
+
+.form-section__aside {
+  color: var(--color-text-secondary);
+  font: var(--text-secondary);
+}
+
+.form-section__description {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-secondary);
+}
+
+.form-section__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-1);
+  min-width: 0;
+}
+
+/* ---- Field rows --------------------------------------------------------- */
+.form-row {
+  display: grid;
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+  min-width: 0;
+}
+
+.form-row--1 {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 720px;
+}
+
+.form-row--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 720px;
+}
+
+.form-row--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 900px;
+}
+
+.form-row--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 1000px;
+}
+
+/* Short controls (dates, amounts) stay short even in a wide row. */
+.form-row .field--narrow {
+  max-width: 190px;
+}
+
+.form-row .field--wide {
+  grid-column: 1 / -1;
+  max-width: 720px;
+}
+
+@media (max-width: 1100px) {
+  .form-row--3,
+  .form-row--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .form-row--2,
+  .form-row--3,
+  .form-row--4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- Actions ------------------------------------------------------------ */
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  max-width: 1080px;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.form-actions__aside {
+  color: var(--color-text-secondary);
+  font: var(--text-secondary);
+  min-width: 0;
+}
+
+.form-actions__buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* ---- Line items --------------------------------------------------------- */
+.line-item-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+
+.line-item-form--editing {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.line-item-form__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.line-item-form__title {
+  margin: 0;
+  font: var(--text-section);
+}
+
+.line-item-form__hint {
+  color: var(--color-text-secondary);
+  font: var(--text-meta);
+}
+
+.line-item-form__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.line-item-form__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.line-item-form__error {
+  margin: 0;
+  margin-right: auto;
+  color: var(--color-danger);
+  font: var(--text-secondary);
+}
+
+.line-items {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.line-items--empty {
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.line-items__empty {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-secondary);
+  text-align: center;
+}
+
+.line-items__table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font: var(--text-table);
+}
+
+.line-items__table th {
+  height: 26px;
+  padding: 0 var(--space-3);
+  background: var(--color-surface-muted);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font: var(--text-label);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.line-items__table td {
+  height: 28px;
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.line-items__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.line-items__table tfoot td {
+  background: var(--color-surface-muted);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 0;
+  font-weight: 600;
+}
+
+.line-items__table th.num,
+.line-items__table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.line-items__index {
+  width: 34px;
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+.line-items__actions {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.line-items__actions-header {
+  width: 1%;
+}
+
+.line-items__row--editing td {
+  background: var(--color-surface-muted);
+}
+
+/* ---- Totals ------------------------------------------------------------- */
+.totals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  margin-left: auto;
+  min-width: 260px;
+  max-width: 340px;
+}
+
+.totals__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-1) 0;
+  font: var(--text-body);
+}
+
+.totals__row dt,
+.totals__row dd {
+  margin: 0;
+}
+
+.totals__row dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.totals__row--strong {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-2);
+  font-weight: 600;
+}
+
+.totals__row--danger dd {
+  color: var(--color-danger);
+}
+
+/* ---- Forms inside dialogs ----------------------------------------------- */
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.dialog-form .form-section__body {
+  gap: var(--space-2);
+}
+
+.dialog-form .form-actions {
+  padding-top: var(--space-2);
+}
+
+/* A calculated value shown in the run of fields (never typed into). */
+.field--readout {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.field__readout {
+  display: flex;
+  align-items: center;
+  height: var(--control-height);
+  padding: 0 var(--space-2);
+  color: var(--color-text);
+  font: var(--text-body);
+  font-variant-numeric: tabular-nums;
+}

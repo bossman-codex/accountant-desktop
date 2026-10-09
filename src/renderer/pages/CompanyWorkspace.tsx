@@ -1,0 +1,229 @@
+import { useEffect, useState } from "react";
+import type { Company } from "../../shared/master-data.types";
+import { useIdentity } from "../app/identity";
+import { Button } from "../components/Button";
+import { InlineNotice } from "../components/InlineNotice";
+import { TextArea } from "../ui/TextArea";
+import { TextInput } from "../ui/TextInput";
+import { FormRow, FormSection } from "../ui/form/FormLayout";
+import { useToasts } from "../ui/Toasts";
+import { LoadOrError } from "../books/components";
+import { useDesktop, useOrgKey, useQuery } from "../books/hooks";
+import { describeMasterDataError } from "../master-data/errors";
+
+interface Draft {
+  name: string;
+  legalName: string;
+  registrationNumber: string;
+  taxIdentificationNumber: string;
+  email: string;
+  phone: string;
+  address: string;
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const toDraft = (company: Company): Draft => ({
+  name: company.name,
+  legalName: company.legalName ?? "",
+  registrationNumber: company.registrationNumber ?? "",
+  taxIdentificationNumber: company.taxIdentificationNumber ?? "",
+  email: company.email ?? "",
+  phone: company.phone ?? "",
+  address: company.address ?? "",
+});
+
+/**
+ * Settings → Company: who this company is, as its customers see it.
+ *
+ * Presentation and identity only. Nothing here is a precondition for posting:
+ * a company with no address keeps invoicing exactly as before. The company's
+ * name lives on the organization record and is edited here rather than being
+ * duplicated into a second field.
+ */
+export function CompanyWorkspace() {
+  const desktop = useDesktop();
+  const orgKey = useOrgKey();
+  const { can } = useIdentity();
+  const toasts = useToasts();
+  const mayEdit = can("organization.manage_profile") && !!desktop;
+
+  const query = useQuery(desktop ? () => desktop.company.get() : null, `${orgKey}:company`);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [errors, setErrors] = useState<Partial<Record<keyof Draft, string>>>({});
+  const [failure, setFailure] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  // The form follows the authoritative record until the user starts editing it.
+  useEffect(() => {
+    if (query.data) setDraft(toDraft(query.data));
+  }, [query.data]);
+
+  if (query.status !== "ready" || !draft)
+    return (
+      <div className="page">
+        <div className="page-body">
+          <LoadOrError status={query.status} error={query.error} onRetry={query.reload} noun="company" />
+        </div>
+      </div>
+    );
+
+  const set = (key: keyof Draft) => (value: string) => {
+    setDraft((current) => (current ? { ...current, [key]: value } : current));
+    setErrors((current) => ({ ...current, [key]: undefined }));
+    setFailure(null);
+  };
+
+  const dirty = query.data ? JSON.stringify(toDraft(query.data)) !== JSON.stringify(draft) : false;
+
+  const save = async () => {
+    if (!desktop || saving) return;
+    const next: Partial<Record<keyof Draft, string>> = {};
+    if (draft.name.trim() === "") next.name = "Enter the company name.";
+    if (draft.email.trim() !== "" && !EMAIL.test(draft.email.trim()))
+      next.email = "Enter a valid email address, or leave it empty.";
+    setErrors(next);
+    if (Object.keys(next).length) return;
+
+    setSaving(true);
+    setFailure(null);
+    // Empty means "no value", which the service stores as null rather than "".
+    const value = (text: string) => (text.trim() === "" ? null : text.trim());
+    const result = await desktop.company.save({
+      name: draft.name.trim(),
+      legalName: value(draft.legalName),
+      registrationNumber: value(draft.registrationNumber),
+      taxIdentificationNumber: value(draft.taxIdentificationNumber),
+      email: value(draft.email),
+      phone: value(draft.phone),
+      address: value(draft.address),
+    });
+    setSaving(false);
+    if (!result.ok) return setFailure(describeMasterDataError(result.error));
+    toasts.confirm("Company details saved", "They appear on documents your customers receive.");
+    query.reload();
+  };
+
+  return (
+    <div className="page">
+      <div className="page-header">
+        <div className="page-header__titles">
+          <h1 className="page-header__title">Company</h1>
+          <p className="page-header__subtitle">
+            How this company identifies itself on invoices and receipts its customers receive.
+          </p>
+        </div>
+        {mayEdit ? (
+          <div className="page-header__actions">
+            <Button variant="primary" size="sm" onClick={() => void save()} disabled={saving || !dirty}>
+              {saving ? "Saving…" : "Save changes"}
+            </Button>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="page-body settings">
+        {!mayEdit ? (
+          <InlineNotice
+            tone="info"
+            title="You can see these details but not change them"
+          >
+            Ask an owner or administrator to update the company's details.
+          </InlineNotice>
+        ) : null}
+        {failure ? <InlineNotice tone="danger" title={failure} /> : null}
+
+        <FormSection title="Company details">
+          <FormRow columns={2}>
+            <TextInput
+              label="Company name"
+              value={draft.name}
+              onChange={set("name")}
+              required
+              disabled={!mayEdit || saving}
+              maxLength={200}
+              error={errors.name ?? null}
+              help="Shown at the top of every customer document."
+            />
+            <TextInput
+              label="Legal name"
+              value={draft.legalName}
+              onChange={set("legalName")}
+              disabled={!mayEdit || saving}
+              maxLength={200}
+              placeholder="If different from the company name"
+            />
+          </FormRow>
+          <FormRow columns={2}>
+            <TextInput
+              label="Registration number"
+              value={draft.registrationNumber}
+              onChange={set("registrationNumber")}
+              disabled={!mayEdit || saving}
+              maxLength={100}
+            />
+            <TextInput
+              label="Tax identification number"
+              value={draft.taxIdentificationNumber}
+              onChange={set("taxIdentificationNumber")}
+              disabled={!mayEdit || saving}
+              maxLength={100}
+            />
+          </FormRow>
+        </FormSection>
+
+        <FormSection title="Contact">
+          <FormRow columns={2}>
+            <TextInput
+              label="Email"
+              value={draft.email}
+              onChange={set("email")}
+              type="email"
+              inputMode="email"
+              disabled={!mayEdit || saving}
+              maxLength={254}
+              error={errors.email ?? null}
+            />
+            <TextInput
+              label="Phone"
+              value={draft.phone}
+              onChange={set("phone")}
+              disabled={!mayEdit || saving}
+              maxLength={50}
+            />
+          </FormRow>
+        </FormSection>
+
+        <FormSection title="Address">
+          <FormRow columns={1}>
+            <TextArea
+              label="Company address"
+              value={draft.address}
+              onChange={set("address")}
+              disabled={!mayEdit || saving}
+              rows={4}
+              maxLength={2000}
+              placeholder={"Street\nCity\nState or region\nCountry"}
+              help="Printed as entered, so it suits any country's address format. Optional."
+            />
+          </FormRow>
+        </FormSection>
+
+        <FormSection title="Registration">
+          <div className="settings__readouts">
+            <div className="field document__readout">
+              <span className="field__label">Country</span>
+              <span className="document__readout-value">{query.data?.countryCode ?? "—"}</span>
+              <span className="document__readout-note">Set when the company was created</span>
+            </div>
+            <div className="field document__readout">
+              <span className="field__label">Currency</span>
+              <span className="document__readout-value">{query.data?.currencyCode ?? "—"}</span>
+              <span className="document__readout-note">The company's own currency</span>
+            </div>
+          </div>
+        </FormSection>
+      </div>
+    </div>
+  );
+}

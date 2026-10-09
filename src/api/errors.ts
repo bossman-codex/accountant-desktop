@@ -12,6 +12,7 @@ export function clientError(
   message: string,
   kind: ApiErrorKind,
   status: number | null = null,
+  details?: ApiError["details"],
 ): ApiClientError {
   return new ApiClientError({
     code,
@@ -19,7 +20,25 @@ export function clientError(
     kind,
     status,
     isNetworkError: kind === "network" || kind === "timeout",
+    ...(details ? { details } : {}),
   });
+}
+
+/**
+ * Accepts only short scalar business facts. Anything else the service might one
+ * day attach -- nested objects, arrays, long strings -- is dropped rather than
+ * carried into the renderer.
+ */
+function safeDetails(value: unknown): ApiError["details"] | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+  const out: Record<string, string | number | boolean> = {};
+  for (const [key, entry] of Object.entries(value)) {
+    if (!/^[a-zA-Z][a-zA-Z0-9]{0,40}$/.test(key)) continue;
+    if (typeof entry === "string") out[key] = entry.slice(0, 200);
+    else if (typeof entry === "number" && Number.isFinite(entry)) out[key] = entry;
+    else if (typeof entry === "boolean") out[key] = entry;
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 export function httpError(status: number, body: unknown): ApiClientError {
@@ -46,6 +65,7 @@ export function httpError(status: number, body: unknown): ApiClientError {
         value.message.slice(0, 2000),
         kind,
         status,
+        "details" in value ? safeDetails(value.details) : undefined,
       );
   }
   return clientError(

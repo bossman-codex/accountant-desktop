@@ -216,7 +216,29 @@ export function EntityPicker({
         .join(" ")}
     >
       {(control) => (
-        <span className={`input input--picker${disabled ? " input--disabled" : ""}`}>
+        <span
+          className={`input input--picker${disabled ? " input--disabled" : ""}`}
+          /*
+           * The whole control is one trigger. The chevron and the padding around
+           * it are not interactive in themselves, so a click there lands on this
+           * wrapper; without this it landed on nothing and the field looked
+           * broken. Handled on mousedown so focus never leaves the input, and
+           * only for the parts that have no handler of their own.
+           */
+          onMouseDown={(event) => {
+            // Only clicks that land on the control itself: its padding and the
+            // decorative chevron, which lets them through. The text box, the
+            // clear button and the open list all do their own work, and the
+            // list is rendered inside this element.
+            if (disabled) return;
+            const target = event.target as HTMLElement;
+            if (target !== event.currentTarget && !target.closest(".input__chevron")) return;
+            event.preventDefault();
+            localRef.current?.focus();
+            if (open) close();
+            else openList(true);
+          }}
+        >
           <input
             {...control}
             {...rest}
