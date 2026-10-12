@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { Button, type ButtonProps } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { Popover } from "./Popover";
@@ -11,11 +18,15 @@ export interface MenuItem {
   destructive?: boolean;
   /** Marks the current choice in a radio-style menu (organization switcher). */
   selected?: boolean;
+  /** Marks the destination represented by this item as the current page. */
+  current?: boolean;
 }
 
 export interface MenuButtonProps {
   /** Accessible name of the trigger and the menu. */
   label: string;
+  /** Optional trigger name when visible trigger content is not sufficient. */
+  ariaLabel?: string;
   items: readonly MenuItem[];
   variant?: ButtonProps["variant"];
   size?: ButtonProps["size"];
@@ -35,6 +46,7 @@ export interface MenuButtonProps {
  */
 export function MenuButton({
   label,
+  ariaLabel,
   items,
   variant = "secondary",
   size = "sm",
@@ -56,10 +68,18 @@ export function MenuButton({
     const buttons = menuRef.current?.querySelectorAll<HTMLButtonElement>(
       "[role^=menuitem]:not(:disabled)",
     );
-    const current = Array.from(buttons ?? []).find((b) => b.getAttribute("aria-checked") === "true");
+    const current = Array.from(buttons ?? []).find(
+      (b) =>
+        b.getAttribute("aria-checked") === "true" ||
+        b.getAttribute("aria-current") === "page",
+    );
     (current ?? buttons?.[0])?.focus();
     const onDocumentClick = (event: MouseEvent) => {
-      if (!menuRef.current?.contains(event.target as Node) && event.target !== anchor) setOpen(false);
+      if (
+        !menuRef.current?.contains(event.target as Node) &&
+        !anchor?.contains(event.target as Node)
+      )
+        setOpen(false);
     };
     document.addEventListener("mousedown", onDocumentClick);
     return () => document.removeEventListener("mousedown", onDocumentClick);
@@ -72,7 +92,9 @@ export function MenuButton({
 
   const onMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const buttons = Array.from(
-      menuRef.current?.querySelectorAll<HTMLButtonElement>("[role^=menuitem]:not(:disabled)") ?? [],
+      menuRef.current?.querySelectorAll<HTMLButtonElement>(
+        "[role^=menuitem]:not(:disabled)",
+      ) ?? [],
     );
     const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
     switch (event.key) {
@@ -116,7 +138,7 @@ export function MenuButton({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        aria-label={iconOnly || trigger ? label : undefined}
+        aria-label={iconOnly ? label : ariaLabel}
         onClick={() => setOpen((value) => !value)}
         onKeyDown={(event) => {
           if (event.key === "ArrowDown" && !open) {
@@ -128,8 +150,20 @@ export function MenuButton({
         {iconOnly ? <Icon name="more" /> : (trigger ?? label)}
         {iconOnly ? null : <Icon name="chevron-down" />}
       </Button>
-      <Popover anchor={anchor} open={open} className="menu__popover" minWidth={180}>
-        <div ref={menuRef} id={menuId} role="menu" aria-label={label} className="menu" onKeyDown={onMenuKeyDown}>
+      <Popover
+        anchor={anchor}
+        open={open}
+        className="menu__popover"
+        minWidth={180}
+      >
+        <div
+          ref={menuRef}
+          id={menuId}
+          role="menu"
+          aria-label={label}
+          className="menu"
+          onKeyDown={onMenuKeyDown}
+        >
           {header ? <div className="menu__header">{header}</div> : null}
           {items.map((item) => (
             <button
@@ -137,10 +171,12 @@ export function MenuButton({
               type="button"
               role={radio ? "menuitemradio" : "menuitem"}
               aria-checked={radio ? item.selected === true : undefined}
+              aria-current={item.current ? "page" : undefined}
               className={[
                 "menu__item",
                 item.destructive ? "menu__item--destructive" : "",
                 item.selected ? "menu__item--selected" : "",
+                item.current ? "menu__item--current" : "",
               ]
                 .filter(Boolean)
                 .join(" ")}

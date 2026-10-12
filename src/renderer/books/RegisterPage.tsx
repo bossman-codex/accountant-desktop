@@ -84,7 +84,10 @@ export function RegisterPage<T>({
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [batch, setBatch] = useState<{ result: BatchResult<unknown>; verb: string } | null>(null);
+  const [batch, setBatch] = useState<{
+    result: BatchResult<unknown>;
+    verb: string;
+  } | null>(null);
   const [failure, setFailure] = useState<ApiError | string | null>(null);
   const [confirmVoid, setConfirmVoid] = useState(false);
 
@@ -92,9 +95,16 @@ export function RegisterPage<T>({
   // situations and get different words.
   const narrowed = Boolean(noResults?.term?.trim() || noResults?.filtered);
 
-  const draftItems = useMemo(() => (drafts ? items.filter(drafts.isDraft) : []), [drafts, items]);
-  const chosen = useMemo(() => draftItems.filter((item) => selected.has(itemId(item))), [draftItems, selected, itemId]);
-  const plural = (count: number) => `${count} ${count === 1 ? drafts?.noun[0] : drafts?.noun[1]}`;
+  const draftItems = useMemo(
+    () => (drafts ? items.filter(drafts.isDraft) : []),
+    [drafts, items],
+  );
+  const chosen = useMemo(
+    () => draftItems.filter((item) => selected.has(itemId(item))),
+    [draftItems, selected, itemId],
+  );
+  const plural = (count: number) =>
+    `${count} ${count === 1 ? drafts?.noun[0] : drafts?.noun[1]}`;
 
   const toggle = (id: string, on: boolean) =>
     setSelected((current) => {
@@ -146,7 +156,10 @@ export function RegisterPage<T>({
     setBusy(false);
     setConfirmVoid(false);
     setSelected(new Set());
-    setBatch({ result: { results: [], succeeded: voided, failed: 0 }, verb: "voided" });
+    setBatch({
+      result: { results: [], succeeded: voided, failed: 0 },
+      verb: "voided",
+    });
     onChanged();
   };
 
@@ -156,8 +169,16 @@ export function RegisterPage<T>({
       actions={primary}
       notice={
         <>
-          {batch ? <BatchNotice result={batch.result} verb={batch.verb} onDismiss={() => setBatch(null)} /> : null}
-          {failure ? <ErrorNotice error={failure} onDismiss={() => setFailure(null)} /> : null}
+          {batch ? (
+            <BatchNotice
+              result={batch.result}
+              verb={batch.verb}
+              onDismiss={() => setBatch(null)}
+            />
+          ) : null}
+          {failure ? (
+            <ErrorNotice error={failure} onDismiss={() => setFailure(null)} />
+          ) : null}
         </>
       }
     >
@@ -166,14 +187,28 @@ export function RegisterPage<T>({
           {switcher}
           {filters}
           {drafts && drafts.canPost ? (
-            <div className="register__draft-actions" role="toolbar" aria-label="Draft actions">
+            <div
+              className="register__draft-actions"
+              role="toolbar"
+              aria-label="Draft actions"
+            >
               {drafts.voidDraft ? (
-                <Button variant="ghost" size="sm" disabled={busy || chosen.length === 0} onClick={() => setConfirmVoid(true)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy || chosen.length === 0}
+                  onClick={() => setConfirmVoid(true)}
+                >
                   Void drafts
                 </Button>
               ) : null}
               {drafts.post ? (
-                <Button variant="secondary" size="sm" disabled={busy || chosen.length === 0} onClick={() => void post()}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy || chosen.length === 0}
+                  onClick={() => void post()}
+                >
                   Post selected{chosen.length ? ` (${chosen.length})` : ""}
                 </Button>
               ) : null}
@@ -188,7 +223,9 @@ export function RegisterPage<T>({
             rowKey={itemId}
             selectedKey={activeKey}
             onSelect={(key) => setActiveKey(key)}
-            {...(onOpen ? { onActivate: (_key: string, item: T) => onOpen(item) } : {})}
+            {...(onOpen
+              ? { onActivate: (_key: string, item: T) => onOpen(item) }
+              : {})}
             {...(loading !== undefined ? { loading } : {})}
             emptyState={
               narrowed ? (
@@ -201,7 +238,11 @@ export function RegisterPage<T>({
                   text="Widen the search, change the filters or clear them to see the rest."
                   size="compact"
                   action={
-                    <Button variant="secondary" size="sm" onClick={() => noResults?.onClear()}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => noResults?.onClear()}
+                    >
                       Clear {noResults?.term ? "search" : "filters"}
                     </Button>
                   }
@@ -228,8 +269,14 @@ export function RegisterPage<T>({
             Records never disappear without a reason the user can see and undo.
           */}
           {narrowed && noResults ? (
-            <button type="button" className="register__clear" onClick={() => noResults.onClear()}>
-              {noResults.term ? `Clear search “${noResults.term}”` : "Clear filters"}
+            <button
+              type="button"
+              className="register__clear"
+              onClick={() => noResults.onClear()}
+            >
+              {noResults.term
+                ? `Clear search “${noResults.term}”`
+                : "Clear filters"}
             </button>
           ) : null}
         </div>

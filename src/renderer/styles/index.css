@@ -1,3 +1,23 @@
+/*
+ * Tailwind is the styling system for new and migrated components; the
+ * stylesheets below are what has not been migrated yet and are removed as each
+ * area moves over.
+ *
+ * Preflight (Tailwind's own reset) is deliberately NOT imported while both
+ * systems coexist: it would reset elements the established stylesheets still
+ * style, changing pages that have not been touched yet. base.css already
+ * carries this application's reset. Preflight is adopted in the final step,
+ * once the legacy sheets are gone.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* Explicit, so a production build can never tree-shake a class away. */
+@source "../";
+
+@import "./theme.css";
+
 @import "./tokens.css";
 @import "./base.css";
 @import "./shell.css";
@@ -8,6 +28,7 @@
 @import "./master-data.css";
 @import "./books.css";
 @import "./home.css";
+@import "./shortcuts.css";
 @import "./statement.css";
 @import "./form.css";
 @import "./document.css";

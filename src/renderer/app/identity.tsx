@@ -34,10 +34,16 @@ export interface IdentityContextValue {
   can: (permission: string) => boolean;
   signIn: (input: SignInInput) => Promise<Result<IdentitySnapshot>>;
   signOut: () => Promise<Result<IdentitySnapshot>>;
-  selectOrganization: (organizationId: string) => Promise<Result<IdentitySnapshot>>;
+  selectOrganization: (
+    organizationId: string,
+  ) => Promise<Result<IdentitySnapshot>>;
   refresh: () => Promise<Result<IdentitySnapshot>>;
-  createCompany: (input: CreateCompanyInput) => Promise<Result<{ initialized: true }>>;
-  acceptInvitation: (input: AcceptInvitationInput) => Promise<Result<{ accepted: true }>>;
+  createCompany: (
+    input: CreateCompanyInput,
+  ) => Promise<Result<{ initialized: true }>>;
+  acceptInvitation: (
+    input: AcceptInvitationInput,
+  ) => Promise<Result<{ accepted: true }>>;
   loadBootstrapStatus: () => Promise<Result<BootstrapStatus>>;
   /** Dismiss the current notice (after it has been shown). */
   dismissNotice: () => void;
@@ -49,7 +55,8 @@ const BRIDGE_ERROR: Result<never> = {
   ok: false,
   error: {
     code: "DESKTOP_BRIDGE_ERROR",
-    message: "The desktop connection service is unavailable. Restart the application.",
+    message:
+      "The desktop connection service is unavailable. Restart the application.",
     status: null,
     kind: "configuration",
     isNetworkError: false,
@@ -106,7 +113,9 @@ export function IdentityProvider({
   );
 
   const withSnapshot = useCallback(
-    async (work: () => Promise<Result<IdentitySnapshot>>): Promise<Result<IdentitySnapshot>> => {
+    async (
+      work: () => Promise<Result<IdentitySnapshot>>,
+    ): Promise<Result<IdentitySnapshot>> => {
       const result = await run(work);
       if (result.ok) accept(result.data);
       return result;
@@ -122,13 +131,15 @@ export function IdentityProvider({
           ? { ...snapshot, notice: null }
           : null;
     const activeMembership =
-      visible?.memberships.find((membership) => membership.id === visible.activeOrganizationId) ??
-      null;
+      visible?.memberships.find(
+        (membership) => membership.id === visible.activeOrganizationId,
+      ) ?? null;
     return {
       snapshot: visible,
       bridgeMissing: identity === null,
       activeMembership,
-      can: (permission) => activeMembership?.permissions.includes(permission) ?? false,
+      can: (permission) =>
+        activeMembership?.permissions.includes(permission) ?? false,
       signIn: (input) => withSnapshot(() => identity!.signIn(input)),
       signOut: () => withSnapshot(() => identity!.signOut()),
       selectOrganization: (organizationId) =>
@@ -137,15 +148,21 @@ export function IdentityProvider({
       createCompany: (input) => run(() => identity!.createCompany(input)),
       acceptInvitation: (input) => run(() => identity!.acceptInvitation(input)),
       loadBootstrapStatus: () => run(() => identity!.bootstrapStatus()),
-      dismissNotice: () => setDismissedNoticeVersion(latest.current?.version ?? -1),
+      dismissNotice: () =>
+        setDismissedNoticeVersion(latest.current?.version ?? -1),
     };
   }, [snapshot, dismissedNoticeVersion, identity, run, withSnapshot]);
 
-  return <IdentityContext.Provider value={value}>{children}</IdentityContext.Provider>;
+  return (
+    <IdentityContext.Provider value={value}>
+      {children}
+    </IdentityContext.Provider>
+  );
 }
 
 export function useIdentity(): IdentityContextValue {
   const value = useContext(IdentityContext);
-  if (!value) throw new Error("useIdentity must be used inside IdentityProvider.");
+  if (!value)
+    throw new Error("useIdentity must be used inside IdentityProvider.");
   return value;
 }

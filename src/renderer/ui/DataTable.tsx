@@ -67,7 +67,10 @@ function compare(a: unknown, b: unknown): number {
   if (a === null || a === undefined) return 1;
   if (b === null || b === undefined) return -1;
   if (typeof a === "number" && typeof b === "number") return a - b;
-  return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" });
+  return String(a).localeCompare(String(b), undefined, {
+    numeric: true,
+    sensitivity: "base",
+  });
 }
 
 /**
@@ -96,7 +99,9 @@ export function DataTable<Row>({
   className,
   footer,
 }: DataTableProps<Row>) {
-  const [internalSort, setInternalSort] = useState<SortState | null>(defaultSort ?? null);
+  const [internalSort, setInternalSort] = useState<SortState | null>(
+    defaultSort ?? null,
+  );
   const activeSort = sort === undefined ? internalSort : sort;
   const bodyRef = useRef<HTMLTableSectionElement>(null);
 
@@ -111,15 +116,22 @@ export function DataTable<Row>({
     if (!column?.value) return rows;
     const accessor = column.value;
     const direction = activeSort.direction === "asc" ? 1 : -1;
-    return [...rows].sort((a, b) => compare(accessor(a), accessor(b)) * direction);
+    return [...rows].sort(
+      (a, b) => compare(accessor(a), accessor(b)) * direction,
+    );
   })();
 
-  const selectedIndex = sortedRows.findIndex((row) => rowKey(row) === selectedKey);
+  const selectedIndex = sortedRows.findIndex(
+    (row) => rowKey(row) === selectedKey,
+  );
   // Roving tabindex: the selected row (or the first row) is the tab stop.
   const tabStopIndex = selectedIndex >= 0 ? selectedIndex : 0;
 
   const focusRow = (index: number) => {
-    const row = bodyRef.current?.querySelectorAll<HTMLTableRowElement>("tr[data-row]")[index];
+    const row =
+      bodyRef.current?.querySelectorAll<HTMLTableRowElement>("tr[data-row]")[
+        index
+      ];
     row?.focus();
   };
 
@@ -174,26 +186,45 @@ export function DataTable<Row>({
 
   return (
     <div className={["table-region", className].filter(Boolean).join(" ")}>
-      <table className="table" role="grid" aria-label={label} aria-busy={loading || undefined}>
+      <table
+        className="table"
+        role="grid"
+        aria-label={label}
+        aria-busy={loading || undefined}
+      >
         <colgroup>
           {columns.map((column) => (
-            <col key={column.key} style={column.width ? { width: column.width } : undefined} />
+            <col
+              key={column.key}
+              style={column.width ? { width: column.width } : undefined}
+            />
           ))}
         </colgroup>
         <thead className="table__head">
           <tr role="row">
             {columns.map((column) => {
-              const sorted = activeSort?.key === column.key ? activeSort.direction : null;
+              const sorted =
+                activeSort?.key === column.key ? activeSort.direction : null;
               const sortable = column.sortable && column.value;
               return (
                 <th
                   key={column.key}
                   scope="col"
                   role="columnheader"
-                  className={["table__header", alignClass(column), column.numeric ? "num" : ""]
+                  className={[
+                    "table__header",
+                    alignClass(column),
+                    column.numeric ? "num" : "",
+                  ]
                     .filter(Boolean)
                     .join(" ")}
-                  aria-sort={sorted ? (sorted === "asc" ? "ascending" : "descending") : undefined}
+                  aria-sort={
+                    sorted
+                      ? sorted === "asc"
+                        ? "ascending"
+                        : "descending"
+                      : undefined
+                  }
                 >
                   {sortable ? (
                     <button
@@ -257,11 +288,17 @@ export function DataTable<Row>({
                   <td
                     key={column.key}
                     role="gridcell"
-                    className={["table__cell", alignClass(column), column.numeric ? "num" : ""]
+                    className={[
+                      "table__cell",
+                      alignClass(column),
+                      column.numeric ? "num" : "",
+                    ]
                       .filter(Boolean)
                       .join(" ")}
                   >
-                    {column.render ? column.render(row) : (column.value?.(row) ?? "")}
+                    {column.render
+                      ? column.render(row)
+                      : (column.value?.(row) ?? "")}
                   </td>
                 ))}
               </tr>
@@ -270,14 +307,18 @@ export function DataTable<Row>({
           {loading ? (
             <tr className="table__status-row">
               <td colSpan={columns.length}>
-                <LoadingState variant={sortedRows.length ? "inline" : "block"} />
+                <LoadingState
+                  variant={sortedRows.length ? "inline" : "block"}
+                />
               </td>
             </tr>
           ) : null}
           {showEmpty ? (
             <tr className="table__status-row">
               <td colSpan={columns.length}>
-                {emptyState ?? <EmptyState title="Nothing to show" size="compact" />}
+                {emptyState ?? (
+                  <EmptyState title="Nothing to show" size="compact" />
+                )}
               </td>
             </tr>
           ) : null}

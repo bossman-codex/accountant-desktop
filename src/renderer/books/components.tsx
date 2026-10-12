@@ -35,7 +35,15 @@ export function BooksPage({
   );
 }
 
-export function Section({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+export function Section({
+  title,
+  aside,
+  children,
+}: {
+  title: string;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section className="books-section" aria-label={title}>
       <div className="books-section__head">
@@ -47,7 +55,10 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
   );
 }
 
-const STATUS_TONES: Record<string, "neutral" | "success" | "info" | "warning" | "danger"> = {
+const STATUS_TONES: Record<
+  string,
+  "neutral" | "success" | "info" | "warning" | "danger"
+> = {
   draft: "neutral",
   approved: "info",
   posted: "success",
@@ -68,16 +79,40 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export function EntryStatus({ status }: { status: string }) {
-  return <StatusBadge tone={STATUS_TONES[status] ?? "neutral"}>{STATUS_LABELS[status] ?? status}</StatusBadge>;
+  return (
+    <StatusBadge tone={STATUS_TONES[status] ?? "neutral"}>
+      {STATUS_LABELS[status] ?? status}
+    </StatusBadge>
+  );
 }
 
 /** Right-aligned accounting figure. */
-export function Money({ value, strong }: { value: string | null | undefined; strong?: boolean }) {
-  return <span className={`money${strong ? " money--strong" : ""}`}>{money(value)}</span>;
+export function Money({
+  value,
+  strong,
+}: {
+  value: string | null | undefined;
+  strong?: boolean;
+}) {
+  return (
+    <span className={`money${strong ? " money--strong" : ""}`}>
+      {money(value)}
+    </span>
+  );
 }
 
 /** Checkbox cell for selecting drafts in a register table. */
-export function SelectBox({ checked, onChange, label, disabled }: { checked: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
+export function SelectBox({
+  checked,
+  onChange,
+  label,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  label: string;
+  disabled?: boolean;
+}) {
   return (
     <input
       type="checkbox"
@@ -91,15 +126,42 @@ export function SelectBox({ checked, onChange, label, disabled }: { checked: boo
   );
 }
 
-export function LoadOrError({ status, error, onRetry, noun }: { status: string; error: ApiError | null; onRetry: () => void; noun: string }) {
-  if (status === "loading") return <LoadingState variant="block" label={`Loading ${noun}…`} />;
+export function LoadOrError({
+  status,
+  error,
+  onRetry,
+  noun,
+}: {
+  status: string;
+  error: ApiError | null;
+  onRetry: () => void;
+  noun: string;
+}) {
+  if (status === "loading")
+    return <LoadingState variant="block" label={`Loading ${noun}…`} />;
   if (status === "error" && error)
-    return <ErrorState title={`${noun[0]!.toUpperCase()}${noun.slice(1)} could not be loaded`} description={describeMasterDataError(error)} onRetry={onRetry} />;
+    return (
+      <ErrorState
+        title={`${noun[0]!.toUpperCase()}${noun.slice(1)} could not be loaded`}
+        description={describeMasterDataError(error)}
+        onRetry={onRetry}
+      />
+    );
   return null;
 }
 
 /** Summary of a batch operation: how many succeeded, and the first failures. */
-export function BatchNotice({ result, verb, onDismiss, extra }: { result: BatchResult<unknown>; verb: string; onDismiss: () => void; extra?: string }) {
+export function BatchNotice({
+  result,
+  verb,
+  onDismiss,
+  extra,
+}: {
+  result: BatchResult<unknown>;
+  verb: string;
+  onDismiss: () => void;
+  extra?: string;
+}) {
   const failures = result.results.filter((r) => !r.ok);
   const title = failures.length
     ? `${result.succeeded} ${verb}, ${failures.length} not ${verb}. Rows that were not ${verb} stay on the sheet; select a red row number to see why.`
@@ -108,17 +170,31 @@ export function BatchNotice({ result, verb, onDismiss, extra }: { result: BatchR
     <InlineNotice
       tone={failures.length || extra ? "warning" : "info"}
       title={extra ? `${title} ${extra}` : title}
-      actions={<Button variant="ghost" size="sm" onClick={onDismiss}>Dismiss</Button>}
+      actions={
+        <Button variant="ghost" size="sm" onClick={onDismiss}>
+          Dismiss
+        </Button>
+      }
     />
   );
 }
 
-export function ErrorNotice({ error, onDismiss }: { error: ApiError | string; onDismiss: () => void }) {
+export function ErrorNotice({
+  error,
+  onDismiss,
+}: {
+  error: ApiError | string;
+  onDismiss: () => void;
+}) {
   return (
     <InlineNotice
       tone="danger"
       title={typeof error === "string" ? error : describeMasterDataError(error)}
-      actions={<Button variant="ghost" size="sm" onClick={onDismiss}>Dismiss</Button>}
+      actions={
+        <Button variant="ghost" size="sm" onClick={onDismiss}>
+          Dismiss
+        </Button>
+      }
     />
   );
 }
@@ -126,6 +202,15 @@ export function ErrorNotice({ error, onDismiss }: { error: ApiError | string; on
 /** Report review reasons, shown quietly under the title (never as a modal). */
 export function ReviewReasons({ reasons }: { reasons: string[] }) {
   if (!reasons.length) return null;
-  const readable = reasons.map((r) => r.replace(/^REPORT_/, "").replace(/_/g, " ").toLowerCase());
-  return <p className="review-reasons">Needs accountant confirmation: {readable.join("; ")}.</p>;
+  const readable = reasons.map((r) =>
+    r
+      .replace(/^REPORT_/, "")
+      .replace(/_/g, " ")
+      .toLowerCase(),
+  );
+  return (
+    <p className="review-reasons">
+      Needs accountant confirmation: {readable.join("; ")}.
+    </p>
+  );
 }

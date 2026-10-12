@@ -51,15 +51,26 @@ export function LineItemForm({
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
     if (event.key !== "Enter" || event.defaultPrevented) return;
-    if (target.tagName === "TEXTAREA" || target.getAttribute("role") === "combobox") return;
+    if (
+      target.tagName === "TEXTAREA" ||
+      target.getAttribute("role") === "combobox"
+    )
+      return;
     event.preventDefault();
     if (!disabled) onSubmit();
   };
   return (
-    <div className={`line-item-form${editing ? " line-item-form--editing" : ""}`} onKeyDown={onKeyDown}>
+    <div
+      className={`line-item-form${editing ? " line-item-form--editing" : ""}`}
+      onKeyDown={onKeyDown}
+    >
       <div className="line-item-form__head">
-        <h3 className="line-item-form__title">{editing ? `Edit ${title.toLowerCase()}` : title}</h3>
-        {description ? <span className="line-item-form__hint">{description}</span> : null}
+        <h3 className="line-item-form__title">
+          {editing ? `Edit ${title.toLowerCase()}` : title}
+        </h3>
+        {description ? (
+          <span className="line-item-form__hint">{description}</span>
+        ) : null}
       </div>
       <div className="line-item-form__fields">{children}</div>
       <div className="line-item-form__actions">
@@ -72,15 +83,33 @@ export function LineItemForm({
         )}
         {editing ? (
           <>
-            <Button type="button" variant="secondary" size="sm" onClick={onCancelEdit} disabled={disabled}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={onCancelEdit}
+              disabled={disabled}
+            >
               Cancel edit
             </Button>
-            <Button type="button" variant="primary" size="sm" onClick={onSubmit} disabled={disabled}>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={onSubmit}
+              disabled={disabled}
+            >
               {updateLabel}
             </Button>
           </>
         ) : (
-          <Button type="button" variant="secondary" size="sm" onClick={onSubmit} disabled={disabled}>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onSubmit}
+            disabled={disabled}
+          >
             {addLabel}
           </Button>
         )}
@@ -158,10 +187,18 @@ export function LineItemTable<L>({
           {lines.map((line, index) => {
             const key = lineKey(line, index);
             return (
-              <tr key={key} className={key === editingKey ? "line-items__row--editing" : undefined}>
+              <tr
+                key={key}
+                className={
+                  key === editingKey ? "line-items__row--editing" : undefined
+                }
+              >
                 <td className="line-items__index">{index + 1}</td>
                 {columns.map((column) => (
-                  <td key={column.key} className={column.numeric ? "num" : undefined}>
+                  <td
+                    key={column.key}
+                    className={column.numeric ? "num" : undefined}
+                  >
                     {column.render(line, index)}
                   </td>
                 ))}
@@ -175,19 +212,48 @@ export function LineItemTable<L>({
                         iconOnly
                         disabled={disabled}
                         items={[
-                          ...(onEdit ? [{ id: "edit", label: "Edit", onSelect: () => onEdit(line, index) }] : []),
-                          ...(onRemove ? [{ id: "remove", label: "Remove", destructive: true, onSelect: () => onRemove(line, index) }] : []),
+                          ...(onEdit
+                            ? [
+                                {
+                                  id: "edit",
+                                  label: "Edit",
+                                  onSelect: () => onEdit(line, index),
+                                },
+                              ]
+                            : []),
+                          ...(onRemove
+                            ? [
+                                {
+                                  id: "remove",
+                                  label: "Remove",
+                                  destructive: true,
+                                  onSelect: () => onRemove(line, index),
+                                },
+                              ]
+                            : []),
                         ]}
                       />
                     ) : (
                       <>
                         {onEdit ? (
-                          <Button type="button" variant="ghost" size="sm" onClick={() => onEdit(line, index)} disabled={disabled}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => onEdit(line, index)}
+                            disabled={disabled}
+                          >
                             Edit
                           </Button>
                         ) : null}
                         {onRemove ? (
-                          <Button type="button" variant="ghost" size="sm" onClick={() => onRemove(line, index)} disabled={disabled}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => onRemove(line, index)}
+                            disabled={disabled}
+                          >
                             Remove
                           </Button>
                         ) : null}

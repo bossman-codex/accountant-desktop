@@ -22,7 +22,9 @@ export function SignInForm({ initialEmail = "" }: SignInFormProps) {
   const { signIn, dismissNotice } = useIdentity();
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>(
+    {},
+  );
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -55,7 +57,10 @@ export function SignInForm({ initialEmail = "" }: SignInFormProps) {
     inFlight.current = true;
     setPending(true);
     dismissNotice();
-    const result = await signIn({ email: email.trim().toLowerCase(), password });
+    const result = await signIn({
+      email: email.trim().toLowerCase(),
+      password,
+    });
     inFlight.current = false;
     setPending(false);
     if (!result.ok) {
@@ -67,15 +72,14 @@ export function SignInForm({ initialEmail = "" }: SignInFormProps) {
 
   return (
     <form className="identity-form" onSubmit={submit} noValidate>
-      {failure ? (
-        <InlineNotice tone="danger" title={failure} />
-      ) : null}
+      {failure ? <InlineNotice tone="danger" title={failure} /> : null}
       <TextInput
         label="Email"
         value={email}
         onChange={(value) => {
           setEmail(value);
-          if (errors.email) setErrors((current) => ({ ...current, email: undefined }));
+          if (errors.email)
+            setErrors((current) => ({ ...current, email: undefined }));
         }}
         error={errors.email}
         required
@@ -89,7 +93,8 @@ export function SignInForm({ initialEmail = "" }: SignInFormProps) {
         value={password}
         onChange={(value) => {
           setPassword(value);
-          if (errors.password) setErrors((current) => ({ ...current, password: undefined }));
+          if (errors.password)
+            setErrors((current) => ({ ...current, password: undefined }));
         }}
         error={errors.password}
         required

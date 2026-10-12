@@ -24,14 +24,19 @@ export function FormSection({
 }) {
   const id = useId();
   return (
-    <section className={["form-section", className].filter(Boolean).join(" ")} aria-labelledby={id}>
+    <section
+      className={["form-section", className].filter(Boolean).join(" ")}
+      aria-labelledby={id}
+    >
       <div className="form-section__head">
         <h2 id={id} className="section-heading">
           {title}
         </h2>
         {aside ? <div className="form-section__aside">{aside}</div> : null}
       </div>
-      {description ? <p className="form-section__description">{description}</p> : null}
+      {description ? (
+        <p className="form-section__description">{description}</p>
+      ) : null}
       <div className="form-section__body">{children}</div>
     </section>
   );
@@ -52,7 +57,15 @@ export function FormRow({
   children: ReactNode;
   className?: string;
 }) {
-  return <div className={[`form-row form-row--${columns}`, className].filter(Boolean).join(" ")}>{children}</div>;
+  return (
+    <div
+      className={[`form-row form-row--${columns}`, className]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      {children}
+    </div>
+  );
 }
 
 /** Primary and secondary actions for a form. Primary sits last (right). */
@@ -108,7 +121,12 @@ export function FormPage({
   return (
     <div className="page form-page">
       <div className="form-page__head">
-        <button type="button" className="form-page__back" aria-label={back.label} onClick={back.onSelect}>
+        <button
+          type="button"
+          className="form-page__back"
+          aria-label={back.label}
+          onClick={back.onSelect}
+        >
           <span aria-hidden="true">← </span>
           {back.label}
         </button>
@@ -131,7 +149,12 @@ export function TotalsPanel({
   rows,
   label = "Totals",
 }: {
-  rows: readonly { label: string; value: ReactNode; strong?: boolean; tone?: "danger" }[];
+  rows: readonly {
+    label: string;
+    value: ReactNode;
+    strong?: boolean;
+    tone?: "danger";
+  }[];
   label?: string;
 }) {
   return (
@@ -139,7 +162,11 @@ export function TotalsPanel({
       {rows.map((row) => (
         <div
           key={row.label}
-          className={["totals__row", row.strong ? "totals__row--strong" : "", row.tone ? `totals__row--${row.tone}` : ""]
+          className={[
+            "totals__row",
+            row.strong ? "totals__row--strong" : "",
+            row.tone ? `totals__row--${row.tone}` : "",
+          ]
             .filter(Boolean)
             .join(" ")}
         >

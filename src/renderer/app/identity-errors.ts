@@ -16,22 +16,28 @@ const MESSAGES: Record<string, string> = {
   USER_INACTIVE: "This account is inactive. Contact an administrator.",
   VALIDATION_ERROR: "Please check your entries and try again.",
   DESKTOP_INPUT_INVALID: "Please check your entries and try again.",
-  INSTANCE_ALREADY_INITIALIZED: "This installation has already been set up. Sign in instead.",
-  BOOTSTRAP_UNAVAILABLE: "First-company setup is not available for this installation.",
+  INSTANCE_ALREADY_INITIALIZED:
+    "This installation has already been set up. Sign in instead.",
+  BOOTSTRAP_UNAVAILABLE:
+    "First-company setup is not available for this installation.",
   INVITATION_INVALID: "This invitation is not valid. It may have been revoked.",
   INVITATION_ALREADY_USED: "This invitation has already been accepted.",
   INVITATION_EXPIRED: "This invitation has expired. Ask for a new one.",
-  INVITATION_IDENTITY_REQUIRED: "Enter your name and a password to accept this invitation.",
+  INVITATION_IDENTITY_REQUIRED:
+    "Enter your name and a password to accept this invitation.",
   MEMBERSHIP_EXISTS: "You are already a member of that company.",
   ORGANIZATION_ACCESS_DENIED: "You don't have access to that company.",
   PERMISSION_DENIED: "You don't have permission to do that.",
   ORGANIZATION_REQUIRED: "Choose a company to continue.",
   INTERNAL_ERROR: "Something went wrong on the accounting service. Try again.",
-  API_UNAVAILABLE: "The accounting service could not be reached. Check the connection and try again.",
+  API_UNAVAILABLE:
+    "The accounting service could not be reached. Check the connection and try again.",
   API_TIMEOUT: "The accounting service did not respond in time. Try again.",
   API_RESPONSE_INVALID: "The accounting service responded unexpectedly.",
-  DESKTOP_BRIDGE_ERROR: "The desktop connection service is unavailable. Restart the application.",
-  DESKTOP_IDENTITY_ERROR: "The desktop could not complete the request. Try again.",
+  DESKTOP_BRIDGE_ERROR:
+    "The desktop connection service is unavailable. Restart the application.",
+  DESKTOP_IDENTITY_ERROR:
+    "The desktop could not complete the request. Try again.",
 };
 
 const SAFE_FALLBACK = "Something went wrong. Try again.";

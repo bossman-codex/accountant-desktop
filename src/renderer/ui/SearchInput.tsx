@@ -37,7 +37,15 @@ export function SearchInput({
     }
   };
   return (
-    <span className={["input input--search", disabled ? "input--disabled" : "", className].filter(Boolean).join(" ")}>
+    <span
+      className={[
+        "input input--search",
+        disabled ? "input--disabled" : "",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <label htmlFor={inputId} className="visually-hidden">
         {label}
       </label>
@@ -58,7 +66,12 @@ export function SearchInput({
         onKeyDown={onKeyDown}
       />
       {value !== "" && !disabled ? (
-        <button type="button" className="input__button" aria-label={`Clear ${label.toLowerCase()}`} onClick={clear}>
+        <button
+          type="button"
+          className="input__button"
+          aria-label={`Clear ${label.toLowerCase()}`}
+          onClick={clear}
+        >
           <Icon name="close" />
         </button>
       ) : null}

@@ -44,7 +44,10 @@ const countryOptions: EntityOption[] = countries.map((country) => ({
  * and a setup code solely when bootstrap-status reports requiresSetupCode.
  * The API does not sign the owner in; on success the Sign in form is shown.
  */
-export function CreateCompanyForm({ bootstrap, onCreated }: CreateCompanyFormProps) {
+export function CreateCompanyForm({
+  bootstrap,
+  onCreated,
+}: CreateCompanyFormProps) {
   const { createCompany } = useIdentity();
   const [organizationName, setOrganizationName] = useState("");
   const [countryCode, setCountryCode] = useState<string | null>(null);
@@ -74,21 +77,31 @@ export function CreateCompanyForm({ bootstrap, onCreated }: CreateCompanyFormPro
   );
 
   const clear = (field: FieldName) =>
-    setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
+    setErrors((current) =>
+      current[field] ? { ...current, [field]: undefined } : current,
+    );
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (inFlight.current) return;
     const next: Partial<Record<FieldName, string>> = {};
-    if (organizationName.trim() === "") next.organizationName = "Enter the company name.";
+    if (organizationName.trim() === "")
+      next.organizationName = "Enter the company name.";
     if (!countryCode) next.countryCode = "Choose the country.";
-    if (!/^[A-Z]{3}$/.test(currencyCode)) next.currencyCode = "Enter a three-letter currency code.";
+    if (!/^[A-Z]{3}$/.test(currencyCode))
+      next.currencyCode = "Enter a three-letter currency code.";
     if (firstName.trim() === "") next.firstName = "Enter your first name.";
     if (!EMAIL.test(email.trim())) next.email = "Enter a valid email address.";
-    if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH)
+    if (
+      password.length < PASSWORD_MIN_LENGTH ||
+      password.length > PASSWORD_MAX_LENGTH
+    )
       next.password = `Use ${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_LENGTH} characters.`;
     if (confirm !== password) next.confirm = "Passwords do not match.";
-    if (bootstrap.requiresSetupCode && !INVITATION_TOKEN_PATTERN.test(setupToken.trim()))
+    if (
+      bootstrap.requiresSetupCode &&
+      !INVITATION_TOKEN_PATTERN.test(setupToken.trim())
+    )
       next.setupToken = "Enter the one-time setup code exactly as issued.";
     setErrors(next);
     setFailure(null);

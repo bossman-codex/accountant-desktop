@@ -1,4 +1,5 @@
 import { Button } from "../../components/Button";
+import { EmptyState } from "../../components/EmptyState";
 import type { StartupState } from "../../app/startup";
 import { LoadingState } from "../../ui/states";
 
@@ -24,7 +25,12 @@ export interface UnavailableScreenProps {
  * API unreachable before any session could be validated. Distinct from being
  * signed out: a stored session is kept and re-validated on Retry.
  */
-export function UnavailableScreen({ reason, startup, retrying, onRetry }: UnavailableScreenProps) {
+export function UnavailableScreen({
+  reason,
+  startup,
+  retrying,
+  onRetry,
+}: UnavailableScreenProps) {
   return (
     <div className="identity-screen identity-screen--quiet">
       <main className="identity-status" aria-labelledby="unavailable-title">
@@ -37,8 +43,13 @@ export function UnavailableScreen({ reason, startup, retrying, onRetry }: Unavai
         {startup.environment === "development" && startup.apiBaseUrl ? (
           <p className="identity-status__meta mono">{startup.apiBaseUrl}</p>
         ) : null}
-        <div className="btn-row">
-          <Button variant="primary" size="sm" onClick={onRetry} disabled={retrying}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={onRetry}
+            disabled={retrying}
+          >
             {retrying ? "Retrying…" : "Retry"}
           </Button>
         </div>
@@ -52,13 +63,10 @@ export function NoCompanyAccess() {
   return (
     <div className="page">
       <div className="page-body">
-        <div className="empty-state">
-          <p className="empty-state__title">No company access</p>
-          <p className="empty-state__text">
-            Your account is not an active member of any company. Ask an administrator for an
-            invitation, then accept it from the user menu.
-          </p>
-        </div>
+        <EmptyState
+          title="No company access"
+          text="Your account is not an active member of any company. Ask an administrator for an invitation, then accept it from the user menu."
+        />
       </div>
     </div>
   );

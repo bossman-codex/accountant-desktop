@@ -1,6 +1,10 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { getBridge } from "./bridge";
-import { describeConnection, useApiConnection, type ConnectionState } from "./connection";
+import {
+  describeConnection,
+  useApiConnection,
+  type ConnectionState,
+} from "./connection";
 import { IdentityProvider, useIdentity } from "./identity";
 import { useHashRoute, type Route } from "./router";
 import { useStartupInfo, type StartupState } from "./startup";
@@ -8,12 +12,13 @@ import { Button } from "../components/Button";
 import { EmptyState } from "../components/EmptyState";
 import { InlineNotice } from "../components/InlineNotice";
 import { AppShell } from "../layout/AppShell";
-import { Sidebar } from "../layout/Sidebar";
-import { TopBar } from "../layout/TopBar";
+import { TopBar, WorkspaceContextBar } from "../layout/TopBar";
 import { LabPage } from "../lab/LabPage";
 import { Dashboard } from "../pages/Dashboard";
+import { ShortcutsPage } from "../pages/ShortcutsPage";
 import { ToastProvider } from "../ui/Toasts";
 import { WorkingPeriodProvider } from "./working-period";
+import { BranchProvider } from "./branches";
 import { JournalWorkspace } from "../books/JournalWorkspace";
 import { PURCHASES, SALES, TradeWorkspace } from "../books/TradeWorkspace";
 import { PayrollWorkspace } from "../payroll/PayrollWorkspace";
@@ -33,9 +38,18 @@ import { CustomersWorkspace, SuppliersWorkspace } from "../pages/parties";
 import { PeriodsWorkspace } from "../pages/PeriodsWorkspace";
 import { CompanyWorkspace } from "../pages/CompanyWorkspace";
 import { UsersAccessWorkspace } from "../pages/UsersAccessWorkspace";
+import {
+  ApprovalsWorkspace,
+  AuditLogWorkspace,
+  BranchesWorkspace,
+} from "../pages/ControlWorkspaces";
 import { ProductsServicesWorkspace } from "../pages/ProductsServicesWorkspace";
 import { IdentityScreen } from "../pages/identity/IdentityScreen";
-import { NoCompanyAccess, StartupScreen, UnavailableScreen } from "../pages/identity/StatusScreens";
+import {
+  NoCompanyAccess,
+  StartupScreen,
+  UnavailableScreen,
+} from "../pages/identity/StatusScreens";
 import type { DesktopBridge } from "../../shared/ipc.types";
 
 export function App() {
@@ -99,25 +113,44 @@ function Root({ bridge }: { bridge: DesktopBridge | null }) {
     );
 
   if (snapshot.status === "unauthenticated")
-    return <IdentityScreen startup={startup} connection={connection.state.status} />;
+    return (
+      <IdentityScreen startup={startup} connection={connection.state.status} />
+    );
 
   // The shell (rail, bar, working period) is persistent; only the workspace is
   // scoped to the company, so switching companies cannot carry one company's
   // records into another — and cannot rewrite the navigation either.
   return (
     <WorkingPeriodProvider>
-      <ToastProvider>
-        <AppShell
-          topBar={<TopBar connection={connection.state.status} startup={startup} />}
-          sidebar={<Sidebar activeRoute={route.id} development={development} can={identity.can} environment={startup.environment} version={startup.version} />}
-        >
-          <ConnectionNotice connection={connection.state} onRetry={() => void connection.check()} />
-          <AuthenticatedNotice />
-          <OrganizationScope organizationId={snapshot.activeOrganizationId}>
-            {!identity.activeMembership ? <NoCompanyAccess /> : <Workspace route={route} />}
-          </OrganizationScope>
-        </AppShell>
-      </ToastProvider>
+      <BranchProvider>
+        <ToastProvider>
+          <AppShell
+            topBar={
+              <TopBar
+                connection={connection.state.status}
+                startup={startup}
+                route={route}
+                development={development}
+                can={identity.can}
+              />
+            }
+            contextBar={<WorkspaceContextBar route={route} />}
+          >
+            <ConnectionNotice
+              connection={connection.state}
+              onRetry={() => void connection.check()}
+            />
+            <AuthenticatedNotice />
+            <OrganizationScope organizationId={snapshot.activeOrganizationId}>
+              {!identity.activeMembership ? (
+                <NoCompanyAccess />
+              ) : (
+                <Workspace route={route} />
+              )}
+            </OrganizationScope>
+          </AppShell>
+        </ToastProvider>
+      </BranchProvider>
     </WorkingPeriodProvider>
   );
 }
@@ -131,7 +164,11 @@ function Workspace({ route }: { route: Route }) {
     ) : (
       <div className="page">
         <div className="page-body">
-          <EmptyState title="Not available for your role" text="Your membership in this company does not include viewing this area." size="compact" />
+          <EmptyState
+            title="Not available for your role"
+            text="Your membership in this company does not include viewing this area."
+            size="compact"
+          />
         </div>
       </div>
     );
@@ -139,35 +176,91 @@ function Workspace({ route }: { route: Route }) {
   switch (route.id) {
     case "lab":
       return <LabPage />;
+    case "shortcuts":
+      return <ShortcutsPage />;
     case "journal":
       return guard("journals.view", <JournalWorkspace recordId={id} />);
     case "sales":
-      return guard("invoices.view", <TradeWorkspace key="sales" config={SALES} recordId={id} />);
+      return guard(
+        "invoices.view",
+        <TradeWorkspace
+          key="sales"
+          config={SALES}
+          recordId={id}
+          create={route.action === "new"}
+        />,
+      );
     case "purchases":
-      return guard("bills.view", <TradeWorkspace key="purchases" config={PURCHASES} recordId={id} />);
+      return guard(
+        "bills.view",
+        <TradeWorkspace
+          key="purchases"
+          config={PURCHASES}
+          recordId={id}
+          create={route.action === "new"}
+        />,
+      );
     // Customer receipts and supplier payments are one workspace with two
     // destinations; "banking" is kept for links made before they were split.
     case "receipts":
     case "banking":
-      return guard("payments.view", <PaymentsWorkspace key="receipts" kind="customer_receipt" />);
+      return guard(
+        "payments.view",
+        <PaymentsWorkspace
+          key="receipts"
+          kind="customer_receipt"
+          create={route.action === "new"}
+        />,
+      );
     case "payments":
-      return guard("payments.view", <PaymentsWorkspace key="payments" kind="supplier_payment" />);
+      return guard(
+        "payments.view",
+        <PaymentsWorkspace
+          key="payments"
+          kind="supplier_payment"
+          create={route.action === "new"}
+        />,
+      );
     case "expenses":
-      return guard("expenses.view", <ExpensesWorkspace />);
+      return guard(
+        "expenses.view",
+        <ExpensesWorkspace create={route.action === "new"} />,
+      );
     case "payroll":
-      return guard("payroll.view", id ? <PayrollRunWorkspace key={id} runId={id} /> : <PayrollWorkspace />);
+      return guard(
+        "payroll.view",
+        id ? <PayrollRunWorkspace key={id} runId={id} /> : <PayrollWorkspace />,
+      );
     case "accounts":
       return guard("accounts.view", <AccountsWorkspace recordId={id} />);
     case "ledger":
-      return guard("reports.view", <GeneralLedgerReport key={id ?? "none"} accountId={id} />);
+      return guard(
+        "reports.view",
+        <GeneralLedgerReport key={id ?? "none"} accountId={id} />,
+      );
     case "customers":
-      return guard("customers.view", <CustomersWorkspace recordId={id} />);
+      return guard(
+        "customers.view",
+        <CustomersWorkspace recordId={id} create={route.action === "new"} />,
+      );
     case "suppliers":
-      return guard("suppliers.view", <SuppliersWorkspace recordId={id} />);
+      return guard(
+        "suppliers.view",
+        <SuppliersWorkspace recordId={id} create={route.action === "new"} />,
+      );
     case "products-services":
-      return guard("products_services.view", <ProductsServicesWorkspace recordId={id} />);
+      return guard(
+        "products_services.view",
+        <ProductsServicesWorkspace
+          recordId={id}
+          create={route.action === "new"}
+        />,
+      );
     case "bank-accounts":
-      return guard("bank_accounts.view", <BankAccountsWorkspace recordId={id} />);
+      return guard(
+        "bank_accounts.view",
+        <BankAccountsWorkspace recordId={id} />,
+      );
     case "trial-balance":
       return guard("reports.view", <TrialBalanceReport />);
     case "profit-loss":
@@ -175,9 +268,15 @@ function Workspace({ route }: { route: Route }) {
     case "balance-sheet":
       return guard("reports.view", <BalanceSheetReport />);
     case "receivables":
-      return guard("reports.view", <AgeingReport key="receivables" kind="receivables" />);
+      return guard(
+        "reports.view",
+        <AgeingReport key="receivables" kind="receivables" />,
+      );
     case "payables":
-      return guard("reports.view", <AgeingReport key="payables" kind="payables" />);
+      return guard(
+        "reports.view",
+        <AgeingReport key="payables" kind="payables" />,
+      );
     case "tax-liabilities":
       return guard("tax.view", <TaxLiabilitiesReport />);
     case "periods":
@@ -186,21 +285,38 @@ function Workspace({ route }: { route: Route }) {
       return guard("organization.view", <CompanyWorkspace />);
     case "users-access":
       return guard("organization.manage_members", <UsersAccessWorkspace />);
+    case "branches":
+      return guard("branches.view", <BranchesWorkspace />);
+    case "audit-log":
+      return guard("audit.view", <AuditLogWorkspace />);
+    case "approvals":
+      return guard("approvals.view", <ApprovalsWorkspace />);
     default:
       return <Dashboard />;
   }
 }
 
 /** Shown only when the accounting service cannot be used; the shell stays intact around it. */
-function ConnectionNotice({ connection, onRetry }: { connection: ConnectionState; onRetry: () => void }) {
-  if (connection.status === "connected" || connection.status === "checking") return null;
+function ConnectionNotice({
+  connection,
+  onRetry,
+}: {
+  connection: ConnectionState;
+  onRetry: () => void;
+}) {
+  if (connection.status === "connected" || connection.status === "checking")
+    return null;
   const { label } = describeConnection(connection.status);
   return (
     <div className="workspace-notice">
       <InlineNotice
         tone={connection.status === "error" ? "danger" : "warning"}
         title={label}
-        actions={<Button variant="secondary" size="sm" onClick={onRetry}>Retry</Button>}
+        actions={
+          <Button variant="secondary" size="sm" onClick={onRetry}>
+            Retry
+          </Button>
+        }
       >
         {connection.detail}
       </InlineNotice>

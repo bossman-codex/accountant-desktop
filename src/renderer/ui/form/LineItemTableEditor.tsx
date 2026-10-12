@@ -54,7 +54,10 @@ export function LineItemTableEditor<Row>({
       <table className="line-editor__table" aria-label={label}>
         <colgroup>
           {columns.map((column) => (
-            <col key={column.key} style={column.width ? { width: column.width } : undefined} />
+            <col
+              key={column.key}
+              style={column.width ? { width: column.width } : undefined}
+            />
           ))}
           <col style={{ width: "3rem" }} />
         </colgroup>
@@ -64,7 +67,11 @@ export function LineItemTableEditor<Row>({
               <th
                 key={column.key}
                 scope="col"
-                className={column.numeric ? "line-editor__header num" : "line-editor__header"}
+                className={
+                  column.numeric
+                    ? "line-editor__header num"
+                    : "line-editor__header"
+                }
               >
                 {column.header}
               </th>
@@ -81,7 +88,11 @@ export function LineItemTableEditor<Row>({
               {columns.map((column) => (
                 <td
                   key={column.key}
-                  className={column.numeric ? "line-editor__cell num" : "line-editor__cell"}
+                  className={
+                    column.numeric
+                      ? "line-editor__cell num"
+                      : "line-editor__cell"
+                  }
                 >
                   {column.render(row, index)}
                 </td>
@@ -93,7 +104,11 @@ export function LineItemTableEditor<Row>({
                   onClick={() => onRemove(row)}
                   disabled={disabled || !canRemove}
                   aria-label={`Remove item ${index + 1}`}
-                  title={canRemove ? "Remove this item" : "An invoice needs at least one item"}
+                  title={
+                    canRemove
+                      ? "Remove this item"
+                      : "An invoice needs at least one item"
+                  }
                 >
                   <Icon name="close" />
                 </button>

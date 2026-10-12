@@ -32,7 +32,10 @@ export function OrganizationSwitcher() {
 
   if (memberships.length === 1)
     return (
-      <span className="topbar__company-block" title={`Company: ${activeMembership.name}`}>
+      <span
+        className="topbar__company-block"
+        title={`Company: ${activeMembership.name}`}
+      >
         {mark}
         <span className="topbar__company">{activeMembership.name}</span>
       </span>
@@ -41,6 +44,7 @@ export function OrganizationSwitcher() {
   return (
     <MenuButton
       label={`Company: ${activeMembership.name}. Switch company`}
+      ariaLabel={`Company: ${activeMembership.name}. Switch company`}
       variant="ghost"
       size="sm"
       className="topbar__company-switch"
@@ -58,7 +62,9 @@ export function OrganizationSwitcher() {
         onSelect: () => {
           if (membership.id === activeMembership.id) return;
           setSwitching(true);
-          void selectOrganization(membership.id).finally(() => setSwitching(false));
+          void selectOrganization(membership.id).finally(() =>
+            setSwitching(false),
+          );
         },
       }))}
     />

@@ -1,22 +1,23 @@
 import type { ReactNode } from "react";
-import type { AgeingData, ProfitLossData, TrialBalanceData } from "../../shared/ledger.types";
+import type {
+  AgeingData,
+  ProfitLossData,
+  TrialBalanceData,
+} from "../../shared/ledger.types";
 import { useIdentity } from "../app/identity";
-import { moduleRoute, navigate, recordRoute } from "../app/router";
+import { useBranches } from "../app/branches";
+import { moduleRoute, newRoute, recordRoute } from "../app/router";
 import { useWorkingPeriod } from "../app/working-period";
-import { Button } from "../components/Button";
 import { EmptyState } from "../components/EmptyState";
 import { Icon, type IconName } from "../components/Icon";
-import { StatusBadge } from "../components/StatusBadge";
+import { ShortcutGrid } from "../components/ShortcutGrid";
 import { DataTable } from "../ui/DataTable";
-import { EntryStatus } from "../books/components";
 import { entryLabel } from "../books/JournalWorkspace";
-import { isNegative, money, shortDate, sourceLabel, sum } from "../books/format";
+import { money, shortDate, sourceLabel, sum } from "../books/format";
 import { useDesktop, useOrgKey, useQuery, useReport } from "../books/hooks";
 
-/** One summary figure. Values come from the accounting service or not at all. */
-function MetricCard({
+function Metric({
   label,
-  icon,
   href,
   status,
   value,
@@ -24,7 +25,6 @@ function MetricCard({
   onRetry,
 }: {
   label: string;
-  icon: IconName;
   href: string;
   status: "loading" | "ready" | "error";
   value?: ReactNode;
@@ -32,398 +32,498 @@ function MetricCard({
   onRetry: () => void;
 }) {
   return (
-    <a className="metric" href={href}>
-      <span className="metric__head">
+    <div className="metric">
+      <a className="metric__link" href={href}>
         <span className="metric__label">{label}</span>
-        <span className="metric__icon" aria-hidden="true">
-          <Icon name={icon} />
-        </span>
-      </span>
-      {status === "loading" ? (
-        <>
-          <span className="metric__skeleton" aria-hidden="true" />
-          <span className="metric__pending">Loading…</span>
-        </>
-      ) : status === "error" ? (
-        <>
+        {status === "loading" ? (
+          <>
+            <span className="metric__skeleton" aria-hidden="true" />
+            <span className="metric__pending">Loading…</span>
+          </>
+        ) : status === "error" ? (
           <span className="metric__unavailable">Unavailable</span>
-          <span className="metric__detail">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={(event) => {
-                event.preventDefault();
-                onRetry();
-              }}
-            >
-              Try again
-            </Button>
-          </span>
-        </>
-      ) : (
-        <>
-          <span className="metric__value num">{value}</span>
-          {detail ? <span className="metric__detail">{detail}</span> : null}
-        </>
-      )}
-    </a>
+        ) : (
+          <>
+            <span className="metric__value num">{value}</span>
+            {detail ? <span className="metric__detail">{detail}</span> : null}
+          </>
+        )}
+      </a>
+      {status === "error" ? (
+        <button type="button" className="metric__retry" onClick={onRetry}>
+          Try again
+        </button>
+      ) : null}
+    </div>
   );
 }
 
-/** A titled surface on the overview. */
-function Card({
+function sectionId(title: string) {
+  return `dashboard-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+}
+
+function DashboardSection({
   title,
   subtitle,
   action,
   children,
-  className,
 }: {
   title: string;
-  subtitle?: ReactNode;
+  subtitle?: string;
   action?: ReactNode;
   children: ReactNode;
-  className?: string;
 }) {
+  const id = sectionId(title);
   return (
-    <section className={["card", className].filter(Boolean).join(" ")} aria-label={title}>
-      <div className="card__head">
-        <div className="card__heading">
-          <h2 className="card__title">{title}</h2>
-          {subtitle ? <p className="card__subtitle">{subtitle}</p> : null}
+    <section className="dashboard-section" aria-labelledby={id}>
+      <div className="dashboard-section__head">
+        <div>
+          <h2 id={id} className="dashboard-section__title">
+            {title}
+          </h2>
+          {subtitle ? (
+            <p className="dashboard-section__subtitle">{subtitle}</p>
+          ) : null}
         </div>
-        {action ? <div className="card__action">{action}</div> : null}
+        {action}
       </div>
-      <div className="card__body">{children}</div>
+      {children}
     </section>
   );
 }
 
-/** Label / value row used by the smaller overview cards. */
-function Row({ label, value, onOpen }: { label: ReactNode; value: ReactNode; onOpen?: () => void }) {
-  const content = (
-    <>
-      <span className="stat-row__label">{label}</span>
-      <span className="stat-row__value num">{value}</span>
-    </>
-  );
-  return onOpen ? (
-    <button type="button" className="stat-row stat-row--action" onClick={onOpen}>
-      {content}
-    </button>
-  ) : (
-    <div className="stat-row">{content}</div>
-  );
+interface DashboardLink {
+  label: string;
+  href: string;
+  icon: IconName;
+  permission: string;
 }
 
-const countText = (query: { status: string; data: { items: unknown[]; hasMore: boolean } | null }) =>
-  query.status === "loading" ? "…" : query.data ? `${query.data.items.length}${query.data.hasMore ? "+" : ""}` : "—";
+const QUICK_ACTIONS: readonly DashboardLink[] = [
+  {
+    label: "Create Invoice",
+    href: newRoute("sales"),
+    icon: "sales",
+    permission: "invoices.create",
+  },
+  {
+    label: "Record Expense",
+    href: newRoute("expenses"),
+    icon: "expenses",
+    permission: "expenses.create",
+  },
+  {
+    label: "Receive Payment",
+    href: newRoute("receipts"),
+    icon: "banking",
+    permission: "payments.create",
+  },
+  {
+    label: "Create Bill",
+    href: newRoute("purchases"),
+    icon: "purchases",
+    permission: "bills.create",
+  },
+  {
+    label: "Add Customer",
+    href: newRoute("customers"),
+    icon: "party",
+    permission: "customers.manage",
+  },
+  {
+    label: "Add Product / Service",
+    href: newRoute("products-services"),
+    icon: "plus",
+    permission: "products_services.manage",
+  },
+];
 
-/**
- * Home: the company's live position for the working period. Every figure is
- * produced by the accounting service and opens the screen it comes from;
- * nothing on this page is calculated for display beyond adding up figures the
- * service already returned.
- */
+const SHORTCUTS = [
+  {
+    id: "invoices",
+    label: "Invoices",
+    href: moduleRoute("sales"),
+    icon: "sales",
+    permission: "invoices.view",
+  },
+  {
+    id: "customers",
+    label: "Customers",
+    href: moduleRoute("customers"),
+    icon: "party",
+    permission: "customers.view",
+  },
+  {
+    id: "products-services",
+    label: "Products & Services",
+    href: moduleRoute("products-services"),
+    icon: "plus",
+    permission: "products_services.view",
+  },
+  {
+    id: "expenses",
+    label: "Expenses",
+    href: moduleRoute("expenses"),
+    icon: "expenses",
+    permission: "expenses.view",
+  },
+  {
+    id: "profit-loss",
+    label: "Profit & Loss",
+    href: moduleRoute("profit-loss"),
+    icon: "reports",
+    permission: "reports.view",
+  },
+  {
+    id: "balance-sheet",
+    label: "Balance Sheet",
+    href: moduleRoute("balance-sheet"),
+    icon: "reports",
+    permission: "reports.view",
+  },
+  {
+    id: "accounts",
+    label: "Chart of Accounts",
+    href: moduleRoute("accounts"),
+    icon: "accounting",
+    permission: "accounts.view",
+  },
+] as const;
+
+const greeting = () => {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+};
+
+/** Home combines authoritative report figures with links into existing workflows. */
 export function Dashboard() {
   const desktop = useDesktop();
   const orgKey = useOrgKey();
-  const { can, activeMembership } = useIdentity();
+  const { can, activeMembership, snapshot } = useIdentity();
   const period = useWorkingPeriod();
+  const { selectedBranchId } = useBranches();
   const reports = can("reports.view");
 
-  const tb = useReport<TrialBalanceData>(reports ? { report: "trial-balance", asOfDate: period.toDate } : null);
-  const pl = useReport<ProfitLossData>(reports ? { report: "profit-loss", fromDate: period.fromDate, toDate: period.toDate } : null);
-  const ar = useReport<AgeingData>(reports ? { report: "receivables-ageing", asOfDate: period.toDate } : null);
-  const ap = useReport<AgeingData>(reports ? { report: "payables-ageing", asOfDate: period.toDate } : null);
+  const tb = useReport<TrialBalanceData>(
+    reports
+      ? {
+          report: "trial-balance",
+          asOfDate: period.toDate,
+          ...(selectedBranchId ? { branchId: selectedBranchId } : {}),
+        }
+      : null,
+  );
+  const pl = useReport<ProfitLossData>(
+    reports
+      ? {
+          report: "profit-loss",
+          fromDate: period.fromDate,
+          toDate: period.toDate,
+          ...(selectedBranchId ? { branchId: selectedBranchId } : {}),
+        }
+      : null,
+  );
+  const ar = useReport<AgeingData>(
+    reports
+      ? {
+          report: "receivables-ageing",
+          asOfDate: period.toDate,
+          ...(selectedBranchId ? { branchId: selectedBranchId } : {}),
+        }
+      : null,
+  );
+  const ap = useReport<AgeingData>(
+    reports
+      ? {
+          report: "payables-ageing",
+          asOfDate: period.toDate,
+          ...(selectedBranchId ? { branchId: selectedBranchId } : {}),
+        }
+      : null,
+  );
   const banks = useQuery(
-    desktop && can("bank_accounts.view") ? () => desktop.bankAccounts.list({ limit: 200, isActive: true }) : null,
+    desktop && can("bank_accounts.view")
+      ? () => desktop.bankAccounts.list({ limit: 200, isActive: true })
+      : null,
     `${orgKey}:dash:banks`,
   );
-  const draftInvoices = useQuery(
-    desktop && can("invoices.view") ? () => desktop.ledger.documents.list({ kind: "invoice", query: { status: "draft", limit: 200 } }) : null,
-    `${orgKey}:dash:di`,
-  );
-  const draftBills = useQuery(
-    desktop && can("bills.view") ? () => desktop.ledger.documents.list({ kind: "bill", query: { status: "draft", limit: 200 } }) : null,
-    `${orgKey}:dash:db`,
-  );
-  const draftJournals = useQuery(
-    desktop && can("journals.view") ? () => desktop.ledger.journals.list({ status: "draft", sourceType: "manual_journal", limit: 200 }) : null,
-    `${orgKey}:dash:dj`,
-  );
   const recent = useQuery(
-    desktop && can("journals.view") ? () => desktop.ledger.journals.list({ status: "posted", limit: 6 }) : null,
-    `${orgKey}:dash:recent`,
+    desktop && can("journals.view")
+      ? () =>
+          desktop.ledger.journals.list({
+            status: "posted",
+            limit: 8,
+            ...(selectedBranchId ? { branchId: selectedBranchId } : {}),
+          })
+      : null,
+    `${orgKey}:dash:recent:${selectedBranchId ?? "all"}`,
+  );
+  const approvals = useQuery(
+    desktop && can("approvals.view")
+      ? () => desktop.controls.approvals.list()
+      : null,
+    `${orgKey}:dash:approvals`,
   );
 
-  // Cash is the balance of the ledger accounts the company's bank accounts post
-  // to, taken from the trial balance the service produced.
-  const bankLedgers = new Set((banks.data?.items ?? []).map((b) => b.ledgerAccountId));
-  const bankRows = (tb.data?.data.accounts ?? []).filter((a) => bankLedgers.has(a.id));
-  const cash = tb.data && banks.data ? sum(bankRows.map((a) => a.normalBalanceAmount)) : null;
-  const cashStatus = tb.status === "error" || banks.status === "error" ? "error" : cash === null ? "loading" : "ready";
-  const overdue = (data: AgeingData | undefined) => (data ? sum(data.byBucket.filter((b) => b.bucket > 0).map((b) => b.amount)) : "0");
-  const reportStatus = (query: { status: string }) => (query.status === "error" ? "error" : query.status === "loading" ? "loading" : "ready");
-  const netLabel = pl.data?.data.totals.netProfit.startsWith("-") ? "Net loss" : "Net profit";
-
-  const attention = [
-    can("invoices.view") ? { label: "Draft invoices to post", value: countText(draftInvoices), route: "sales" as const } : null,
-    can("bills.view") ? { label: "Draft bills to post", value: countText(draftBills), route: "purchases" as const } : null,
-    can("journals.view") ? { label: "Draft journals to post", value: countText(draftJournals), route: "journal" as const } : null,
-  ].filter(Boolean) as Array<{ label: string; value: string; route: "sales" | "purchases" | "journal" }>;
+  const bankLedgers = new Set(
+    (banks.data?.items ?? []).map((bank) => bank.ledgerAccountId),
+  );
+  const bankRows = (tb.data?.data.accounts ?? []).filter((account) =>
+    bankLedgers.has(account.id),
+  );
+  const cash =
+    tb.data && banks.data
+      ? sum(bankRows.map((account) => account.normalBalanceAmount))
+      : null;
+  const cashStatus =
+    tb.status === "error" || banks.status === "error"
+      ? "error"
+      : cash === null
+        ? "loading"
+        : "ready";
+  const overdue = (data: AgeingData | undefined) =>
+    data
+      ? sum(
+          data.byBucket
+            .filter((bucket) => bucket.bucket > 0)
+            .map((bucket) => bucket.amount),
+        )
+      : "0";
+  const reportStatus = (query: { status: string }) =>
+    query.status === "error"
+      ? "error"
+      : query.status === "loading"
+        ? "loading"
+        : "ready";
+  const quickActions = QUICK_ACTIONS.filter((action) => can(action.permission));
+  const shortcuts = SHORTCUTS.filter((shortcut) => can(shortcut.permission));
+  const firstName = snapshot?.user?.firstName?.trim();
 
   return (
     <div className="page home">
       <div className="home__header">
         <div className="home__heading">
-          <p className="home__eyebrow">
-            Company overview
-            <span aria-hidden="true"> · </span>
-            {shortDate(period.fromDate)} to {shortDate(period.toDate)}
+          <p className="home__welcome">
+            {greeting()}
+            {firstName ? `, ${firstName}` : ""}
           </p>
           <h1 className="home__title">Financial overview</h1>
           <p className="home__subtitle">
-            Live position for {activeMembership?.name ?? "this company"}, for the working period set in the bar above.
+            Here’s how {activeMembership?.name ?? "your business"} is doing from{" "}
+            {shortDate(period.fromDate)} to {shortDate(period.toDate)}.
           </p>
-        </div>
-        <div className="home__actions">
-          {reports ? (
-            <Button variant="secondary" size="sm" onClick={() => navigate(moduleRoute("trial-balance"))}>
-              Trial balance
-            </Button>
-          ) : null}
-          {can("journals.view") ? (
-            <Button variant="primary" size="sm" onClick={() => navigate(moduleRoute("journal"))}>
-              Open journal
-            </Button>
-          ) : null}
         </div>
       </div>
 
       {reports ? (
-        <div className="metrics">
-          <MetricCard
-            label="Cash & bank"
-            icon="banking"
-            href={moduleRoute("bank-accounts")}
-            status={cashStatus}
-            value={money(cash ?? "0")}
-            detail={
-              banks.data
-                ? `${banks.data.items.length} ${banks.data.items.length === 1 ? "account" : "accounts"} · at ${shortDate(period.toDate)}`
-                : undefined
-            }
-            onRetry={() => {
-              tb.reload();
-              banks.reload();
-            }}
-          />
-          <MetricCard
-            label="Receivables"
-            icon="party"
-            href={moduleRoute("receivables")}
-            status={reportStatus(ar)}
-            value={money(ar.data?.data.supportedOutstanding ?? "0")}
-            detail={
-              ar.data ? (
-                <span className={`chip${overdue(ar.data.data) !== "0" ? " chip--danger" : ""}`}>Overdue {money(overdue(ar.data.data))}</span>
-              ) : undefined
-            }
-            onRetry={ar.reload}
-          />
-          <MetricCard
-            label="Payables"
-            icon="purchases"
-            href={moduleRoute("payables")}
-            status={reportStatus(ap)}
-            value={money(ap.data?.data.supportedOutstanding ?? "0")}
-            detail={
-              ap.data ? (
-                <span className={`chip${overdue(ap.data.data) !== "0" ? " chip--warning" : ""}`}>Overdue {money(overdue(ap.data.data))}</span>
-              ) : undefined
-            }
-            onRetry={ap.reload}
-          />
-          <MetricCard
-            label={netLabel}
-            icon="reports"
-            href={moduleRoute("profit-loss")}
-            status={reportStatus(pl)}
-            value={money(pl.data?.data.totals.netProfit ?? "0")}
-            detail={
-              pl.data ? (
-                <span className="metric__split">
-                  Revenue {money(pl.data.data.totals.revenue)} · Expenses {money(pl.data.data.totals.expense)}
-                </span>
-              ) : undefined
-            }
-            onRetry={pl.reload}
-          />
-        </div>
+        <section
+          className="financial-overview"
+          aria-label="Financial overview metrics"
+        >
+          <div className="metrics">
+            <Metric
+              label="Revenue"
+              href={moduleRoute("profit-loss")}
+              status={reportStatus(pl)}
+              value={money(pl.data?.data.totals.revenue ?? "0")}
+              detail="For this working period"
+              onRetry={pl.reload}
+            />
+            <Metric
+              label="Expenses"
+              href={moduleRoute("profit-loss")}
+              status={reportStatus(pl)}
+              value={money(pl.data?.data.totals.expense ?? "0")}
+              detail="For this working period"
+              onRetry={pl.reload}
+            />
+            <Metric
+              label={
+                pl.data?.data.totals.netProfit.startsWith("-")
+                  ? "Net loss"
+                  : "Net profit"
+              }
+              href={moduleRoute("profit-loss")}
+              status={reportStatus(pl)}
+              value={money(pl.data?.data.totals.netProfit ?? "0")}
+              detail="Revenue less expenses"
+              onRetry={pl.reload}
+            />
+            {can("bank_accounts.view") ? (
+              <Metric
+                label="Cash & bank"
+                href={moduleRoute("bank-accounts")}
+                status={cashStatus}
+                value={money(cash ?? "0")}
+                detail={
+                  banks.data
+                    ? `${banks.data.items.length} active ${banks.data.items.length === 1 ? "account" : "accounts"}`
+                    : undefined
+                }
+                onRetry={() => {
+                  tb.reload();
+                  banks.reload();
+                }}
+              />
+            ) : null}
+            <Metric
+              label="Receivables"
+              href={moduleRoute("receivables")}
+              status={reportStatus(ar)}
+              value={money(ar.data?.data.supportedOutstanding ?? "0")}
+              detail={
+                ar.data ? `Overdue ${money(overdue(ar.data.data))}` : undefined
+              }
+              onRetry={ar.reload}
+            />
+            <Metric
+              label="Payables"
+              href={moduleRoute("payables")}
+              status={reportStatus(ap)}
+              value={money(ap.data?.data.supportedOutstanding ?? "0")}
+              detail={
+                ap.data ? `Overdue ${money(overdue(ap.data.data))}` : undefined
+              }
+              onRetry={ap.reload}
+            />
+          </div>
+        </section>
       ) : (
-        <div className="panel home__notice">
-          Financial summaries are produced by the reporting service. Your membership in this company does not include viewing
-          reports, so this overview shows only the areas you can open.
+        <div className="home__notice">
+          Financial summaries are available to memberships with report access.
         </div>
       )}
 
-      <div className="home__grid">
-        {can("journals.view") ? (
-          <Card
-            title="Recently posted"
-            subtitle="The last entries to reach the ledger"
-            action={
-              <Button variant="ghost" size="sm" onClick={() => navigate(moduleRoute("journal"))}>
-                View all
-              </Button>
-            }
-            className="card--wide"
-          >
-            <DataTable
-              className="home-table"
-              label="Recently posted journals"
-              rows={recent.data?.items ?? []}
-              rowKey={(j) => j.id}
-              loading={recent.status === "loading"}
-              onActivate={(id) => navigate(recordRoute("journal", id))}
-              emptyState={
-                <EmptyState
-                  title="Nothing posted yet"
-                  text="Entries appear here as soon as they are posted to the ledger."
-                  size="compact"
-                />
-              }
-              columns={[
-                { key: "date", header: "Date", render: (j) => shortDate(j.transactionDate), width: "8rem" },
-                { key: "entry", header: "Entry", value: (j) => entryLabel(j.entryNumber), width: "7rem" },
-                { key: "description", header: "Narration", value: (j) => j.description ?? "" },
-                { key: "source", header: "Source", value: (j) => sourceLabel(j.sourceType), width: "7rem" },
-                { key: "amount", header: "Amount", numeric: true, render: (j) => money(j.totalDebit), width: "9rem" },
-                { key: "status", header: "Status", render: (j) => <EntryStatus status={j.status} />, width: "8rem" },
-              ]}
-            />
-          </Card>
-        ) : null}
-
-        <Card title="Needs attention" subtitle="Work waiting to be posted or checked">
-          {attention.length === 0 && !reports ? (
-            <EmptyState title="Nothing to show" text="Your role does not include the books or reports for this company." size="compact" />
+      {can("approvals.view") &&
+      (approvals.status === "loading" ||
+        approvals.status === "error" ||
+        (approvals.data?.items.length ?? 0) > 0) ? (
+        <DashboardSection
+          title="Needs your attention"
+          subtitle="Transactions awaiting an independent decision."
+          action={
+            <a
+              className="dashboard-section__action"
+              href={moduleRoute("approvals")}
+            >
+              Review approvals <span aria-hidden="true">→</span>
+            </a>
+          }
+        >
+          {approvals.status === "loading" ? (
+            <p className="dashboard-section__empty">Loading approvals…</p>
+          ) : approvals.status === "error" ? (
+            <p className="dashboard-section__empty">
+              Approvals are unavailable.
+            </p>
           ) : (
-            <div className="stat-rows">
-              {attention.map((item) => (
-                <Row key={item.route} label={item.label} value={item.value} onOpen={() => navigate(moduleRoute(item.route))} />
-              ))}
-              {reports ? (
-                <Row
-                  label={`Trial balance at ${shortDate(period.toDate)}`}
-                  value={
-                    tb.status === "loading" ? (
-                      "…"
-                    ) : tb.data ? (
-                      tb.data.data.totals.isBalanced ? (
-                        <StatusBadge tone="success">Balanced</StatusBadge>
-                      ) : (
-                        <StatusBadge tone="danger">Out by {money(tb.data.data.totals.difference)}</StatusBadge>
-                      )
-                    ) : (
-                      "—"
-                    )
-                  }
-                  onOpen={() => navigate(moduleRoute("trial-balance"))}
-                />
-              ) : null}
-            </div>
+            <p className="dashboard-section__empty">
+              {approvals.data?.items.length ?? 0} transaction
+              {(approvals.data?.items.length ?? 0) === 1 ? "" : "s"} awaiting
+              approval.
+            </p>
           )}
-        </Card>
+        </DashboardSection>
+      ) : null}
 
-        {can("bank_accounts.view") ? (
-          <Card
-            title="Cash & bank accounts"
-            subtitle={`Balances at ${shortDate(period.toDate)}`}
-            action={
-              <Button variant="ghost" size="sm" onClick={() => navigate(moduleRoute("bank-accounts"))}>
-                View all
-              </Button>
-            }
-            className="card--wide"
-          >
-            <DataTable
-              className="home-table"
-              label="Cash and bank accounts"
-              rows={banks.data?.items ?? []}
-              rowKey={(b) => b.id}
-              loading={banks.status === "loading"}
-              onActivate={(id) => navigate(recordRoute("bank-accounts", id))}
-              emptyState={
-                <EmptyState
-                  title="No bank accounts yet"
-                  text="Add the accounts this company banks with to see their balances here."
-                  size="compact"
-                />
-              }
-              columns={[
-                { key: "name", header: "Account", value: (b) => b.accountName },
-                { key: "bank", header: "Bank", value: (b) => b.bankName ?? "", width: "12rem" },
-                { key: "number", header: "Number", value: (b) => b.accountNumberMasked ?? "", width: "9rem" },
-                {
-                  key: "balance",
-                  header: "Balance",
-                  numeric: true,
-                  width: "10rem",
-                  render: (b) => {
-                    if (!reports) return "";
-                    if (tb.status === "loading") return "…";
-                    const row = bankRows.find((a) => a.id === b.ledgerAccountId);
-                    return row ? money(row.normalBalanceAmount) : "—";
-                  },
-                },
-              ]}
-            />
-          </Card>
-        ) : null}
+      <DashboardSection
+        title="Quick Actions"
+        subtitle="Start common work without leaving Home."
+      >
+        {quickActions.length ? (
+          <div className="quick-actions">
+            {quickActions.map((action) => (
+              <a key={action.label} className="quick-action" href={action.href}>
+                <Icon name={action.icon} />
+                <span>{action.label}</span>
+              </a>
+            ))}
+          </div>
+        ) : (
+          <p className="dashboard-section__empty">
+            Your membership does not include creating transactions or records.
+          </p>
+        )}
+      </DashboardSection>
 
-        {reports ? (
-          <Card
-            title="Period result"
-            subtitle={`${shortDate(period.fromDate)} to ${shortDate(period.toDate)}`}
-            action={
-              <Button variant="ghost" size="sm" onClick={() => navigate(moduleRoute("profit-loss"))}>
-                Profit & loss
-              </Button>
-            }
-          >
-            {pl.status === "error" ? (
+      <DashboardSection
+        title="Recent Activity"
+        subtitle="The latest entries posted to the ledger."
+      >
+        {can("journals.view") ? (
+          <DataTable
+            className="home-table"
+            label="Recent activity"
+            rows={recent.data?.items ?? []}
+            rowKey={(entry) => entry.id}
+            loading={recent.status === "loading"}
+            onActivate={(id) => {
+              window.location.hash = recordRoute("journal", id);
+            }}
+            emptyState={
               <EmptyState
-                title="Profit & loss unavailable"
-                text="The reporting service did not answer for this period."
+                title="Nothing posted yet"
+                text="Activity appears here when transactions reach the ledger."
                 size="compact"
-                action={
-                  <Button variant="secondary" size="sm" onClick={pl.reload}>
-                    Try again
-                  </Button>
-                }
+                className="border-0 py-6"
               />
-            ) : (
-              <div className="stat-rows">
-                <Row label="Revenue" value={pl.data ? money(pl.data.data.totals.revenue) : "…"} />
-                <Row label="Expenses" value={pl.data ? money(pl.data.data.totals.expense) : "…"} />
-                <Row
-                  label={netLabel}
-                  value={
-                    pl.data ? (
-                      <strong className={isNegative(pl.data.data.totals.netProfit) ? "stat-row__negative" : undefined}>
-                        {money(pl.data.data.totals.netProfit)}
-                      </strong>
-                    ) : (
-                      "…"
-                    )
-                  }
-                />
-              </div>
-            )}
-          </Card>
-        ) : null}
-      </div>
+            }
+            columns={[
+              {
+                key: "reference",
+                header: "Reference",
+                value: (entry) =>
+                  entry.reference ?? entryLabel(entry.entryNumber),
+                width: "9rem",
+              },
+              {
+                key: "description",
+                header: "Description",
+                value: (entry) => entry.description ?? "",
+              },
+              {
+                key: "type",
+                header: "Type",
+                value: (entry) => sourceLabel(entry.sourceType),
+                width: "9rem",
+              },
+              {
+                key: "amount",
+                header: "Amount",
+                numeric: true,
+                render: (entry) => money(entry.totalDebit),
+                width: "10rem",
+              },
+              {
+                key: "date",
+                header: "Date",
+                render: (entry) => shortDate(entry.transactionDate),
+                width: "8rem",
+              },
+            ]}
+          />
+        ) : (
+          <p className="dashboard-section__empty">
+            Your membership does not include ledger activity.
+          </p>
+        )}
+      </DashboardSection>
+
+      <DashboardSection
+        title="Useful Shortcuts"
+        action={
+          <a
+            className="dashboard-section__action"
+            href={moduleRoute("shortcuts")}
+          >
+            All shortcuts <span aria-hidden="true">→</span>
+          </a>
+        }
+      >
+        <ShortcutGrid label="Useful shortcuts" items={shortcuts} />
+      </DashboardSection>
     </div>
   );
 }

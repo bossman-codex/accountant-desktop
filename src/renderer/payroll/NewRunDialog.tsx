@@ -44,8 +44,14 @@ export function NewRunDialog({
     desktop && open ? () => desktop.periods.list({ limit: 100 }) : null,
     `${orgKey}:payroll:periods:${open}`,
   );
-  const openPeriods = (periods.data?.items ?? []).filter((p: AccountingPeriod) => p.status !== "closed");
-  const period = periodId ?? openPeriods.find((p) => p.startDate <= end && p.endDate >= end)?.id ?? openPeriods[0]?.id ?? null;
+  const openPeriods = (periods.data?.items ?? []).filter(
+    (p: AccountingPeriod) => p.status !== "closed",
+  );
+  const period =
+    periodId ??
+    openPeriods.find((p) => p.startDate <= end && p.endDate >= end)?.id ??
+    openPeriods[0]?.id ??
+    null;
   const included = employees.filter((e) => !excluded.has(e.id));
 
   const toggle = (id: string) =>
@@ -85,8 +91,14 @@ export function NewRunDialog({
       size="md"
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button variant="primary" onClick={() => void create()} disabled={busy || !name.trim() || !period || included.length === 0}>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => void create()}
+            disabled={busy || !name.trim() || !period || included.length === 0}
+          >
             Create draft run
           </Button>
         </>
@@ -94,11 +106,33 @@ export function NewRunDialog({
     >
       <div className="identity-form">
         {error ? <InlineNotice tone="danger" title={error} /> : null}
-        <TextInput label="Run name" value={name} onChange={setName} required maxLength={200} placeholder="September salaries" />
+        <TextInput
+          label="Run name"
+          value={name}
+          onChange={setName}
+          required
+          maxLength={200}
+          placeholder="September salaries"
+        />
         <div className="payroll-run-dates">
-          <DateInput label="Period from" value={start} onChange={(v) => v && setStart(v)} required />
-          <DateInput label="Period to" value={end} onChange={(v) => v && setEnd(v)} required />
-          <DateInput label="Payment date" value={payment} onChange={(v) => v && setPayment(v)} required />
+          <DateInput
+            label="Period from"
+            value={start}
+            onChange={(v) => v && setStart(v)}
+            required
+          />
+          <DateInput
+            label="Period to"
+            value={end}
+            onChange={(v) => v && setEnd(v)}
+            required
+          />
+          <DateInput
+            label="Payment date"
+            value={payment}
+            onChange={(v) => v && setPayment(v)}
+            required
+          />
         </div>
         <SelectInput
           label="Frequency"
@@ -115,20 +149,34 @@ export function NewRunDialog({
           label="Accounting period"
           value={period ?? ""}
           onChange={(v) => setPeriodId(v ?? null)}
-          options={openPeriods.map((p) => ({ value: p.id, label: `${p.name} (${p.startDate} to ${p.endDate})` }))}
-          help={openPeriods.length ? undefined : "No open accounting period. Create one under Setup first."}
+          options={openPeriods.map((p) => ({
+            value: p.id,
+            label: `${p.name} (${p.startDate} to ${p.endDate})`,
+          }))}
+          help={
+            openPeriods.length
+              ? undefined
+              : "No open accounting period. Create one under Setup first."
+          }
         />
         <fieldset className="payroll-people">
           <legend>
             Employees in this run ({included.length} of {employees.length})
           </legend>
-          {employees.length === 0 ? <p className="books-hint">No active employees yet.</p> : null}
+          {employees.length === 0 ? (
+            <p className="books-hint">No active employees yet.</p>
+          ) : null}
           <div className="payroll-people__list">
             {employees.map((employee) => (
               <label key={employee.id} className="payroll-people__item">
-                <input type="checkbox" checked={!excluded.has(employee.id)} onChange={() => toggle(employee.id)} />
+                <input
+                  type="checkbox"
+                  checked={!excluded.has(employee.id)}
+                  onChange={() => toggle(employee.id)}
+                />
                 <span>
-                  {employee.employeeNumber} — {employee.firstName} {employee.lastName}
+                  {employee.employeeNumber} — {employee.firstName}{" "}
+                  {employee.lastName}
                 </span>
               </label>
             ))}

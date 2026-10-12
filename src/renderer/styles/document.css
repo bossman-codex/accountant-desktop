@@ -44,7 +44,7 @@
   flex: none;
 }
 
-.document__head-actions .btn {
+.document__head-actions button {
   height: var(--document-control-height);
   padding: 0 var(--space-4);
 }
@@ -439,7 +439,7 @@
   gap: var(--space-2);
 }
 
-.summary__actions .btn {
+.summary__actions button {
   width: 100%;
   height: var(--document-control-height);
 }

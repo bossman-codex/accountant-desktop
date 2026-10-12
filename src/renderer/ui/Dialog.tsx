@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "../components/Icon";
 import { focusableElements, trapTab } from "./focus";
@@ -53,7 +60,11 @@ export function Dialog({
     // Default focus goes to the first real control, not the header close button.
     const target =
       initialFocusRef?.current ??
-      (panel ? focusableElements(panel).find((el) => !el.classList.contains("dialog__close")) : null) ??
+      (panel
+        ? focusableElements(panel).find(
+            (el) => !el.classList.contains("dialog__close"),
+          )
+        : null) ??
       panel;
     target?.focus();
     return () => {
@@ -88,7 +99,9 @@ export function Dialog({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         tabIndex={-1}
-        className={["dialog", `dialog--${size}`, className].filter(Boolean).join(" ")}
+        className={["dialog", `dialog--${size}`, className]
+          .filter(Boolean)
+          .join(" ")}
         onKeyDown={onKeyDown}
       >
         <div className="dialog__header">
@@ -96,7 +109,12 @@ export function Dialog({
             {title}
           </h2>
           {dismissible ? (
-            <button type="button" className="dialog__close" aria-label="Close dialog" onClick={onClose}>
+            <button
+              type="button"
+              className="dialog__close"
+              aria-label="Close dialog"
+              onClick={onClose}
+            >
               <Icon name="close" />
             </button>
           ) : null}

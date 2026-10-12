@@ -1,6 +1,11 @@
 import { useMemo, useState } from "react";
-import type { TaxOption, TradeDocumentInput, TradeKind } from "../../../shared/ledger.types";
+import type {
+  TaxOption,
+  TradeDocumentInput,
+  TradeKind,
+} from "../../../shared/ledger.types";
 import { useIdentity } from "../../app/identity";
+import { useBranches } from "../../app/branches";
 import { Button } from "../../components/Button";
 import { InlineNotice } from "../../components/InlineNotice";
 import { ConfirmationDialog } from "../../ui/ConfirmationDialog";
@@ -12,8 +17,15 @@ import { MoneyInput } from "../../ui/MoneyInput";
 import { SelectInput } from "../../ui/SelectInput";
 import { TextArea } from "../../ui/TextArea";
 import { TextInput } from "../../ui/TextInput";
-import { LineItemTableEditor, type EditorColumn } from "../../ui/form/LineItemTableEditor";
-import { useDecimalField, useSubmitGuard, useUnsavedGuard } from "../../ui/form/hooks";
+import {
+  LineItemTableEditor,
+  type EditorColumn,
+} from "../../ui/form/LineItemTableEditor";
+import {
+  useDecimalField,
+  useSubmitGuard,
+  useUnsavedGuard,
+} from "../../ui/form/hooks";
 import { localKey } from "../../ui/focus";
 import {
   divideDecimals,
@@ -74,21 +86,30 @@ interface DocumentLineDraft {
 
 /** Quantity x rate, before any discount. */
 const lineGross = (line: { quantity: string; unitPrice: string }) =>
-  roundDecimal(multiplyDecimals(line.quantity || "0", line.unitPrice || "0"), 2);
+  roundDecimal(
+    multiplyDecimals(line.quantity || "0", line.unitPrice || "0"),
+    2,
+  );
 
 /**
  * What this line comes to before tax: gross less the discount. Tax is added by
  * the accounting service, which stays the authority on every stored figure;
  * this is the preview the person typing sees.
  */
-const lineNet = (line: { quantity: string; unitPrice: string; discountAmount: string }) => {
+const lineNet = (line: {
+  quantity: string;
+  unitPrice: string;
+  discountAmount: string;
+}) => {
   const gross = lineGross(line);
-  const discount = line.discountAmount.trim() === "" ? "0" : line.discountAmount;
+  const discount =
+    line.discountAmount.trim() === "" ? "0" : line.discountAmount;
   const net = subtractDecimals(gross, discount);
   return net.startsWith("-") ? "0.00" : net;
 };
 
-const taxLabel = (option: TaxOption) => `${option.taxCode}${option.rate ? ` · ${taxRateLabel(option.rate)}` : ""}`;
+const taxLabel = (option: TaxOption) =>
+  `${option.taxCode}${option.rate ? ` · ${taxRateLabel(option.rate)}` : ""}`;
 
 /** A quantity reads as "2", not "2.0000". */
 /** A fresh, empty row. Discounts start at nothing, so nobody types a zero. */
@@ -104,7 +125,8 @@ const blankLine = (): DocumentLineDraft => ({
   taxOptionId: "",
 });
 
-const plainQuantity = (value: string) => (value.includes(".") ? value.replace(/\.?0+$/, "") : value);
+const plainQuantity = (value: string) =>
+  value.includes(".") ? value.replace(/\.?0+$/, "") : value;
 
 /**
  * Creating a customer invoice (or a supplier bill): choose who it is for, say
@@ -133,10 +155,17 @@ export function TradeDocumentForm({
   const desktop = useDesktop();
   const orgKey = useOrgKey();
   const { activeMembership } = useIdentity();
+  const { branches, selectedBranchId } = useBranches();
   const invoice = kind === "invoice";
-  const refs = useReferenceData({ accounts: true, customers: invoice, suppliers: !invoice });
+  const refs = useReferenceData({
+    accounts: true,
+    customers: invoice,
+    suppliers: !invoice,
+  });
   const taxQuery = useQuery(
-    desktop ? () => desktop.ledger.documents.taxOptions({ kind, onDate: today() }) : null,
+    desktop
+      ? () => desktop.ledger.documents.taxOptions({ kind, onDate: today() })
+      : null,
     `${orgKey}:tax-options:${kind}`,
   );
   const taxes = useMemo(() => taxQuery.data ?? [], [taxQuery.data]);
@@ -150,7 +179,12 @@ export function TradeDocumentForm({
   // One empty row to begin with, so the table is immediately usable rather than
   // asking the user to add a row before they can type anything.
   const [lines, setLines] = useState<DocumentLineDraft[]>(() => [blankLine()]);
-  const [errors, setErrors] = useState<{ partyId?: string; documentDate?: string; dueDate?: string; lines?: string }>({});
+  const [errors, setErrors] = useState<{
+    partyId?: string;
+    documentDate?: string;
+    dueDate?: string;
+    lines?: string;
+  }>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [confirmingIssue, setConfirmingIssue] = useState(false);
   const [action, setAction] = useState<"draft" | "issue" | null>(null);
@@ -166,7 +200,11 @@ export function TradeDocumentForm({
   });
 
   const gross = sum(lines.map(lineGross));
-  const totalDiscount = sum(lines.map((line) => (line.discountAmount.trim() === "" ? "0" : line.discountAmount)));
+  const totalDiscount = sum(
+    lines.map((line) =>
+      line.discountAmount.trim() === "" ? "0" : line.discountAmount,
+    ),
+  );
   const net = sum(lines.map(lineNet));
   const discounted = totalDiscount !== "0" && totalDiscount !== "0.00";
   const party = invoice
@@ -176,7 +214,9 @@ export function TradeDocumentForm({
     ? [
         party.email,
         party.phone,
-        invoice ? (party as { billingAddress: string | null }).billingAddress : (party as { address: string | null }).address,
+        invoice
+          ? (party as { billingAddress: string | null }).billingAddress
+          : (party as { address: string | null }).address,
         party.currencyCode,
       ].filter((value): value is string => Boolean(value && value.trim()))
     : [];
@@ -190,7 +230,9 @@ export function TradeDocumentForm({
 
   const editCell = (key: string, changes: Partial<DocumentLineDraft>) => {
     setLines((current) =>
-      current.map((line) => (line.key === key ? synchronise({ ...line, ...changes }, changes) : line)),
+      current.map((line) =>
+        line.key === key ? synchronise({ ...line, ...changes }, changes) : line,
+      ),
     );
     setLineError(null);
   };
@@ -201,7 +243,10 @@ export function TradeDocumentForm({
    * and never see the pair disagree. Both are previews: the accounting service
    * recomputes the real figures when the document is saved.
    */
-  const synchronise = (line: DocumentLineDraft, changes: Partial<DocumentLineDraft>): DocumentLineDraft => {
+  const synchronise = (
+    line: DocumentLineDraft,
+    changes: Partial<DocumentLineDraft>,
+  ): DocumentLineDraft => {
     const gross = lineGross(line);
     const touchedPercent = "discountPercent" in changes;
     const touchedAmount = "discountAmount" in changes;
@@ -210,7 +255,10 @@ export function TradeDocumentForm({
     if (touchedPercent) {
       const percent = line.discountPercent.trim();
       if (percent === "") return { ...line, discountAmount: "" };
-      return { ...line, discountAmount: zeroGross ? "0.00" : percentageOf(gross, percent) };
+      return {
+        ...line,
+        discountAmount: zeroGross ? "0.00" : percentageOf(gross, percent),
+      };
     }
     if (touchedAmount) {
       const amount = line.discountAmount.trim();
@@ -221,8 +269,16 @@ export function TradeDocumentForm({
       return { ...line, discountPercent: percent ?? line.discountPercent };
     }
     // Quantity or rate changed: a percentage discount follows the new gross.
-    if (("quantity" in changes || "unitPrice" in changes) && line.discountPercent.trim() !== "")
-      return { ...line, discountAmount: zeroGross ? "0.00" : percentageOf(gross, line.discountPercent) };
+    if (
+      ("quantity" in changes || "unitPrice" in changes) &&
+      line.discountPercent.trim() !== ""
+    )
+      return {
+        ...line,
+        discountAmount: zeroGross
+          ? "0.00"
+          : percentageOf(gross, line.discountPercent),
+      };
     return line;
   };
 
@@ -328,7 +384,9 @@ export function TradeDocumentForm({
           label={`Discount percent, item ${index + 1}`}
           hideLabel
           value={line.discountPercent}
-          onChange={(next) => editCell(line.key, { discountPercent: next.text })}
+          onChange={(next) =>
+            editCell(line.key, { discountPercent: next.text })
+          }
           scale={2}
           placeholder="0"
           disabled={pending}
@@ -363,7 +421,10 @@ export function TradeDocumentForm({
           onChange={(value) => editCell(line.key, { taxOptionId: value ?? "" })}
           options={[
             { value: "", label: taxes.length ? "No tax" : "No tax options" },
-            ...taxes.map((option) => ({ value: option.id, label: `${option.name} (${taxLabel(option)})` })),
+            ...taxes.map((option) => ({
+              value: option.id,
+              label: `${option.name} (${taxLabel(option)})`,
+            })),
           ]}
           disabled={pending}
         />
@@ -376,18 +437,21 @@ export function TradeDocumentForm({
       numeric: true,
       // A preview of quantity x rate. The service works out the real figure,
       // including any tax, when the document is saved.
-      render: (line: DocumentLineDraft) => <span className="line-editor__amount">{money(lineNet(line))}</span>,
+      render: (line: DocumentLineDraft) => (
+        <span className="line-editor__amount">{money(lineNet(line))}</span>
+      ),
     },
   ];
-
 
   const validate = () => {
     const next: typeof errors = {};
     if (!partyId) next.partyId = `Choose the ${labels.party.toLowerCase()}.`;
     if (!documentDate) next.documentDate = "Choose the issue date.";
     if (!dueDate) next.dueDate = "Choose the due date.";
-    else if (documentDate && dueDate < documentDate) next.dueDate = "The due date cannot be before the issue date.";
-    if (lines.length === 0) next.lines = `Add at least one item to this ${labels.document.toLowerCase()}.`;
+    else if (documentDate && dueDate < documentDate)
+      next.dueDate = "The due date cannot be before the issue date.";
+    if (lines.length === 0)
+      next.lines = `Add at least one item to this ${labels.document.toLowerCase()}.`;
     setErrors(next);
     setFailure(null);
     // Each row is checked in the order a reader scans the table, so the message
@@ -400,7 +464,9 @@ export function TradeDocumentForm({
         return false;
       }
       if (!invoice && !line.accountId) {
-        setLineError(`${position}: choose the ${labels.account.toLowerCase()}.`);
+        setLineError(
+          `${position}: choose the ${labels.account.toLowerCase()}.`,
+        );
         return false;
       }
       if (!line.quantity.trim() || Number(line.quantity) <= 0) {
@@ -423,7 +489,9 @@ export function TradeDocumentForm({
           return false;
         }
         if (Number(amount) > Number(lineGross(line))) {
-          setLineError(`${position}: the discount is more than the item comes to.`);
+          setLineError(
+            `${position}: the discount is more than the item comes to.`,
+          );
           return false;
         }
       }
@@ -434,6 +502,12 @@ export function TradeDocumentForm({
   /** Saves the document; `issue` also sends it to the books straight away. */
   const save = (issue: boolean) => {
     if (!validate() || !desktop || !partyId) return;
+    if (branches.length > 1 && !selectedBranchId) {
+      setFailure(
+        "Choose a branch from the top bar before saving this transaction.",
+      );
+      return;
+    }
     // A discount changes what the sale is worth, and how that is carried in the
     // books is a decision the project owner has not yet made. The discount is
     // kept on the draft; issuing one waits for that decision rather than
@@ -445,6 +519,7 @@ export function TradeDocumentForm({
       return;
     }
     const document: TradeDocumentInput = {
+      ...(selectedBranchId ? { branchId: selectedBranchId } : {}),
       partyId,
       documentDate,
       dueDate,
@@ -459,14 +534,21 @@ export function TradeDocumentForm({
         ...(invoice ? {} : { accountId: line.accountId }),
         // Both discount values travel: the percentage the user asked for, and
         // the money it came to. The service recomputes what the line is worth.
-        ...(invoice && line.discountPercent.trim() ? { discountPercent: line.discountPercent.trim() } : {}),
-        ...(invoice && line.discountAmount.trim() ? { discountAmount: line.discountAmount.trim() } : {}),
+        ...(invoice && line.discountPercent.trim()
+          ? { discountPercent: line.discountPercent.trim() }
+          : {}),
+        ...(invoice && line.discountAmount.trim()
+          ? { discountAmount: line.discountAmount.trim() }
+          : {}),
         ...(line.taxOptionId ? { taxOptionId: line.taxOptionId } : {}),
       })),
     };
     setAction(issue ? "issue" : "draft");
     run(async () => {
-      const result = await desktop.ledger.documents.createBatch({ kind, documents: [document] });
+      const result = await desktop.ledger.documents.createBatch({
+        kind,
+        documents: [document],
+      });
       if (!result.ok) {
         setAction(null);
         return setFailure(describeMasterDataError(result.error));
@@ -474,14 +556,20 @@ export function TradeDocumentForm({
       const row = result.data.results[0];
       if (!row || !row.ok) {
         setAction(null);
-        return setFailure(row?.error?.message ?? `The ${labels.document.toLowerCase()} was not saved.`);
+        return setFailure(
+          row?.error?.message ??
+            `The ${labels.document.toLowerCase()} was not saved.`,
+        );
       }
       const id = row.data?.id ?? null;
       if (!issue || !id) return onSaved(id, { issued: false });
 
       // Issuing is the existing posting operation; the document already exists
       // as a draft, so a refusal is reported on the document itself.
-      const posted = await desktop.ledger.documents.postBatch({ kind, ids: [id] });
+      const posted = await desktop.ledger.documents.postBatch({
+        kind,
+        ids: [id],
+      });
       const rowError = posted.ok ? posted.data.results[0]?.error : undefined;
       // An accounting-period refusal travels whole, so the document can explain
       // it rather than showing a bare sentence.
@@ -496,7 +584,8 @@ export function TradeDocumentForm({
         ? describeMasterDataError(posted.error)
         : posted.data.results[0]?.ok
           ? undefined
-          : (rowError?.message ?? `The ${labels.document.toLowerCase()} was saved but not issued.`);
+          : (rowError?.message ??
+            `The ${labels.document.toLowerCase()} was saved but not issued.`);
       onSaved(
         id,
         problem
@@ -509,13 +598,20 @@ export function TradeDocumentForm({
   return (
     <div className="page document">
       <div className="document__head">
-        <button type="button" className="document__back" aria-label={labels.back} onClick={() => guard.request(onCancel)}>
+        <button
+          type="button"
+          className="document__back"
+          aria-label={labels.back}
+          onClick={() => guard.request(onCancel)}
+        >
           <span aria-hidden="true">← </span>
           {labels.back}
         </button>
         <div className="document__title-row">
           <div className="document__titles">
-            <h1 className="document__title">New {labels.document.toLowerCase()}</h1>
+            <h1 className="document__title">
+              New {labels.document.toLowerCase()}
+            </h1>
             <p className="document__subtitle">
               {invoice
                 ? "Create a customer invoice. Save it as a draft to finish later, or issue it now."
@@ -523,14 +619,28 @@ export function TradeDocumentForm({
             </p>
           </div>
           <div className="document__head-actions">
-            <Button variant="ghost" onClick={() => guard.request(onCancel)} disabled={pending}>
+            <Button
+              variant="ghost"
+              onClick={() => guard.request(onCancel)}
+              disabled={pending}
+            >
               Cancel
             </Button>
-            <Button variant="secondary" onClick={() => save(false)} disabled={pending}>
+            <Button
+              variant="secondary"
+              onClick={() => save(false)}
+              disabled={pending}
+            >
               {pending && action === "draft" ? "Saving…" : "Save draft"}
             </Button>
-            <Button variant="primary" onClick={() => validate() && setConfirmingIssue(true)} disabled={pending}>
-              {pending && action === "issue" ? "Issuing…" : `Issue ${labels.document.toLowerCase()}`}
+            <Button
+              variant="primary"
+              onClick={() => validate() && setConfirmingIssue(true)}
+              disabled={pending}
+            >
+              {pending && action === "issue"
+                ? "Issuing…"
+                : `Issue ${labels.document.toLowerCase()}`}
             </Button>
           </div>
         </div>
@@ -543,7 +653,12 @@ export function TradeDocumentForm({
             <div className="document__section-head">
               <h2 className="document__section-title">{labels.party}</h2>
               {onNewParty ? (
-                <Button variant="ghost" size="sm" onClick={onNewParty} disabled={pending}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onNewParty}
+                  disabled={pending}
+                >
                   + New {labels.party.toLowerCase()}
                 </Button>
               ) : null}
@@ -567,32 +682,51 @@ export function TradeDocumentForm({
                     ? `No match among the ${labels.party.toLowerCase()}s loaded here. There are more than this form holds.`
                     : `No matching ${labels.party.toLowerCase()}`
                 }
-                {...(onNewParty ? { emptyAction: { label: `New ${labels.party.toLowerCase()}`, onSelect: () => onNewParty() } } : {})}
+                {...(onNewParty
+                  ? {
+                      emptyAction: {
+                        label: `New ${labels.party.toLowerCase()}`,
+                        onSelect: () => onNewParty(),
+                      },
+                    }
+                  : {})}
               />
             </div>
             {party && partyContact.length ? (
               <p className="document__party-context">
                 <span className="document__party-name">{party.name}</span>
-                <span className="document__party-meta">{partyContact.join(" · ")}</span>
+                <span className="document__party-meta">
+                  {partyContact.join(" · ")}
+                </span>
               </p>
             ) : null}
           </section>
 
           {/* ---- When and what it refers to ------------------------------- */}
-          <section className="document__section" aria-label={`${labels.document} details`}>
-            <h2 className="document__section-title">{labels.document} details</h2>
+          <section
+            className="document__section"
+            aria-label={`${labels.document} details`}
+          >
+            <h2 className="document__section-title">
+              {labels.document} details
+            </h2>
             <div className="document__row document__row--details">
               <div className="field document__readout document__readout--compact">
                 <span className="field__label">{labels.document} no</span>
                 <span className="document__readout-value">Automatic</span>
-                <span className="document__readout-note">Assigned when saved</span>
+                <span className="document__readout-note">
+                  Assigned when saved
+                </span>
               </div>
               <DateInput
                 label="Issue date"
                 value={documentDate}
                 onChange={(value) => {
                   setDocumentDate(value);
-                  setErrors((current) => ({ ...current, documentDate: undefined }));
+                  setErrors((current) => ({
+                    ...current,
+                    documentDate: undefined,
+                  }));
                 }}
                 required
                 error={errors.documentDate ?? null}
@@ -616,62 +750,88 @@ export function TradeDocumentForm({
               />
               <div className="field document__readout">
                 <span className="field__label">Currency</span>
-                <span className="document__readout-value">{activeMembership?.currencyCode ?? "—"}</span>
-                <span className="document__readout-note">The company's currency</span>
+                <span className="document__readout-value">
+                  {activeMembership?.currencyCode ?? "—"}
+                </span>
+                <span className="document__readout-note">
+                  The company's currency
+                </span>
               </div>
             </div>
             <div className="document__row document__row--notes">
-              <TextArea label="Notes" value={notes} onChange={setNotes} rows={2} maxLength={2000} placeholder="Shown on the document. Optional." />
+              <TextArea
+                label="Notes"
+                value={notes}
+                onChange={setNotes}
+                rows={2}
+                maxLength={2000}
+                placeholder="Shown on the document. Optional."
+              />
             </div>
           </section>
         </div>
 
-          {/* ---- What is being charged ------------------------------------ */}
-          <section className="document__section document__section--items document__section--wide" aria-label="Items">
-            <div className="document__section-head">
-              <h2 className="document__section-title">Items</h2>
-              <span className="document__section-note">
-                {lines.length ? `${lines.length} ${lines.length === 1 ? "item" : "items"} added` : "Add the first item below"}
-              </span>
-            </div>
+        {/* ---- What is being charged ------------------------------------ */}
+        <section
+          className="document__section document__section--items document__section--wide"
+          aria-label="Items"
+        >
+          <div className="document__section-head">
+            <h2 className="document__section-title">Items</h2>
+            <span className="document__section-note">
+              {lines.length
+                ? `${lines.length} ${lines.length === 1 ? "item" : "items"} added`
+                : "Add the first item below"}
+            </span>
+          </div>
 
-            <LineItemTableEditor<DocumentLineDraft>
-              label={`${labels.document} items`}
-              columns={editorColumns}
-              rows={lines}
-              rowKey={(line) => line.key}
-              onAdd={addLine}
-              onRemove={removeLine}
-              disabled={pending}
-              canRemove={lines.length > 1}
-              empty={
-                <>
-                  <span className="line-items__empty-title">No items yet</span>
-                  Add the first item to start this {labels.document.toLowerCase()}.
-                </>
-              }
-            />
-            {lineError ? (
-              <p className="field__error" role="status">
-                {lineError}
-              </p>
-            ) : null}
+          <LineItemTableEditor<DocumentLineDraft>
+            label={`${labels.document} items`}
+            columns={editorColumns}
+            rows={lines}
+            rowKey={(line) => line.key}
+            onAdd={addLine}
+            onRemove={removeLine}
+            disabled={pending}
+            canRemove={lines.length > 1}
+            empty={
+              <>
+                <span className="line-items__empty-title">No items yet</span>
+                Add the first item to start this {labels.document.toLowerCase()}
+                .
+              </>
+            }
+          />
+          {lineError ? (
+            <p className="field__error" role="status">
+              {lineError}
+            </p>
+          ) : null}
 
-            {errors.lines ? (
-              <p className="field__error" role="status">
-                {errors.lines}
-              </p>
-            ) : null}
-          </section>
+          {errors.lines ? (
+            <p className="field__error" role="status">
+              {errors.lines}
+            </p>
+          ) : null}
+        </section>
 
         {/* ---- Summary and the final action -------------------------------- */}
-        <aside className="document__summary" aria-label={`${labels.document} summary`}>
+        <aside
+          className="document__summary"
+          aria-label={`${labels.document} summary`}
+        >
           <div className="summary">
             <h2 className="summary__title">{labels.document} summary</h2>
             <dl className="summary__facts">
               <div>
                 <dt>{labels.party}</dt>
-                <dd>{party ? party.name : <span className="summary__pending">Not chosen yet</span>}</dd>
+                <dd>
+                  {party ? (
+                    party.name
+                  ) : (
+                    <span className="summary__pending">Not chosen yet</span>
+                  )}
+                </dd>
               </div>
               <div>
                 <dt>Due date</dt>
@@ -697,18 +857,26 @@ export function TradeDocumentForm({
               ) : null}
               <div className="summary__line">
                 <span>Tax</span>
-                <span className="summary__pending">{taxed ? "Applied on save" : "None"}</span>
+                <span className="summary__pending">
+                  {taxed ? "Applied on save" : "None"}
+                </span>
               </div>
               <div className="summary__total">
                 <span>Total amount</span>
                 <span className="num">{money(net)}</span>
               </div>
-              {taxed ? <p className="summary__note">Tax is worked out by the accounting service, so the saved total may be higher.</p> : null}
+              {taxed ? (
+                <p className="summary__note">
+                  Tax is worked out by the accounting service, so the saved
+                  total may be higher.
+                </p>
+              ) : null}
             </div>
 
             {failure ? <InlineNotice tone="danger" title={failure} /> : null}
             <p className="summary__note">
-              <StatusBadge tone="neutral">Draft</StatusBadge> until you issue it.
+              <StatusBadge tone="neutral">Draft</StatusBadge> until you issue
+              it.
             </p>
           </div>
         </aside>

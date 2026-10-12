@@ -58,7 +58,11 @@ function defaultFilter(option: EntityOption, query: string): boolean {
   );
 }
 
-function firstEnabled(options: readonly EntityOption[], from = 0, step = 1): number {
+function firstEnabled(
+  options: readonly EntityOption[],
+  from = 0,
+  step = 1,
+): number {
   for (let i = from; i >= 0 && i < options.length; i += step)
     if (!options[i]!.disabled) return i;
   return -1;
@@ -150,7 +154,11 @@ export function EntityPicker({
       const highlighted = open ? filtered[highlight] : undefined;
       if (query.trim() === "") {
         if (value !== null) onChange(null, null);
-      } else if (highlighted && !highlighted.disabled && highlighted.id !== value) {
+      } else if (
+        highlighted &&
+        !highlighted.disabled &&
+        highlighted.id !== value
+      ) {
         onChange(highlighted.id, highlighted);
       }
       setQuery(null);
@@ -201,7 +209,8 @@ export function EntityPicker({
   };
 
   const showList = open && !disabled;
-  const activeId = showList && highlight >= 0 ? `${listId}-opt-${highlight}` : undefined;
+  const activeId =
+    showList && highlight >= 0 ? `${listId}-opt-${highlight}` : undefined;
 
   return (
     <Field
@@ -211,7 +220,11 @@ export function EntityPicker({
       help={help}
       error={error}
       hideLabel={hideLabel}
-      className={["field--picker", variant === "cell" ? "field--cell" : "", className]
+      className={[
+        "field--picker",
+        variant === "cell" ? "field--cell" : "",
+        className,
+      ]
         .filter(Boolean)
         .join(" ")}
     >
@@ -232,7 +245,11 @@ export function EntityPicker({
             // list is rendered inside this element.
             if (disabled) return;
             const target = event.target as HTMLElement;
-            if (target !== event.currentTarget && !target.closest(".input__chevron")) return;
+            if (
+              target !== event.currentTarget &&
+              !target.closest(".input__chevron")
+            )
+              return;
             event.preventDefault();
             localRef.current?.focus();
             if (open) close();
@@ -261,7 +278,9 @@ export function EntityPicker({
               setQuery(next);
               setOpen(true);
               const matches =
-                next.trim() === "" ? options : options.filter((option) => filter(option, next));
+                next.trim() === ""
+                  ? options
+                  : options.filter((option) => filter(option, next));
               setHighlight(firstEnabled(matches));
             }}
             onClick={() => (open ? close() : openList(true))}
@@ -288,13 +307,23 @@ export function EntityPicker({
           <span className="input__chevron" aria-hidden="true">
             <Icon name={showList ? "chevron-up" : "chevron-down"} />
           </span>
-          <Popover anchor={anchor} open={showList} className="picker__popover" minWidth={220}>
+          <Popover
+            anchor={anchor}
+            open={showList}
+            className="picker__popover"
+            minWidth={220}
+          >
             {loading ? (
               <div className="picker__status" role="status">
                 Loading…
               </div>
             ) : null}
-            <ul id={listId} role="listbox" aria-label={label} className="picker__list">
+            <ul
+              id={listId}
+              role="listbox"
+              aria-label={label}
+              className="picker__list"
+            >
               {filtered.map((option, index) => (
                 <li
                   key={option.id}
@@ -314,7 +343,9 @@ export function EntityPicker({
                 >
                   <span className="picker__option-label">{option.label}</span>
                   {option.secondary ? (
-                    <span className="picker__option-secondary">{option.secondary}</span>
+                    <span className="picker__option-secondary">
+                      {option.secondary}
+                    </span>
                   ) : null}
                 </li>
               ))}

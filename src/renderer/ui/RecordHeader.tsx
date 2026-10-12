@@ -21,12 +21,24 @@ export interface RecordHeaderProps {
  * Header for master/detail record workspaces: back context, title with
  * status, subtitle, and a compact action area. Not a page-sized card.
  */
-export function RecordHeader({ title, subtitle, status, actions, back, meta, className }: RecordHeaderProps) {
+export function RecordHeader({
+  title,
+  subtitle,
+  status,
+  actions,
+  back,
+  meta,
+  className,
+}: RecordHeaderProps) {
   return (
     <header className={["record-header", className].filter(Boolean).join(" ")}>
       <div className="record-header__main">
         {back ? (
-          <button type="button" className="record-header__back" onClick={back.onSelect}>
+          <button
+            type="button"
+            className="record-header__back"
+            onClick={back.onSelect}
+          >
             <Icon name="back" />
             <span>{back.label}</span>
           </button>
@@ -35,7 +47,9 @@ export function RecordHeader({ title, subtitle, status, actions, back, meta, cla
           <h1 className="record-header__title">{title}</h1>
           {status}
         </div>
-        {subtitle ? <p className="record-header__subtitle">{subtitle}</p> : null}
+        {subtitle ? (
+          <p className="record-header__subtitle">{subtitle}</p>
+        ) : null}
         {meta ? <div className="record-header__meta">{meta}</div> : null}
       </div>
       {actions ? <div className="record-header__actions">{actions}</div> : null}

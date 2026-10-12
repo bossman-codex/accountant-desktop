@@ -44,7 +44,12 @@ export function ConfirmationDialog({
       initialFocusRef={destructive ? cancelRef : confirmRef}
       footer={
         <>
-          <Button ref={cancelRef} variant="secondary" onClick={onCancel} disabled={busy}>
+          <Button
+            ref={cancelRef}
+            variant="secondary"
+            onClick={onCancel}
+            disabled={busy}
+          >
             {cancelLabel}
           </Button>
           <Button

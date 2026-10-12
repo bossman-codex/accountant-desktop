@@ -2,11 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ApiError, DesktopBridge } from "../../shared/ipc.types";
 
 export type ConnectionStatus =
-  | "checking"
-  | "connected"
-  | "unavailable"
-  | "configuration"
-  | "error";
+  "checking" | "connected" | "unavailable" | "configuration" | "error";
 
 export interface ConnectionState {
   status: ConnectionStatus;

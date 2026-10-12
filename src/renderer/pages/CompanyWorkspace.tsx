@@ -5,6 +5,7 @@ import { Button } from "../components/Button";
 import { InlineNotice } from "../components/InlineNotice";
 import { TextArea } from "../ui/TextArea";
 import { TextInput } from "../ui/TextInput";
+import { SelectInput } from "../ui/SelectInput";
 import { FormRow, FormSection } from "../ui/form/FormLayout";
 import { useToasts } from "../ui/Toasts";
 import { LoadOrError } from "../books/components";
@@ -19,6 +20,7 @@ interface Draft {
   email: string;
   phone: string;
   address: string;
+  invoiceBranchDisplay: Company["invoiceBranchDisplay"];
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -31,6 +33,7 @@ const toDraft = (company: Company): Draft => ({
   email: company.email ?? "",
   phone: company.phone ?? "",
   address: company.address ?? "",
+  invoiceBranchDisplay: company.invoiceBranchDisplay,
 });
 
 /**
@@ -48,9 +51,14 @@ export function CompanyWorkspace() {
   const toasts = useToasts();
   const mayEdit = can("organization.manage_profile") && !!desktop;
 
-  const query = useQuery(desktop ? () => desktop.company.get() : null, `${orgKey}:company`);
+  const query = useQuery(
+    desktop ? () => desktop.company.get() : null,
+    `${orgKey}:company`,
+  );
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [errors, setErrors] = useState<Partial<Record<keyof Draft, string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<keyof Draft, string>>>(
+    {},
+  );
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -63,7 +71,12 @@ export function CompanyWorkspace() {
     return (
       <div className="page">
         <div className="page-body">
-          <LoadOrError status={query.status} error={query.error} onRetry={query.reload} noun="company" />
+          <LoadOrError
+            status={query.status}
+            error={query.error}
+            onRetry={query.reload}
+            noun="company"
+          />
         </div>
       </div>
     );
@@ -74,7 +87,9 @@ export function CompanyWorkspace() {
     setFailure(null);
   };
 
-  const dirty = query.data ? JSON.stringify(toDraft(query.data)) !== JSON.stringify(draft) : false;
+  const dirty = query.data
+    ? JSON.stringify(toDraft(query.data)) !== JSON.stringify(draft)
+    : false;
 
   const save = async () => {
     if (!desktop || saving) return;
@@ -97,10 +112,14 @@ export function CompanyWorkspace() {
       email: value(draft.email),
       phone: value(draft.phone),
       address: value(draft.address),
+      invoiceBranchDisplay: draft.invoiceBranchDisplay,
     });
     setSaving(false);
     if (!result.ok) return setFailure(describeMasterDataError(result.error));
-    toasts.confirm("Company details saved", "They appear on documents your customers receive.");
+    toasts.confirm(
+      "Company details saved",
+      "They appear on documents your customers receive.",
+    );
     query.reload();
   };
 
@@ -110,12 +129,18 @@ export function CompanyWorkspace() {
         <div className="page-header__titles">
           <h1 className="page-header__title">Company</h1>
           <p className="page-header__subtitle">
-            How this company identifies itself on invoices and receipts its customers receive.
+            How this company identifies itself on invoices and receipts its
+            customers receive.
           </p>
         </div>
         {mayEdit ? (
           <div className="page-header__actions">
-            <Button variant="primary" size="sm" onClick={() => void save()} disabled={saving || !dirty}>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => void save()}
+              disabled={saving || !dirty}
+            >
               {saving ? "Saving…" : "Save changes"}
             </Button>
           </div>
@@ -209,17 +234,48 @@ export function CompanyWorkspace() {
           </FormRow>
         </FormSection>
 
+        <FormSection title="Invoice branch details">
+          <FormRow columns={1}>
+            <SelectInput
+              label="Branch shown on customer invoices"
+              value={draft.invoiceBranchDisplay}
+              onChange={(value) =>
+                set("invoiceBranchDisplay")(
+                  (value ?? "hidden") as Company["invoiceBranchDisplay"],
+                )
+              }
+              disabled={!mayEdit || saving}
+              options={[
+                { value: "hidden", label: "Do not show branch" },
+                { value: "name", label: "Show branch name" },
+                {
+                  value: "name_contact",
+                  label: "Show branch name and contact details",
+                },
+              ]}
+            />
+          </FormRow>
+        </FormSection>
+
         <FormSection title="Registration">
           <div className="settings__readouts">
             <div className="field document__readout">
               <span className="field__label">Country</span>
-              <span className="document__readout-value">{query.data?.countryCode ?? "—"}</span>
-              <span className="document__readout-note">Set when the company was created</span>
+              <span className="document__readout-value">
+                {query.data?.countryCode ?? "—"}
+              </span>
+              <span className="document__readout-note">
+                Set when the company was created
+              </span>
             </div>
             <div className="field document__readout">
               <span className="field__label">Currency</span>
-              <span className="document__readout-value">{query.data?.currencyCode ?? "—"}</span>
-              <span className="document__readout-note">The company's own currency</span>
+              <span className="document__readout-value">
+                {query.data?.currencyCode ?? "—"}
+              </span>
+              <span className="document__readout-note">
+                The company's own currency
+              </span>
             </div>
           </div>
         </FormSection>

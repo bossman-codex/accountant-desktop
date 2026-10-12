@@ -21,12 +21,21 @@ import { EmptyState } from "../components/EmptyState";
 import { Icon } from "../components/Icon";
 import { InlineNotice } from "../components/InlineNotice";
 import { StatusBadge } from "../components/StatusBadge";
-import { ACCOUNT_TYPE_LABELS, ActiveBadge, ListError, RecordStatus } from "../master-data/components";
+import {
+  ACCOUNT_TYPE_LABELS,
+  ActiveBadge,
+  ListError,
+  RecordStatus,
+} from "../master-data/components";
 import { describeMasterDataError } from "../master-data/errors";
 import { useDesktop, useQuery, useRememberedState } from "../master-data/hooks";
 import { useAccountBalances } from "../reports/Reports";
 import { naturalAmount } from "../reports/report-sheets";
-import { DataTable, type DataTableColumn, type SortState } from "../ui/DataTable";
+import {
+  DataTable,
+  type DataTableColumn,
+  type SortState,
+} from "../ui/DataTable";
 import { Dialog } from "../ui/Dialog";
 import { EntityPicker, type EntityOption } from "../ui/EntityPicker";
 import { RecordHeader } from "../ui/RecordHeader";
@@ -43,7 +52,14 @@ const LEDGER_LIMIT = 100;
 
 const CLASS_TABS = ACCOUNT_TYPES.map((id) => ({
   id,
-  label: id === "asset" ? "Assets" : id === "liability" ? "Liabilities" : id === "expense" ? "Expenses" : ACCOUNT_TYPE_LABELS[id]!,
+  label:
+    id === "asset"
+      ? "Assets"
+      : id === "liability"
+        ? "Liabilities"
+        : id === "expense"
+          ? "Expenses"
+          : ACCOUNT_TYPE_LABELS[id]!,
 }));
 
 const CLASS_TOTAL_LABELS: Record<AccountType, string> = {
@@ -54,7 +70,10 @@ const CLASS_TOTAL_LABELS: Record<AccountType, string> = {
   expense: "Total Expenses",
 };
 
-export const ACCOUNT_CATEGORY_OPTIONS: Record<AccountType, ReadonlyArray<{ value: string; label: string }>> = {
+export const ACCOUNT_CATEGORY_OPTIONS: Record<
+  AccountType,
+  ReadonlyArray<{ value: string; label: string }>
+> = {
   asset: [
     { value: "cash", label: "Cash" },
     { value: "bank", label: "Bank" },
@@ -88,9 +107,15 @@ export const ACCOUNT_CATEGORY_OPTIONS: Record<AccountType, ReadonlyArray<{ value
   ],
 };
 
-const categoryLabel = (account: Pick<Account, "accountType" | "accountSubtype">) =>
-  ACCOUNT_CATEGORY_OPTIONS[account.accountType].find((option) => option.value === account.accountSubtype)?.label ??
-  (account.accountSubtype ? account.accountSubtype.replace(/_/g, " ") : ACCOUNT_TYPE_LABELS[account.accountType]!);
+const categoryLabel = (
+  account: Pick<Account, "accountType" | "accountSubtype">,
+) =>
+  ACCOUNT_CATEGORY_OPTIONS[account.accountType].find(
+    (option) => option.value === account.accountSubtype,
+  )?.label ??
+  (account.accountSubtype
+    ? account.accountSubtype.replace(/_/g, " ")
+    : ACCOUNT_TYPE_LABELS[account.accountType]!);
 
 interface ListContext {
   search: string;
@@ -115,12 +140,15 @@ function AccountClassList() {
   const desktop = useDesktop();
   const { can, snapshot } = useIdentity();
   const orgKey = snapshot?.activeOrganizationId ?? "none";
-  const [context, setContext] = useRememberedState<ListContext>(`${orgKey}:chart-class`, {
-    search: "",
-    accountClass: "asset",
-    status: "active",
-    sort: { key: "name", direction: "asc" },
-  });
+  const [context, setContext] = useRememberedState<ListContext>(
+    `${orgKey}:chart-class`,
+    {
+      search: "",
+      accountClass: "asset",
+      status: "active",
+      sort: { key: "name", direction: "asc" },
+    },
+  );
   const [creating, setCreating] = useState(false);
   const [postingOpen, setPostingOpen] = useState(false);
   const chart = useChart(orgKey);
@@ -140,25 +168,37 @@ function AccountClassList() {
     toDate: period.toDate,
   });
   const profitLossBalances = useMemo(
-    () => new Map((profitLossQuery.data?.data.accounts ?? []).map((account) => [account.id, account])),
+    () =>
+      new Map(
+        (profitLossQuery.data?.data.accounts ?? []).map((account) => [
+          account.id,
+          account,
+        ]),
+      ),
     [profitLossQuery.data],
   );
-  const performanceClass = context.accountClass === "revenue" || context.accountClass === "expense";
+  const performanceClass =
+    context.accountClass === "revenue" || context.accountClass === "expense";
   const visibleBalanceQuery = performanceClass ? profitLossQuery : balanceQuery;
   const visibleBalances = performanceClass ? profitLossBalances : balances;
   const totalQuery = performanceClass ? profitLossQuery : balanceSheetQuery;
   const classTotal = (() => {
-    if (context.accountClass === "asset") return balanceSheetQuery.data?.data.totals.totalAssets;
-    if (context.accountClass === "liability") return balanceSheetQuery.data?.data.totals.totalLiabilities;
-    if (context.accountClass === "equity") return balanceSheetQuery.data?.data.totals.totalEquity;
-    if (context.accountClass === "revenue") return profitLossQuery.data?.data.totals.revenue;
+    if (context.accountClass === "asset")
+      return balanceSheetQuery.data?.data.totals.totalAssets;
+    if (context.accountClass === "liability")
+      return balanceSheetQuery.data?.data.totals.totalLiabilities;
+    if (context.accountClass === "equity")
+      return balanceSheetQuery.data?.data.totals.totalEquity;
+    if (context.accountClass === "revenue")
+      return profitLossQuery.data?.data.totals.revenue;
     return profitLossQuery.data?.data.totals.expense;
   })();
-  const totalAmount = totalQuery.status === "loading"
-    ? "…"
-    : totalQuery.status === "error" || classTotal === undefined
-      ? "—"
-      : money(classTotal);
+  const totalAmount =
+    totalQuery.status === "loading"
+      ? "…"
+      : totalQuery.status === "error" || classTotal === undefined
+        ? "—"
+        : money(classTotal);
   const manage = can("accounts.manage");
   const all = chart.data?.items ?? [];
   const needle = context.search.trim().toLocaleLowerCase();
@@ -167,7 +207,8 @@ function AccountClassList() {
       all.filter(
         (account) =>
           account.accountType === context.accountClass &&
-          (context.status === "all" || account.isActive === (context.status === "active")) &&
+          (context.status === "all" ||
+            account.isActive === (context.status === "active")) &&
           (needle === "" ||
             account.name.toLocaleLowerCase().includes(needle) ||
             categoryLabel(account).toLocaleLowerCase().includes(needle) ||
@@ -177,8 +218,19 @@ function AccountClassList() {
   );
 
   const columns: DataTableColumn<Account>[] = [
-    { key: "name", header: "Account", value: (account) => account.name, sortable: true },
-    { key: "type", header: "Type", value: categoryLabel, sortable: true, width: "15rem" },
+    {
+      key: "name",
+      header: "Account",
+      value: (account) => account.name,
+      sortable: true,
+    },
+    {
+      key: "type",
+      header: "Type",
+      value: categoryLabel,
+      sortable: true,
+      width: "15rem",
+    },
     {
       key: "balance",
       header: "Balance",
@@ -193,7 +245,11 @@ function AccountClassList() {
     },
   ];
   const counts = new Map<AccountType, number>(
-    ACCOUNT_TYPES.map((type) => [type, all.filter((account) => account.accountType === type && account.isActive).length]),
+    ACCOUNT_TYPES.map((type) => [
+      type,
+      all.filter((account) => account.accountType === type && account.isActive)
+        .length,
+    ]),
   );
   const needsPostingAccounts =
     settings.status === "ready" &&
@@ -214,7 +270,8 @@ function AccountClassList() {
             ) : undefined
           }
         >
-          Receivables, payables and ordinary sales revenue must be assigned before every posting workflow is available.
+          Receivables, payables and ordinary sales revenue must be assigned
+          before every posting workflow is available.
         </InlineNotice>
       ) : null}
       <WorkList
@@ -222,7 +279,11 @@ function AccountClassList() {
         className="chart-of-accounts"
         actions={
           manage ? (
-            <Button variant="primary" size="sm" onClick={() => setCreating(true)}>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setCreating(true)}
+            >
               <Icon name="plus" />
               New account
             </Button>
@@ -235,7 +296,10 @@ function AccountClassList() {
                 label="Account classes"
                 idPrefix="account-class"
                 value={context.accountClass}
-                tabs={CLASS_TABS.map((tab) => ({ ...tab, count: counts.get(tab.id) ?? 0 }))}
+                tabs={CLASS_TABS.map((tab) => ({
+                  ...tab,
+                  count: counts.get(tab.id) ?? 0,
+                }))}
                 onChange={(value) =>
                   setContext((current) => ({
                     ...current,
@@ -250,7 +314,9 @@ function AccountClassList() {
               label={`Search ${CLASS_TABS.find((tab) => tab.id === context.accountClass)?.label ?? "accounts"}`}
               placeholder="Search this class"
               value={context.search}
-              onChange={(search) => setContext((current) => ({ ...current, search }))}
+              onChange={(search) =>
+                setContext((current) => ({ ...current, search }))
+              }
             />
             <SelectInput
               label="Status"
@@ -262,11 +328,18 @@ function AccountClassList() {
                 { value: "all", label: "All statuses" },
               ]}
               onChange={(value) =>
-                setContext((current) => ({ ...current, status: (value ?? "active") as ListContext["status"] }))
+                setContext((current) => ({
+                  ...current,
+                  status: (value ?? "active") as ListContext["status"],
+                }))
               }
             />
             {manage ? (
-              <Button variant="secondary" size="sm" onClick={() => setPostingOpen(true)}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setPostingOpen(true)}
+              >
                 Posting accounts
               </Button>
             ) : null}
@@ -279,7 +352,11 @@ function AccountClassList() {
         }
       >
         {chart.status === "error" ? (
-          <ListError error={chart.error} onRetry={chart.reload} noun="accounts" />
+          <ListError
+            error={chart.error}
+            onRetry={chart.reload}
+            noun="accounts"
+          />
         ) : (
           <DataTable
             label={`${CLASS_TABS.find((tab) => tab.id === context.accountClass)?.label ?? "Accounts"} accounts`}
@@ -289,10 +366,16 @@ function AccountClassList() {
             onActivate={(id) => navigate(recordRoute("accounts", id))}
             loading={chart.status === "loading"}
             sort={context.sort}
-            onSortChange={(sort) => setContext((current) => ({ ...current, sort }))}
+            onSortChange={(sort) =>
+              setContext((current) => ({ ...current, sort }))
+            }
             footer={
               <tr className="table__total-row">
-                <th scope="row" colSpan={columns.length - 1} className="table__total-label">
+                <th
+                  scope="row"
+                  colSpan={columns.length - 1}
+                  className="table__total-label"
+                >
                   {CLASS_TOTAL_LABELS[context.accountClass]}
                 </th>
                 <td className="table__total-amount num" aria-live="polite">
@@ -302,12 +385,24 @@ function AccountClassList() {
             }
             emptyState={
               <EmptyState
-                title={needle ? "No accounts match" : `No ${context.accountClass} accounts`}
-                text={needle ? "Try a different name or type." : "Create an account in this class when you need one."}
+                title={
+                  needle
+                    ? "No accounts match"
+                    : `No ${context.accountClass} accounts`
+                }
+                text={
+                  needle
+                    ? "Try a different name or type."
+                    : "Create an account in this class when you need one."
+                }
                 size="compact"
                 action={
                   manage && !needle ? (
-                    <Button size="sm" variant="primary" onClick={() => setCreating(true)}>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => setCreating(true)}
+                    >
                       New account
                     </Button>
                   ) : undefined
@@ -346,11 +441,18 @@ function AccountClassList() {
   );
 }
 
-function accountPurpose(account: Account, settings: AccountingSettings | null): string | null {
-  if (settings?.accountsReceivableAccountId === account.id) return "Used for customer invoice receivables";
-  if (settings?.accountsPayableAccountId === account.id) return "Used for supplier bill payables";
-  if (settings?.defaultSalesRevenueAccountId === account.id) return "Used as the default revenue account for sales";
-  if (account.isSystemAccount) return "Protected account used by the accounting system";
+function accountPurpose(
+  account: Account,
+  settings: AccountingSettings | null,
+): string | null {
+  if (settings?.accountsReceivableAccountId === account.id)
+    return "Used for customer invoice receivables";
+  if (settings?.accountsPayableAccountId === account.id)
+    return "Used for supplier bill payables";
+  if (settings?.defaultSalesRevenueAccountId === account.id)
+    return "Used as the default revenue account for sales";
+  if (account.isSystemAccount)
+    return "Protected account used by the accounting system";
   if (account.isProtected) return "Used by an active accounting workflow";
   return null;
 }
@@ -365,7 +467,10 @@ function AccountDetail({ id }: { id: string }) {
   const [confirming, setConfirming] = useState(false);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const query = useQuery(desktop ? () => desktop.accounts.get(id) : null, `${orgKey}:account:${id}`);
+  const query = useQuery(
+    desktop ? () => desktop.accounts.get(id) : null,
+    `${orgKey}:account:${id}`,
+  );
   const chart = useChart(orgKey);
   const settings = useQuery<AccountingSettings>(
     desktop ? () => desktop.accountingSettings.get() : null,
@@ -385,7 +490,10 @@ function AccountDetail({ id }: { id: string }) {
   if (query.status !== "ready" || !query.data)
     return (
       <div className="page">
-        <RecordHeader title="Account" back={{ label: "Chart of accounts", onSelect: back }} />
+        <RecordHeader
+          title="Account"
+          back={{ label: "Chart of accounts", onSelect: back }}
+        />
         <RecordStatus
           status={query.status === "error" ? "error" : "loading"}
           error={query.error}
@@ -402,18 +510,50 @@ function AccountDetail({ id }: { id: string }) {
   const balance = balances.get(account.id)?.normalBalanceAmount;
   const currency = balanceQuery.data?.currencyCode;
   const transactionColumns: DataTableColumn<LedgerRow>[] = [
-    { key: "date", header: "Date", value: (row) => row.reportDate, render: (row) => shortDate(row.reportDate), width: "8rem" },
+    {
+      key: "date",
+      header: "Date",
+      value: (row) => row.reportDate,
+      render: (row) => shortDate(row.reportDate),
+      width: "8rem",
+    },
     {
       key: "reference",
       header: "Reference",
       value: (row) => row.reference ?? row.entryNumber,
-      render: (row) => <a href={recordRoute("journal", row.journalId)}>{row.reference ?? row.entryNumber}</a>,
+      render: (row) => (
+        <a href={recordRoute("journal", row.journalId)}>
+          {row.reference ?? row.entryNumber}
+        </a>
+      ),
       width: "11rem",
     },
-    { key: "description", header: "Description", value: (row) => row.description ?? sourceLabel(row.sourceType) },
-    { key: "debit", header: "Debit", numeric: true, render: (row) => amount(row.debit), width: "9rem" },
-    { key: "credit", header: "Credit", numeric: true, render: (row) => amount(row.credit), width: "9rem" },
-    { key: "running", header: "Balance", numeric: true, render: (row) => money(row.runningBalance), width: "10rem" },
+    {
+      key: "description",
+      header: "Description",
+      value: (row) => row.description ?? sourceLabel(row.sourceType),
+    },
+    {
+      key: "debit",
+      header: "Debit",
+      numeric: true,
+      render: (row) => amount(row.debit),
+      width: "9rem",
+    },
+    {
+      key: "credit",
+      header: "Credit",
+      numeric: true,
+      render: (row) => amount(row.credit),
+      width: "9rem",
+    },
+    {
+      key: "running",
+      header: "Balance",
+      numeric: true,
+      render: (row) => money(row.runningBalance),
+      width: "10rem",
+    },
   ];
   const rows = ledger.data?.data.rows ?? [];
   const totalRows = ledger.data?.data.totalRows ?? 0;
@@ -422,9 +562,13 @@ function AccountDetail({ id }: { id: string }) {
     if (!desktop || pending) return;
     setPending(true);
     setMutationError(null);
-    const result = await desktop.accounts.update({ id: account.id, changes: { isActive: !account.isActive } });
+    const result = await desktop.accounts.update({
+      id: account.id,
+      changes: { isActive: !account.isActive },
+    });
     setPending(false);
-    if (!result.ok) return setMutationError(describeMasterDataError(result.error));
+    if (!result.ok)
+      return setMutationError(describeMasterDataError(result.error));
     setConfirming(false);
     query.reload();
   };
@@ -437,7 +581,9 @@ function AccountDetail({ id }: { id: string }) {
         status={
           <span className="badge-row">
             <ActiveBadge active={account.isActive} />
-            {account.isProtected ? <StatusBadge tone="info">Protected</StatusBadge> : null}
+            {account.isProtected ? (
+              <StatusBadge tone="info">Protected</StatusBadge>
+            ) : null}
           </span>
         }
         back={{ label: "Chart of accounts", onSelect: back }}
@@ -450,8 +596,14 @@ function AccountDetail({ id }: { id: string }) {
         actions={
           manage && !account.isProtected ? (
             <>
-              <Button size="sm" onClick={() => setEditing(true)}>Edit</Button>
-              <Button size="sm" variant={account.isActive ? "danger" : "secondary"} onClick={() => setConfirming(true)}>
+              <Button size="sm" onClick={() => setEditing(true)}>
+                Edit
+              </Button>
+              <Button
+                size="sm"
+                variant={account.isActive ? "danger" : "secondary"}
+                onClick={() => setConfirming(true)}
+              >
                 {account.isActive ? "Deactivate" : "Reactivate"}
               </Button>
             </>
@@ -459,47 +611,98 @@ function AccountDetail({ id }: { id: string }) {
         }
       />
       <div className="record-body">
-        <section className="record-section account-summary" aria-labelledby="account-balance-heading">
+        <section
+          className="record-section account-summary"
+          aria-labelledby="account-balance-heading"
+        >
           <div>
-            <h2 id="account-balance-heading" className="section-heading">Current ledger balance</h2>
+            <h2 id="account-balance-heading" className="section-heading">
+              Current ledger balance
+            </h2>
             <div className="account-summary__balance num">
               {balanceQuery.status === "loading" ? "…" : money(balance ?? "0")}
               {currency ? <span>{currency}</span> : null}
             </div>
-            <p className="muted">As at {shortDate(period.toDate)} on the account’s normal side.</p>
+            <p className="muted">
+              As at {shortDate(period.toDate)} on the account’s normal side.
+            </p>
           </div>
-          {account.description ? <p className="account-summary__description">{account.description}</p> : null}
+          {account.description ? (
+            <p className="account-summary__description">
+              {account.description}
+            </p>
+          ) : null}
         </section>
-        <section className="record-section" aria-labelledby="account-transactions-heading">
+        <section
+          className="record-section"
+          aria-labelledby="account-transactions-heading"
+        >
           <div className="section-heading-row">
             <div>
-              <h2 id="account-transactions-heading" className="section-heading">Transactions</h2>
-              <p className="muted">{shortDate(period.fromDate)} to {shortDate(period.toDate)}</p>
+              <h2 id="account-transactions-heading" className="section-heading">
+                Transactions
+              </h2>
+              <p className="muted">
+                {shortDate(period.fromDate)} to {shortDate(period.toDate)}
+              </p>
             </div>
-            {ledger.data ? <span className="muted">{totalRows} {totalRows === 1 ? "line" : "lines"}</span> : null}
+            {ledger.data ? (
+              <span className="muted">
+                {totalRows} {totalRows === 1 ? "line" : "lines"}
+              </span>
+            ) : null}
           </div>
           {ledger.status === "error" ? (
-            <ListError error={ledger.error} onRetry={ledger.reload} noun="account transactions" />
+            <ListError
+              error={ledger.error}
+              onRetry={ledger.reload}
+              noun="account transactions"
+            />
           ) : (
             <DataTable
               label={`Transactions for ${account.name}`}
               columns={transactionColumns}
               rows={rows}
               rowKey={(row) => row.id}
-              onActivate={(_, row) => navigate(recordRoute("journal", row.journalId))}
+              onActivate={(_, row) =>
+                navigate(recordRoute("journal", row.journalId))
+              }
               loading={ledger.status === "loading"}
-              emptyState={<EmptyState title="No transactions in this period" text="Posted ledger lines for this account will appear here." size="compact" />}
+              emptyState={
+                <EmptyState
+                  title="No transactions in this period"
+                  text="Posted ledger lines for this account will appear here."
+                  size="compact"
+                />
+              }
             />
           )}
           {totalRows > LEDGER_LIMIT ? (
             <div className="account-ledger__pagination">
-              <Button size="sm" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - LEDGER_LIMIT))}>Previous</Button>
-              <span className="muted">Lines {offset + 1}–{Math.min(offset + LEDGER_LIMIT, totalRows)} of {totalRows}</span>
-              <Button size="sm" disabled={offset + LEDGER_LIMIT >= totalRows} onClick={() => setOffset(offset + LEDGER_LIMIT)}>Next</Button>
+              <Button
+                size="sm"
+                disabled={offset === 0}
+                onClick={() => setOffset(Math.max(0, offset - LEDGER_LIMIT))}
+              >
+                Previous
+              </Button>
+              <span className="muted">
+                Lines {offset + 1}–{Math.min(offset + LEDGER_LIMIT, totalRows)}{" "}
+                of {totalRows}
+              </span>
+              <Button
+                size="sm"
+                disabled={offset + LEDGER_LIMIT >= totalRows}
+                onClick={() => setOffset(offset + LEDGER_LIMIT)}
+              >
+                Next
+              </Button>
             </div>
           ) : null}
         </section>
-        {mutationError ? <InlineNotice tone="danger" title={mutationError} /> : null}
+        {mutationError ? (
+          <InlineNotice tone="danger" title={mutationError} />
+        ) : null}
       </div>
       {manage && !account.isProtected ? (
         <>
@@ -517,7 +720,9 @@ function AccountDetail({ id }: { id: string }) {
           <Dialog
             open={confirming}
             onClose={pending ? () => undefined : () => setConfirming(false)}
-            title={account.isActive ? "Deactivate account?" : "Reactivate account?"}
+            title={
+              account.isActive ? "Deactivate account?" : "Reactivate account?"
+            }
             size="sm"
             dismissible
           >
@@ -528,9 +733,19 @@ function AccountDetail({ id }: { id: string }) {
                   : "This makes the account available for new postings again."}
               </p>
               <FormActions>
-                <Button onClick={() => setConfirming(false)} disabled={pending}>Cancel</Button>
-                <Button variant={account.isActive ? "danger" : "primary"} onClick={changeStatus} disabled={pending}>
-                  {pending ? "Saving…" : account.isActive ? "Deactivate" : "Reactivate"}
+                <Button onClick={() => setConfirming(false)} disabled={pending}>
+                  Cancel
+                </Button>
+                <Button
+                  variant={account.isActive ? "danger" : "primary"}
+                  onClick={changeStatus}
+                  disabled={pending}
+                >
+                  {pending
+                    ? "Saving…"
+                    : account.isActive
+                      ? "Deactivate"
+                      : "Reactivate"}
                 </Button>
               </FormActions>
             </div>
@@ -565,7 +780,9 @@ function AccountDialog({
   const [parentId, setParentId] = useState<string | null>(null);
   const [description, setDescription] = useState("");
   const [more, setMore] = useState(false);
-  const [errors, setErrors] = useState<Partial<Record<AccountField, string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<AccountField, string>>>(
+    {},
+  );
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
@@ -576,7 +793,11 @@ function AccountDialog({
     const nextClass = account?.accountType ?? initialClass;
     setName(account?.name ?? "");
     setAccountClass(nextClass);
-    setCategory(account?.accountSubtype ?? ACCOUNT_CATEGORY_OPTIONS[nextClass][0]?.value ?? "");
+    setCategory(
+      account?.accountSubtype ??
+        ACCOUNT_CATEGORY_OPTIONS[nextClass][0]?.value ??
+        "",
+    );
     setParentId(account?.parentAccountId ?? null);
     setDescription(account?.description ?? "");
     setMore(Boolean(account?.parentAccountId || account?.description));
@@ -585,8 +806,17 @@ function AccountDialog({
   }, [open, account, initialClass]);
 
   const parentOptions: EntityOption[] = accounts
-    .filter((candidate) => candidate.isActive && candidate.accountType === accountClass && candidate.id !== account?.id)
-    .map((candidate) => ({ id: candidate.id, label: candidate.name, secondary: categoryLabel(candidate) }));
+    .filter(
+      (candidate) =>
+        candidate.isActive &&
+        candidate.accountType === accountClass &&
+        candidate.id !== account?.id,
+    )
+    .map((candidate) => ({
+      id: candidate.id,
+      label: candidate.name,
+      secondary: categoryLabel(candidate),
+    }));
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -624,7 +854,14 @@ function AccountDialog({
   };
 
   return (
-    <Dialog open={open} onClose={pending ? () => undefined : onClose} title={account ? "Edit account" : "New account"} size="md" closeOnEscape={!pending} dismissible>
+    <Dialog
+      open={open}
+      onClose={pending ? () => undefined : onClose}
+      title={account ? "Edit account" : "New account"}
+      size="md"
+      closeOnEscape={!pending}
+      dismissible
+    >
       <form className="dialog-form" onSubmit={submit} noValidate>
         <FormSection title="Account">
           <FormRow columns={1}>
@@ -652,9 +889,16 @@ function AccountDialog({
                 setCategory(ACCOUNT_CATEGORY_OPTIONS[next][0]?.value ?? "");
                 setParentId(null);
               }}
-              options={CLASS_TABS.map((tab) => ({ value: tab.id, label: tab.label }))}
+              options={CLASS_TABS.map((tab) => ({
+                value: tab.id,
+                label: tab.label,
+              }))}
               disabled={pending || Boolean(account)}
-              help={account ? "The accounting class is fixed after creation." : undefined}
+              help={
+                account
+                  ? "The accounting class is fixed after creation."
+                  : undefined
+              }
               required
             />
             <SelectInput
@@ -672,7 +916,12 @@ function AccountDialog({
             />
           </FormRow>
         </FormSection>
-        <Button className="account-more-options" variant="ghost" size="sm" onClick={() => setMore((value) => !value)}>
+        <Button
+          className="account-more-options"
+          variant="ghost"
+          size="sm"
+          onClick={() => setMore((value) => !value)}
+        >
           {more ? "− Fewer options" : "+ More options"}
         </Button>
         {more ? (
@@ -687,14 +936,25 @@ function AccountDialog({
                 emptyState="No matching account"
                 disabled={pending}
               />
-              <TextArea label="Description" value={description} onChange={setDescription} maxLength={2000} rows={2} disabled={pending} />
+              <TextArea
+                label="Description"
+                value={description}
+                onChange={setDescription}
+                maxLength={2000}
+                rows={2}
+                disabled={pending}
+              />
             </FormRow>
           </FormSection>
         ) : null}
         {failure ? <InlineNotice tone="danger" title={failure} /> : null}
         <FormActions>
-          <Button onClick={onClose} disabled={pending}>Cancel</Button>
-          <Button type="submit" variant="primary" disabled={pending}>{pending ? "Saving…" : account ? "Save changes" : "Create account"}</Button>
+          <Button onClick={onClose} disabled={pending}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={pending}>
+            {pending ? "Saving…" : account ? "Save changes" : "Create account"}
+          </Button>
         </FormActions>
       </form>
     </Dialog>
@@ -732,12 +992,17 @@ function PostingAccountsDialog({
   const options = (type: AccountType): EntityOption[] =>
     accounts
       .filter((account) => account.isActive && account.accountType === type)
-      .map((account) => ({ id: account.id, label: account.name, secondary: categoryLabel(account) }));
+      .map((account) => ({
+        id: account.id,
+        label: account.name,
+        secondary: categoryLabel(account),
+      }));
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!desktop || pending || !receivable || !payable || !revenue) {
-      if (!receivable || !payable || !revenue) setFailure("Choose all three posting accounts.");
+      if (!receivable || !payable || !revenue)
+        setFailure("Choose all three posting accounts.");
       return;
     }
     setPending(true);
@@ -753,19 +1018,53 @@ function PostingAccountsDialog({
   };
 
   return (
-    <Dialog open={open} onClose={pending ? () => undefined : onClose} title="Posting accounts" size="md" dismissible>
+    <Dialog
+      open={open}
+      onClose={pending ? () => undefined : onClose}
+      title="Posting accounts"
+      size="md"
+      dismissible
+    >
       <form className="dialog-form" onSubmit={submit}>
-        <FormSection title="Accounts used automatically" description="These choices remain visible in the chart and are protected while the posting workflows use them.">
+        <FormSection
+          title="Accounts used automatically"
+          description="These choices remain visible in the chart and are protected while the posting workflows use them."
+        >
           <FormRow columns={1}>
-            <EntityPicker label="Accounts receivable" value={receivable} options={options("asset")} onChange={setReceivable} required placeholder="Choose an asset account" />
-            <EntityPicker label="Accounts payable" value={payable} options={options("liability")} onChange={setPayable} required placeholder="Choose a liability account" />
-            <EntityPicker label="Default sales revenue" value={revenue} options={options("revenue")} onChange={setRevenue} required placeholder="Choose a revenue account" />
+            <EntityPicker
+              label="Accounts receivable"
+              value={receivable}
+              options={options("asset")}
+              onChange={setReceivable}
+              required
+              placeholder="Choose an asset account"
+            />
+            <EntityPicker
+              label="Accounts payable"
+              value={payable}
+              options={options("liability")}
+              onChange={setPayable}
+              required
+              placeholder="Choose a liability account"
+            />
+            <EntityPicker
+              label="Default sales revenue"
+              value={revenue}
+              options={options("revenue")}
+              onChange={setRevenue}
+              required
+              placeholder="Choose a revenue account"
+            />
           </FormRow>
         </FormSection>
         {failure ? <InlineNotice tone="danger" title={failure} /> : null}
         <FormActions>
-          <Button onClick={onClose} disabled={pending}>Cancel</Button>
-          <Button type="submit" variant="primary" disabled={pending}>{pending ? "Saving…" : "Save posting accounts"}</Button>
+          <Button onClick={onClose} disabled={pending}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={pending}>
+            {pending ? "Saving…" : "Save posting accounts"}
+          </Button>
         </FormActions>
       </form>
     </Dialog>

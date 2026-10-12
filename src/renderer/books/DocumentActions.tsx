@@ -1,5 +1,8 @@
 import { useState } from "react";
-import type { CustomerDocument, DocumentRef } from "../../shared/document.types";
+import type {
+  CustomerDocument,
+  DocumentRef,
+} from "../../shared/document.types";
 import { Button } from "../components/Button";
 import { InlineNotice } from "../components/InlineNotice";
 import { Dialog } from "../ui/Dialog";
@@ -56,14 +59,29 @@ export function DocumentActions({
   return (
     <>
       {failure ? <InlineNotice tone="danger" title={failure} /> : null}
-      <Button variant="secondary" size={size} disabled={busy !== null} onClick={() => void run("print")}>
+      <Button
+        variant="secondary"
+        size={size}
+        disabled={busy !== null}
+        onClick={() => void run("print")}
+      >
         {busy === "print" ? "Preparing…" : "Print"}
       </Button>
-      <Button variant="secondary" size={size} disabled={busy !== null} onClick={() => void run("save")}>
+      <Button
+        variant="secondary"
+        size={size}
+        disabled={busy !== null}
+        onClick={() => void run("save")}
+      >
         {busy === "save" ? "Preparing…" : "Download PDF"}
       </Button>
       {sendable ? (
-        <Button variant="secondary" size={size} disabled={busy !== null} onClick={() => setSending(true)}>
+        <Button
+          variant="secondary"
+          size={size}
+          disabled={busy !== null}
+          onClick={() => setSending(true)}
+        >
           Send
         </Button>
       ) : null}
@@ -148,14 +166,17 @@ function SendDialog({
     onSent(result.data.to);
   };
 
-  const noEmail = document !== null && !document.customer.email && to.trim() === "";
+  const noEmail =
+    document !== null && !document.customer.email && to.trim() === "";
 
   return (
     <Dialog
       open={open}
       onClose={busy ? () => undefined : onClose}
       title={`Send ${label.toLowerCase()}`}
-      description={document ? `${document.number} will be attached as a PDF.` : undefined}
+      description={
+        document ? `${document.number} will be attached as a PDF.` : undefined
+      }
       dismissible
       footer={
         <>
@@ -175,8 +196,12 @@ function SendDialog({
       <div className="identity-form">
         {error ? <InlineNotice tone="danger" title={error} /> : null}
         {noEmail ? (
-          <InlineNotice tone="info" title="This customer has no email address on file">
-            Enter where this should go. The customer's own record is not changed by sending.
+          <InlineNotice
+            tone="info"
+            title="This customer has no email address on file"
+          >
+            Enter where this should go. The customer's own record is not changed
+            by sending.
           </InlineNotice>
         ) : null}
         <TextInput
@@ -190,8 +215,22 @@ function SendDialog({
           maxLength={254}
           help="Sending here does not change the customer's saved email address."
         />
-        <TextInput label="Subject" value={subject} onChange={setSubject} required disabled={busy} maxLength={300} />
-        <TextArea label="Message" value={message} onChange={setMessage} rows={3} disabled={busy} maxLength={5000} />
+        <TextInput
+          label="Subject"
+          value={subject}
+          onChange={setSubject}
+          required
+          disabled={busy}
+          maxLength={300}
+        />
+        <TextArea
+          label="Message"
+          value={message}
+          onChange={setMessage}
+          rows={3}
+          disabled={busy}
+          maxLength={5000}
+        />
         {document ? (
           <p className="field__help">Attachment: {document.fileName}</p>
         ) : null}

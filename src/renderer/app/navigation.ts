@@ -9,9 +9,8 @@ import { HOME_ROUTE, LAB_ROUTE, moduleRoute, type RouteId } from "./router";
  * never declare navigation of their own, a new route does not earn a place
  * here, and a new backend capability does not either — see CLAUDE.md.
  *
- * Destinations whose screens do not exist yet are kept here so the approved
- * shape stays visible, marked `available: false`. They render quietly and are
- * never links; no placeholder page is invented for them.
+ * Destinations whose screens do not exist yet may be recorded here as
+ * `available: false`, but they are not rendered in the product navigation.
  */
 
 export interface NavigationChild {
@@ -22,7 +21,7 @@ export interface NavigationChild {
   route?: RouteId;
   /** API permission required to see this destination. */
   permission?: string;
-  /** False until the screen exists; shown, but not a link. */
+  /** False until the screen exists; unavailable items are not rendered. */
   available: boolean;
 }
 
@@ -41,7 +40,12 @@ export interface NavigationEntry {
   developmentOnly?: boolean;
 }
 
-const child = (id: string, label: string, route?: RouteId, permission?: string): NavigationChild => ({
+const child = (
+  id: string,
+  label: string,
+  route?: RouteId,
+  permission?: string,
+): NavigationChild => ({
   id,
   label,
   available: route !== undefined,
@@ -50,7 +54,14 @@ const child = (id: string, label: string, route?: RouteId, permission?: string):
 });
 
 export const navigationEntries: readonly NavigationEntry[] = [
-  { id: "home", label: "Home", icon: "home", route: "home", href: HOME_ROUTE, available: true },
+  {
+    id: "home",
+    label: "Home",
+    icon: "home",
+    route: "home",
+    href: HOME_ROUTE,
+    available: true,
+  },
   {
     id: "sales",
     label: "Sales",
@@ -59,7 +70,12 @@ export const navigationEntries: readonly NavigationEntry[] = [
     children: [
       child("invoices", "Invoices", "sales", "invoices.view"),
       child("customers", "Customers", "customers", "customers.view"),
-      child("products-services", "Products & Services", "products-services", "products_services.view"),
+      child(
+        "products-services",
+        "Products & Services",
+        "products-services",
+        "products_services.view",
+      ),
       child("sales-payments", "Payments", "receipts", "payments.view"),
     ],
   },
@@ -80,7 +96,14 @@ export const navigationEntries: readonly NavigationEntry[] = [
     label: "Banking",
     icon: "banking",
     available: true,
-    children: [child("bank-accounts", "Bank Accounts", "bank-accounts", "bank_accounts.view")],
+    children: [
+      child(
+        "bank-accounts",
+        "Bank Accounts",
+        "bank-accounts",
+        "bank_accounts.view",
+      ),
+    ],
   },
   {
     id: "accounting",
@@ -88,8 +111,18 @@ export const navigationEntries: readonly NavigationEntry[] = [
     icon: "accounting",
     available: true,
     children: [
-      child("chart-of-accounts", "Chart of Accounts", "accounts", "accounts.view"),
-      child("accounting-periods", "Accounting Periods", "periods", "periods.view"),
+      child(
+        "chart-of-accounts",
+        "Chart of Accounts",
+        "accounts",
+        "accounts.view",
+      ),
+      child(
+        "accounting-periods",
+        "Accounting Periods",
+        "periods",
+        "periods.view",
+      ),
     ],
   },
   {
@@ -123,7 +156,15 @@ export const navigationEntries: readonly NavigationEntry[] = [
     available: true,
     children: [
       child("company", "Company", "company", "organization.view"),
-      child("users-access", "Users & Access", "users-access", "organization.manage_members"),
+      child(
+        "users-access",
+        "Users & Access",
+        "users-access",
+        "organization.manage_members",
+      ),
+      child("branches", "Branches", "branches", "branches.view"),
+      child("approvals", "Approvals", "approvals", "approvals.view"),
+      child("audit-log", "Audit Log", "audit-log", "audit.view"),
     ],
   },
   {
@@ -138,29 +179,50 @@ export const navigationEntries: readonly NavigationEntry[] = [
 ];
 
 /** The href for a destination that exists; undefined while it does not. */
-export const navigationHref = (entry: { route?: RouteId; href?: string; available: boolean }): string | undefined =>
-  !entry.available ? undefined : (entry.href ?? (entry.route ? moduleRoute(entry.route) : undefined));
+export const navigationHref = (entry: {
+  route?: RouteId;
+  href?: string;
+  available: boolean;
+}): string | undefined =>
+  !entry.available
+    ? undefined
+    : (entry.href ?? (entry.route ? moduleRoute(entry.route) : undefined));
 
 /**
  * The approved structure with this membership's permissions applied: a real
  * destination the user cannot view disappears, and a section left with nothing
- * disappears with it. Destinations that do not exist yet always stay, so the
- * shape of the product remains visible.
+ * disappears with it. Destinations without a real route are omitted.
  */
-export function visibleNavigation(development: boolean, can: (permission: string) => boolean): NavigationEntry[] {
+export function visibleNavigation(
+  development: boolean,
+  can: (permission: string) => boolean,
+): NavigationEntry[] {
   return navigationEntries
     .filter((entry) => development || !entry.developmentOnly)
+    .filter((entry) => entry.available)
     .map((entry) =>
       entry.children
-        ? { ...entry, children: entry.children.filter((item) => !item.permission || can(item.permission)) }
+        ? {
+            ...entry,
+            children: entry.children.filter(
+              (item) =>
+                item.available && (!item.permission || can(item.permission)),
+            ),
+          }
         : entry,
     )
-    .filter((entry) => (entry.children ? entry.children.length > 0 : !entry.permission || can(entry.permission)));
+    .filter((entry) =>
+      entry.children
+        ? entry.children.length > 0
+        : !entry.permission || can(entry.permission),
+    );
 }
 
 /** The section a route belongs to, for auto-expansion and the parent's state. */
 export function sectionForRoute(route: RouteId): string | null {
-  const entry = navigationEntries.find((candidate) => candidate.children?.some((item) => item.route === route));
+  const entry = navigationEntries.find((candidate) =>
+    candidate.children?.some((item) => item.route === route),
+  );
   return entry?.id ?? null;
 }
 

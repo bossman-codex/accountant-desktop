@@ -1,4 +1,11 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import type { AccountingPeriod } from "../../shared/master-data.types";
 import { monthBounds, today } from "../books/format";
 import { useDesktop, useQuery } from "../master-data/hooks";
@@ -18,17 +25,30 @@ export interface WorkingPeriod {
 }
 
 const fallback = monthBounds(today());
-const Context = createContext<WorkingPeriod>({ ...fallback, periods: [], setRange: () => undefined });
+const Context = createContext<WorkingPeriod>({
+  ...fallback,
+  periods: [],
+  setRange: () => undefined,
+});
 
 export function WorkingPeriodProvider({ children }: { children: ReactNode }) {
   const desktop = useDesktop();
   const { can, snapshot } = useIdentity();
   const orgKey = snapshot?.activeOrganizationId ?? "none";
   const allowed = can("periods.view");
-  const query = useQuery(desktop && allowed ? () => desktop.periods.list({ limit: 200 }) : null, `${orgKey}:working-periods:${allowed}`);
-  const [range, setRange] = useState<{ fromDate: string; toDate: string } | null>(null);
+  const query = useQuery(
+    desktop && allowed ? () => desktop.periods.list({ limit: 200 }) : null,
+    `${orgKey}:working-periods:${allowed}`,
+  );
+  const [range, setRange] = useState<{
+    fromDate: string;
+    toDate: string;
+  } | null>(null);
   const periods = useMemo(
-    () => [...(query.data?.items ?? [])].sort((a, b) => b.startDate.localeCompare(a.startDate)),
+    () =>
+      [...(query.data?.items ?? [])].sort((a, b) =>
+        b.startDate.localeCompare(a.startDate),
+      ),
     [query.data],
   );
 
@@ -41,8 +61,11 @@ export function WorkingPeriodProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (range || query.status !== "ready") return;
     const now = today();
-    const current = periods.find((p) => p.status === "open" && p.startDate <= now && p.endDate >= now);
-    if (current) setRange({ fromDate: current.startDate, toDate: current.endDate });
+    const current = periods.find(
+      (p) => p.status === "open" && p.startDate <= now && p.endDate >= now,
+    );
+    if (current)
+      setRange({ fromDate: current.startDate, toDate: current.endDate });
   }, [periods, query.status, range]);
 
   const value = useMemo<WorkingPeriod>(

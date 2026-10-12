@@ -1,4 +1,9 @@
-import { useLayoutEffect, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 
 export interface PopoverProps {
@@ -18,7 +23,14 @@ const MAX_HEIGHT = 280;
  * scrolling table or grid regions. Flips above the anchor when there is more
  * room there. Mouse-down inside keeps focus on the anchor control.
  */
-export function Popover({ anchor, open, children, className, minWidth = 0, id }: PopoverProps) {
+export function Popover({
+  anchor,
+  open,
+  children,
+  className,
+  minWidth = 0,
+  id,
+}: PopoverProps) {
   const [style, setStyle] = useState<CSSProperties>({});
 
   useLayoutEffect(() => {
@@ -28,13 +40,24 @@ export function Popover({ anchor, open, children, className, minWidth = 0, id }:
       const below = window.innerHeight - rect.bottom - GAP;
       const above = rect.top - GAP;
       const flip = below < 160 && above > below;
-      const maxHeight = Math.max(96, Math.min(MAX_HEIGHT, (flip ? above : below) - 8));
+      const maxHeight = Math.max(
+        96,
+        Math.min(MAX_HEIGHT, (flip ? above : below) - 8),
+      );
       setStyle({
         position: "fixed",
-        left: Math.max(4, Math.min(rect.left, window.innerWidth - Math.max(rect.width, minWidth) - 4)),
+        left: Math.max(
+          4,
+          Math.min(
+            rect.left,
+            window.innerWidth - Math.max(rect.width, minWidth) - 4,
+          ),
+        ),
         width: Math.max(rect.width, minWidth),
         maxHeight,
-        ...(flip ? { bottom: window.innerHeight - rect.top + GAP } : { top: rect.bottom + GAP }),
+        ...(flip
+          ? { bottom: window.innerHeight - rect.top + GAP }
+          : { top: rect.bottom + GAP }),
       });
     };
     update();

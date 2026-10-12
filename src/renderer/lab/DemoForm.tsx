@@ -8,10 +8,29 @@ import { MoneyInput } from "../ui/MoneyInput";
 import { SelectInput } from "../ui/SelectInput";
 import { TextArea } from "../ui/TextArea";
 import { TextInput } from "../ui/TextInput";
-import { FormActions, FormPage, FormRow, FormSection, TotalsPanel } from "../ui/form/FormLayout";
-import { LineItemForm, LineItemTable, type LineItemColumn } from "../ui/form/LineItems";
-import { useDecimalField, useSubmitGuard, useUnsavedGuard } from "../ui/form/hooks";
-import { formatMoney, multiplyDecimals, roundDecimal, sumDecimals } from "../ui/decimal";
+import {
+  FormActions,
+  FormPage,
+  FormRow,
+  FormSection,
+  TotalsPanel,
+} from "../ui/form/FormLayout";
+import {
+  LineItemForm,
+  LineItemTable,
+  type LineItemColumn,
+} from "../ui/form/LineItems";
+import {
+  useDecimalField,
+  useSubmitGuard,
+  useUnsavedGuard,
+} from "../ui/form/hooks";
+import {
+  formatMoney,
+  multiplyDecimals,
+  roundDecimal,
+  sumDecimals,
+} from "../ui/decimal";
 import { localKey } from "../ui/focus";
 import {
   DEMO_CURRENCY,
@@ -46,10 +65,18 @@ export function DemoForm({
   const [name, setName] = useState(record?.name ?? "");
   const [date, setDate] = useState(record?.date ?? "");
   const [status, setStatus] = useState<DemoStatus>(record?.status ?? "draft");
-  const [partyId, setPartyId] = useState<string | null>(record?.partyId ?? null);
+  const [partyId, setPartyId] = useState<string | null>(
+    record?.partyId ?? null,
+  );
   const [notes, setNotes] = useState(record?.notes ?? "");
   const [lines, setLines] = useState<DemoLine[]>(record?.lines ?? []);
-  const [errors, setErrors] = useState<{ reference?: string; name?: string; date?: string; partyId?: string; lines?: string }>({});
+  const [errors, setErrors] = useState<{
+    reference?: string;
+    name?: string;
+    date?: string;
+    partyId?: string;
+    lines?: string;
+  }>({});
   const [failure, setFailure] = useState<string | null>(null);
   const { pending, run } = useSubmitGuard();
 
@@ -88,7 +115,8 @@ export function DemoForm({
   const submitLine = () => {
     if (description.trim() === "") return setLineError("Describe the line.");
     if (!accountId) return setLineError("Choose an account.");
-    if (quantity.error || !quantity.value) return setLineError("Enter a quantity.");
+    if (quantity.error || !quantity.value)
+      return setLineError("Enter a quantity.");
     if (rate.error || !rate.value) return setLineError("Enter an amount.");
     const line: DemoLine = {
       key: editingKey ?? localKey("demo-line"),
@@ -100,18 +128,49 @@ export function DemoForm({
       option,
       amount: roundDecimal(multiplyDecimals(quantity.value, rate.value), 2),
     };
-    setLines((current) => (editingKey ? current.map((l) => (l.key === editingKey ? line : l)) : [...current, line]));
+    setLines((current) =>
+      editingKey
+        ? current.map((l) => (l.key === editingKey ? line : l))
+        : [...current, line],
+    );
     setErrors((current) => ({ ...current, lines: undefined }));
     resetLine();
   };
 
   const columns: LineItemColumn<DemoLine>[] = [
-    { key: "description", header: "Description", render: (line) => line.description },
+    {
+      key: "description",
+      header: "Description",
+      render: (line) => line.description,
+    },
     { key: "account", header: "Account", render: (line) => line.accountLabel },
-    { key: "quantity", header: "Qty", numeric: true, width: "6rem", render: (line) => line.quantity },
-    { key: "rate", header: "Rate", numeric: true, width: "9rem", render: (line) => formatMoney(line.rate) },
-    { key: "option", header: "Option", width: "8rem", render: (line) => optionLabel(line.option) },
-    { key: "amount", header: `Amount (${DEMO_CURRENCY})`, numeric: true, width: "10rem", render: (line) => formatMoney(line.amount) },
+    {
+      key: "quantity",
+      header: "Qty",
+      numeric: true,
+      width: "6rem",
+      render: (line) => line.quantity,
+    },
+    {
+      key: "rate",
+      header: "Rate",
+      numeric: true,
+      width: "9rem",
+      render: (line) => formatMoney(line.rate),
+    },
+    {
+      key: "option",
+      header: "Option",
+      width: "8rem",
+      render: (line) => optionLabel(line.option),
+    },
+    {
+      key: "amount",
+      header: `Amount (${DEMO_CURRENCY})`,
+      numeric: true,
+      width: "10rem",
+      render: (line) => formatMoney(line.amount),
+    },
   ];
 
   const save = () => {
@@ -149,11 +208,30 @@ export function DemoForm({
       back={{ label: "Demo records", onSelect: () => guard.request(onCancel) }}
       notice={failure ? <InlineNotice tone="danger" title={failure} /> : null}
       actions={
-        <FormActions aside={lines.length ? <span>{lines.length} {lines.length === 1 ? "line" : "lines"} · {formatMoney(total)} {DEMO_CURRENCY}</span> : null}>
-          <Button type="button" variant="secondary" onClick={() => guard.request(onCancel)} disabled={pending}>
+        <FormActions
+          aside={
+            lines.length ? (
+              <span>
+                {lines.length} {lines.length === 1 ? "line" : "lines"} ·{" "}
+                {formatMoney(total)} {DEMO_CURRENCY}
+              </span>
+            ) : null
+          }
+        >
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => guard.request(onCancel)}
+            disabled={pending}
+          >
             Cancel
           </Button>
-          <Button type="button" variant="primary" onClick={save} disabled={pending}>
+          <Button
+            type="button"
+            variant="primary"
+            onClick={save}
+            disabled={pending}
+          >
             {pending ? "Saving…" : editing ? "Save changes" : "Save record"}
           </Button>
         </FormActions>
@@ -184,7 +262,12 @@ export function DemoForm({
             error={errors.date ?? null}
             className="field--narrow"
           />
-          <SelectInput label="Status" value={status} onChange={(value) => setStatus((value ?? "draft") as DemoStatus)} options={statusOptions} />
+          <SelectInput
+            label="Status"
+            value={status}
+            onChange={(value) => setStatus((value ?? "draft") as DemoStatus)}
+            options={statusOptions}
+          />
         </FormRow>
         <FormRow columns={2}>
           <TextInput
@@ -213,12 +296,28 @@ export function DemoForm({
           />
         </FormRow>
         <FormRow columns={1}>
-          <TextArea label="Notes" value={notes} onChange={setNotes} rows={2} maxLength={500} />
+          <TextArea
+            label="Notes"
+            value={notes}
+            onChange={setNotes}
+            rows={2}
+            maxLength={500}
+          />
         </FormRow>
       </FormSection>
 
-      <FormSection title="Line items" description="Add a line, then review it in the table. Edit loads a line back into this form; Remove takes it out.">
-        <LineItemForm title="Add item" editing={editingKey !== null} onSubmit={submitLine} onCancelEdit={resetLine} disabled={pending} error={lineError}>
+      <FormSection
+        title="Line items"
+        description="Add a line, then review it in the table. Edit loads a line back into this form; Remove takes it out."
+      >
+        <LineItemForm
+          title="Add item"
+          editing={editingKey !== null}
+          onSubmit={submitLine}
+          onCancelEdit={resetLine}
+          disabled={pending}
+          error={lineError}
+        >
           <FormRow columns={2}>
             <TextInput
               label="Description"
@@ -244,13 +343,39 @@ export function DemoForm({
             />
           </FormRow>
           <FormRow columns={4}>
-            <DecimalInput label="Quantity" value={quantity.text} onChange={quantity.onChange} error={quantity.error} scale={4} required className="field--narrow" />
-            <MoneyInput label="Rate" value={rate.text} onChange={rate.onChange} error={rate.error} currency={DEMO_CURRENCY} required className="field--narrow" />
-            <SelectInput label="Option" value={option} onChange={(value) => setOption(value ?? "none")} options={demoLineOptions} />
+            <DecimalInput
+              label="Quantity"
+              value={quantity.text}
+              onChange={quantity.onChange}
+              error={quantity.error}
+              scale={4}
+              required
+              className="field--narrow"
+            />
+            <MoneyInput
+              label="Rate"
+              value={rate.text}
+              onChange={rate.onChange}
+              error={rate.error}
+              currency={DEMO_CURRENCY}
+              required
+              className="field--narrow"
+            />
+            <SelectInput
+              label="Option"
+              value={option}
+              onChange={(value) => setOption(value ?? "none")}
+              options={demoLineOptions}
+            />
             <div className="field field--readout">
               <span className="field__label">Amount</span>
               <span className="field__readout num">
-                {formatMoney(roundDecimal(multiplyDecimals(quantity.value ?? "0", rate.value ?? "0"), 2))}
+                {formatMoney(
+                  roundDecimal(
+                    multiplyDecimals(quantity.value ?? "0", rate.value ?? "0"),
+                    2,
+                  ),
+                )}
               </span>
             </div>
           </FormRow>
@@ -296,7 +421,11 @@ export function DemoForm({
             label="Demo totals"
             rows={[
               { label: "Lines", value: String(lines.length) },
-              { label: `Total (${DEMO_CURRENCY})`, value: formatMoney(total), strong: true },
+              {
+                label: `Total (${DEMO_CURRENCY})`,
+                value: formatMoney(total),
+                strong: true,
+              },
             ]}
           />
         ) : null}

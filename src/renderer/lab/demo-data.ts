@@ -9,7 +9,10 @@ export const DEMO_CURRENCY = "XTS";
 
 export type DemoStatus = "draft" | "open" | "closed";
 
-export const DEMO_STATUS: Record<DemoStatus, { label: string; tone: BadgeTone }> = {
+export const DEMO_STATUS: Record<
+  DemoStatus,
+  { label: string; tone: BadgeTone }
+> = {
   draft: { label: "Draft", tone: "neutral" },
   open: { label: "Open", tone: "info" },
   closed: { label: "Closed", tone: "success" },
@@ -25,7 +28,12 @@ export const demoParties: EntityOption[] = [
   { id: "party-7f3a", label: "Example Party A", secondary: "Demo" },
   { id: "party-2c91", label: "Example Party B", secondary: "Demo" },
   { id: "party-b0d4", label: "Example Party C", secondary: "Demo" },
-  { id: "party-e615", label: "Example Party D (inactive)", secondary: "Demo", disabled: true },
+  {
+    id: "party-e615",
+    label: "Example Party D (inactive)",
+    secondary: "Demo",
+    disabled: true,
+  },
 ];
 
 export const demoAccounts: EntityOption[] = [
@@ -75,12 +83,16 @@ export interface DemoRecord {
   amount: string;
 }
 
-export const accountLabel = (id: string): string => demoAccounts.find((account) => account.id === id)?.label ?? "";
+export const accountLabel = (id: string): string =>
+  demoAccounts.find((account) => account.id === id)?.label ?? "";
 
 export const optionLabel = (value: string): string =>
   demoLineOptions.find((option) => option.value === value)?.label ?? "";
 
-const line = (key: string, values: Omit<DemoLine, "key" | "accountLabel">): DemoLine => ({
+const line = (
+  key: string,
+  values: Omit<DemoLine, "key" | "accountLabel">,
+): DemoLine => ({
   key,
   accountLabel: accountLabel(values.accountId),
   ...values,
@@ -97,8 +109,22 @@ export const initialDemoRecords: DemoRecord[] = [
     notes: "",
     amount: "125.00",
     lines: [
-      line("rec-001-l1", { description: "Demo service", accountId: "acct-a7e4", quantity: "2", rate: "50.00", option: "none", amount: "100.00" }),
-      line("rec-001-l2", { description: "Demo support", accountId: "acct-91c0", quantity: "1", rate: "25.00", option: "none", amount: "25.00" }),
+      line("rec-001-l1", {
+        description: "Demo service",
+        accountId: "acct-a7e4",
+        quantity: "2",
+        rate: "50.00",
+        option: "none",
+        amount: "100.00",
+      }),
+      line("rec-001-l2", {
+        description: "Demo support",
+        accountId: "acct-91c0",
+        quantity: "1",
+        rate: "25.00",
+        option: "none",
+        amount: "25.00",
+      }),
     ],
   },
   {
@@ -111,7 +137,14 @@ export const initialDemoRecords: DemoRecord[] = [
     notes: "Second fictional record.",
     amount: "250.00",
     lines: [
-      line("rec-002-l1", { description: "Demo item", accountId: "acct-3b2f", quantity: "5", rate: "50.00", option: "option-a", amount: "250.00" }),
+      line("rec-002-l1", {
+        description: "Demo item",
+        accountId: "acct-3b2f",
+        quantity: "5",
+        rate: "50.00",
+        option: "option-a",
+        amount: "250.00",
+      }),
     ],
   },
   {
@@ -124,7 +157,14 @@ export const initialDemoRecords: DemoRecord[] = [
     notes: "",
     amount: "1000.01",
     lines: [
-      line("rec-003-l1", { description: "Demo line one", accountId: "acct-d58e", quantity: "1", rate: "1000.01", option: "none", amount: "1000.01" }),
+      line("rec-003-l1", {
+        description: "Demo line one",
+        accountId: "acct-d58e",
+        quantity: "1",
+        rate: "1000.01",
+        option: "none",
+        amount: "1000.01",
+      }),
     ],
   },
   {
@@ -137,7 +177,14 @@ export const initialDemoRecords: DemoRecord[] = [
     notes: "",
     amount: "0.30",
     lines: [
-      line("rec-004-l1", { description: "Demo fraction", accountId: "acct-66aa", quantity: "3", rate: "0.10", option: "none", amount: "0.30" }),
+      line("rec-004-l1", {
+        description: "Demo fraction",
+        accountId: "acct-66aa",
+        quantity: "3",
+        rate: "0.10",
+        option: "none",
+        amount: "0.30",
+      }),
     ],
   },
   {
@@ -150,7 +197,14 @@ export const initialDemoRecords: DemoRecord[] = [
     notes: "No party chosen yet.",
     amount: "1000000.99",
     lines: [
-      line("rec-005-l1", { description: "Demo large value", accountId: "acct-1f09", quantity: "1", rate: "1000000.99", option: "option-b", amount: "1000000.99" }),
+      line("rec-005-l1", {
+        description: "Demo large value",
+        accountId: "acct-1f09",
+        quantity: "1",
+        rate: "1000000.99",
+        option: "option-b",
+        amount: "1000000.99",
+      }),
     ],
   },
   {
@@ -163,7 +217,14 @@ export const initialDemoRecords: DemoRecord[] = [
     notes: "",
     amount: "60.00",
     lines: [
-      line("rec-006-l1", { description: "Demo unit", accountId: "acct-a7e4", quantity: "4", rate: "15.00", option: "none", amount: "60.00" }),
+      line("rec-006-l1", {
+        description: "Demo unit",
+        accountId: "acct-a7e4",
+        quantity: "4",
+        rate: "15.00",
+        option: "none",
+        amount: "60.00",
+      }),
     ],
   },
 ];

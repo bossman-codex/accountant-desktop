@@ -1,0 +1,147 @@
+/*
+ * The approved design tokens, expressed as Tailwind theme values.
+ *
+ * This is a bridge, not a new palette: every value here is the one already in
+ * tokens.css, so `bg-surface` and `var(--color-surface)` are the same colour and
+ * a half-migrated screen cannot drift. Tailwind's own default palette stays
+ * available underneath, but product work should reach for these names.
+ *
+ * Tailwind 4 reads `@theme` and generates utilities from the variable
+ * namespace: `--color-*` gives bg-/text-/border-, `--spacing-*` gives p-/m-/gap-,
+ * `--radius-*` gives rounded-, `--text-*` gives text sizing.
+ */
+@theme {
+  /* ---- Type ------------------------------------------------------------ */
+  --font-sans:
+    "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono:
+    "Cascadia Mono", Consolas, ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* The product's type scale, not Tailwind's. Compact by design: this is an
+     accounting workspace, where fitting more rows on screen is a feature.
+
+     The `ui-` prefix is deliberate. tokens.css already owns the bare `--text-*`
+     names, where each is a complete `font` shorthand carrying a weight. Reusing
+     those names here would make Tailwind emit `font-size: 500 12px/1.3 ...`,
+     which is invalid and silently drops to the inherited size. Each entry below
+     therefore carries its own line height and weight, so `text-ui-label` sets
+     everything `font: var(--text-label)` used to. */
+  --text-ui-app-title: 14px;
+  --text-ui-app-title--line-height: 1.2;
+  --text-ui-app-title--font-weight: 600;
+  --text-ui-page-title: 17px;
+  --text-ui-page-title--line-height: 1.25;
+  --text-ui-page-title--font-weight: 600;
+  --text-ui-display: 27px;
+  --text-ui-display--line-height: 1.2;
+  --text-ui-display--font-weight: 600;
+  --text-ui-metric: 26px;
+  --text-ui-metric--line-height: 1.15;
+  --text-ui-metric--font-weight: 600;
+  --text-ui-eyebrow: 10.5px;
+  --text-ui-eyebrow--line-height: 1.4;
+  --text-ui-eyebrow--font-weight: 600;
+  --text-ui-card-title: 15.5px;
+  --text-ui-card-title--line-height: 1.3;
+  --text-ui-card-title--font-weight: 600;
+  --text-ui-section: 13px;
+  --text-ui-section--line-height: 1.3;
+  --text-ui-section--font-weight: 600;
+  --text-ui-body: 13px;
+  --text-ui-body--line-height: 1.45;
+  --text-ui-body--font-weight: 400;
+  --text-ui-secondary: 12px;
+  --text-ui-secondary--line-height: 1.4;
+  --text-ui-secondary--font-weight: 400;
+  --text-ui-table: 12.5px;
+  --text-ui-table--line-height: 1.35;
+  --text-ui-table--font-weight: 400;
+  --text-ui-label: 12px;
+  --text-ui-label--line-height: 1.3;
+  --text-ui-label--font-weight: 500;
+  --text-ui-meta: 11px;
+  --text-ui-meta--line-height: 1.3;
+  --text-ui-meta--font-weight: 400;
+  --text-ui-nav: 13px;
+  --text-ui-nav--line-height: 1.2;
+  --text-ui-nav--font-weight: 500;
+  --text-ui-control: 12.5px;
+  --text-ui-control--line-height: 1;
+  --text-ui-control--font-weight: 500;
+
+  /* ---- Space ----------------------------------------------------------- */
+  /* 4px base, so spacing-1 .. spacing-8 match --space-1 .. --space-8. */
+  --spacing: 4px;
+
+  /* ---- Radius ---------------------------------------------------------- */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-pill: 999px;
+
+  /* ---- Surfaces and text ----------------------------------------------- */
+  --color-app-bg: #eef0ed;
+  --color-workspace-bg: #f6f7f5;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #ffffff;
+  --color-surface-muted: #f2f4f1;
+
+  --color-text: #1c2622;
+  --color-text-secondary: #5b6862;
+  --color-text-muted: #66716c;
+
+  --color-border: #e3e7e2;
+  --color-border-strong: #c8d0ca;
+  --color-focus: #2563eb;
+
+  /* ---- Brand and intent ------------------------------------------------ */
+  --color-primary: #24573f;
+  --color-primary-hover: #1d4834;
+  --color-primary-active: #163a2a;
+  --color-on-primary: #ffffff;
+
+  --color-danger: #b42318;
+  --color-danger-hover: #991b12;
+  --color-on-danger: #ffffff;
+  --color-warning: #b54708;
+  --color-success: #1f7a45;
+  --color-info: #175cd3;
+
+  /* Status chips. Colour supports recognition; the text stays authoritative. */
+  --color-badge-neutral-bg: #e8ebe8;
+  --color-badge-neutral-text: #3e4944;
+  --color-badge-success-bg: #dff1e6;
+  --color-badge-success-text: #135c33;
+  --color-badge-warning-bg: #fdefdc;
+  --color-badge-warning-text: #7c3d05;
+  --color-badge-danger-bg: #fbe5e3;
+  --color-badge-danger-text: #8c1d14;
+  --color-badge-info-bg: #e3ecfb;
+  --color-badge-info-text: #1a4b9c;
+
+  /* ---- Controls -------------------------------------------------------- */
+  /* Form-control and table-row heights, so a migrated control is the same
+     height as one that has not moved over yet. */
+  --height-control: 28px;
+  --height-control-sm: 24px;
+  --height-row: 44px;
+  --height-row-header: 36px;
+
+  /* ---- Motion ---------------------------------------------------------- */
+  /* Restrained: motion communicates a state change, nothing else. */
+  --transition-duration-fast: 90ms;
+
+  /* The indeterminate loading bar. Defined here so `animate-loading-slide`
+     exists as a utility; `motion-reduce:` stills it at the call site. */
+  --animate-loading-slide: loading-slide 1.2s ease-in-out infinite;
+
+  @keyframes loading-slide {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(260%);
+    }
+  }
+}

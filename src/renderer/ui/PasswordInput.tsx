@@ -50,7 +50,11 @@ export function PasswordInput({
           <button
             type="button"
             className="input__button input__button--text"
-            aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+            aria-label={
+              visible
+                ? `Hide ${label.toLowerCase()}`
+                : `Show ${label.toLowerCase()}`
+            }
             aria-pressed={visible}
             disabled={disabled}
             onClick={() => setVisible((current) => !current)}

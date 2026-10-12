@@ -60,7 +60,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       const id = nextId.current++;
       setToasts((current) =>
         // Never a growing stack: the newest three are enough to read.
-        [...current, { id, tone, message, ...(detail ? { detail } : {}) }].slice(-3),
+        [
+          ...current,
+          { id, tone, message, ...(detail ? { detail } : {}) },
+        ].slice(-3),
       );
       timers.current.set(
         id,
@@ -94,7 +97,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         Polite, not assertive: a confirmation must never interrupt a screen
         reader mid-sentence, because the user already knows what they did.
       */}
-      <div className="toasts" role="status" aria-live="polite" aria-relevant="additions">
+      <div
+        className="toasts"
+        role="status"
+        aria-live="polite"
+        aria-relevant="additions"
+      >
         {toasts.map((toast) => (
           <div key={toast.id} className={`toast toast--${toast.tone}`}>
             <Icon
@@ -103,7 +111,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             />
             <div className="toast__body">
               <span className="toast__message">{toast.message}</span>
-              {toast.detail ? <span className="toast__detail">{toast.detail}</span> : null}
+              {toast.detail ? (
+                <span className="toast__detail">{toast.detail}</span>
+              ) : null}
             </div>
             <button
               type="button"

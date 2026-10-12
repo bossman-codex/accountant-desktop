@@ -10,7 +10,12 @@ import { FilterBar } from "../ui/FilterBar";
 import { SearchInput } from "../ui/SearchInput";
 import { SelectInput } from "../ui/SelectInput";
 import { WorkList } from "../ui/WorkList";
-import { DEMO_CURRENCY, DEMO_STATUS, statusOptions, type DemoRecord } from "./demo-data";
+import {
+  DEMO_CURRENCY,
+  DEMO_STATUS,
+  statusOptions,
+  type DemoRecord,
+} from "./demo-data";
 
 export interface DemoWorkListProps {
   records: readonly DemoRecord[];
@@ -21,7 +26,13 @@ export interface DemoWorkListProps {
 }
 
 const columns: DataTableColumn<DemoRecord>[] = [
-  { key: "reference", header: "Reference", value: (row) => row.reference, sortable: true, width: "9rem" },
+  {
+    key: "reference",
+    header: "Reference",
+    value: (row) => row.reference,
+    sortable: true,
+    width: "9rem",
+  },
   { key: "name", header: "Name", value: (row) => row.name, sortable: true },
   {
     key: "date",
@@ -35,7 +46,11 @@ const columns: DataTableColumn<DemoRecord>[] = [
     key: "status",
     header: "Status",
     value: (row) => DEMO_STATUS[row.status].label,
-    render: (row) => <StatusBadge tone={DEMO_STATUS[row.status].tone}>{DEMO_STATUS[row.status].label}</StatusBadge>,
+    render: (row) => (
+      <StatusBadge tone={DEMO_STATUS[row.status].tone}>
+        {DEMO_STATUS[row.status].label}
+      </StatusBadge>
+    ),
     sortable: true,
     width: "7rem",
   },
@@ -51,7 +66,13 @@ const columns: DataTableColumn<DemoRecord>[] = [
 ];
 
 /** Work list → record: the list is where work starts. */
-export function DemoWorkList({ records, selectedId, onSelect, onOpen, onNew }: DemoWorkListProps) {
+export function DemoWorkList({
+  records,
+  selectedId,
+  onSelect,
+  onOpen,
+  onNew,
+}: DemoWorkListProps) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<string | null>(null);
   const [fromDate, setFromDate] = useState("");
@@ -78,7 +99,12 @@ export function DemoWorkList({ records, selectedId, onSelect, onOpen, onNew }: D
       }
       toolbar={
         <>
-          <SearchInput label="Search demo records" value={query} onChange={setQuery} placeholder="Reference or name" />
+          <SearchInput
+            label="Search demo records"
+            value={query}
+            onChange={setQuery}
+            placeholder="Reference or name"
+          />
           <FilterBar
             activeCount={activeFilters}
             onClear={() => {
@@ -86,8 +112,20 @@ export function DemoWorkList({ records, selectedId, onSelect, onOpen, onNew }: D
               setFromDate("");
             }}
           >
-            <SelectInput label="Status" hideLabel value={status} onChange={setStatus} options={statusOptions} placeholder="Any status" />
-            <DateInput label="From date" hideLabel value={fromDate} onChange={setFromDate} />
+            <SelectInput
+              label="Status"
+              hideLabel
+              value={status}
+              onChange={setStatus}
+              options={statusOptions}
+              placeholder="Any status"
+            />
+            <DateInput
+              label="From date"
+              hideLabel
+              value={fromDate}
+              onChange={setFromDate}
+            />
           </FilterBar>
         </>
       }
@@ -108,7 +146,15 @@ export function DemoWorkList({ records, selectedId, onSelect, onOpen, onNew }: D
             text="Adjust the search or filters."
             size="compact"
             action={
-              <Button variant="secondary" size="sm" onClick={() => { setQuery(""); setStatus(null); setFromDate(""); }}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setQuery("");
+                  setStatus(null);
+                  setFromDate("");
+                }}
+              >
                 Clear search and filters
               </Button>
             }

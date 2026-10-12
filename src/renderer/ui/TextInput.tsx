@@ -54,7 +54,9 @@ export function TextInput({
       help={help}
       error={error}
       hideLabel={hideLabel}
-      className={[variant === "cell" ? "field--cell" : "", className].filter(Boolean).join(" ")}
+      className={[variant === "cell" ? "field--cell" : "", className]
+        .filter(Boolean)
+        .join(" ")}
     >
       {(control) => (
         <span className={`input${disabled ? " input--disabled" : ""}`}>

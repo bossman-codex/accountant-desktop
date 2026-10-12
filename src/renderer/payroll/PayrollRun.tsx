@@ -1,6 +1,9 @@
 import { useState } from "react";
 import type { ApiError } from "../../shared/ipc.types";
-import type { PayrollEmployeeResult, Payslip } from "../../shared/payroll.types";
+import type {
+  PayrollEmployeeResult,
+  Payslip,
+} from "../../shared/payroll.types";
 import { useIdentity } from "../app/identity";
 import { moduleRoute, navigate, recordRoute } from "../app/router";
 import { Button } from "../components/Button";
@@ -19,7 +22,10 @@ import { ErrorNotice, LoadOrError } from "../books/components";
 import { money, shortDate, today } from "../books/format";
 import { useDesktop, useQuery } from "../books/hooks";
 
-const STATUS_TONE: Record<string, "neutral" | "info" | "success" | "warning" | "danger"> = {
+const STATUS_TONE: Record<
+  string,
+  "neutral" | "info" | "success" | "warning" | "danger"
+> = {
   draft: "neutral",
   calculated: "info",
   requires_review: "warning",
@@ -85,7 +91,10 @@ const resultRow = (result: PayrollEmployeeResult): StatementRow => ({
 export function PayrollRunWorkspace({ runId }: { runId: string }) {
   const desktop = useDesktop();
   const { can } = useIdentity();
-  const query = useQuery(desktop ? () => desktop.payroll.runs.get(runId) : null, `payroll:run:${runId}`);
+  const query = useQuery(
+    desktop ? () => desktop.payroll.runs.get(runId) : null,
+    `payroll:run:${runId}`,
+  );
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<ApiError | string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -100,9 +109,17 @@ export function PayrollRunWorkspace({ runId }: { runId: string }) {
   if (query.status !== "ready" || !query.data)
     return (
       <div className="page">
-        <RecordHeader title="Payroll run" back={{ label: "Payroll", onSelect: back }} />
+        <RecordHeader
+          title="Payroll run"
+          back={{ label: "Payroll", onSelect: back }}
+        />
         <div className="books-body">
-          <LoadOrError status={query.status} error={query.error} onRetry={query.reload} noun="payroll run" />
+          <LoadOrError
+            status={query.status}
+            error={query.error}
+            onRetry={query.reload}
+            noun="payroll run"
+          />
         </div>
       </div>
     );
@@ -112,7 +129,12 @@ export function PayrollRunWorkspace({ runId }: { runId: string }) {
   const employees = result?.employees ?? [];
   const reviewing = employees.filter((e) => e.requiresReview);
 
-  const act = async (work: () => Promise<{ ok: true; data: unknown } | { ok: false; error: ApiError }>, done: string) => {
+  const act = async (
+    work: () => Promise<
+      { ok: true; data: unknown } | { ok: false; error: ApiError }
+    >,
+    done: string,
+  ) => {
     if (!desktop || busy) return;
     setBusy(true);
     setFailure(null);
@@ -135,38 +157,97 @@ export function PayrollRunWorkspace({ runId }: { runId: string }) {
       <RecordHeader
         title={run.name}
         subtitle={`${shortDate(run.periodStart)} to ${shortDate(run.periodEnd)} · paid ${shortDate(run.paymentDate)}`}
-        status={<StatusBadge tone={STATUS_TONE[run.status] ?? "neutral"}>{STATUS_LABEL[run.status] ?? run.status}</StatusBadge>}
+        status={
+          <StatusBadge tone={STATUS_TONE[run.status] ?? "neutral"}>
+            {STATUS_LABEL[run.status] ?? run.status}
+          </StatusBadge>
+        }
         back={{ label: "Payroll", onSelect: back }}
         meta={
           <span className="books-meta">
             {employees.length} employee{employees.length === 1 ? "" : "s"}
-            {run.journalId ? <> · <a href={recordRoute("journal", run.journalId)}>Open journal</a></> : null}
-            {run.reversalJournalId ? <> · <a href={recordRoute("journal", run.reversalJournalId)}>Reversal journal</a></> : null}
+            {run.journalId ? (
+              <>
+                {" "}
+                ·{" "}
+                <a href={recordRoute("journal", run.journalId)}>Open journal</a>
+              </>
+            ) : null}
+            {run.reversalJournalId ? (
+              <>
+                {" "}
+                ·{" "}
+                <a href={recordRoute("journal", run.reversalJournalId)}>
+                  Reversal journal
+                </a>
+              </>
+            ) : null}
           </span>
         }
         actions={
           manage ? (
             <div className="record-toolbar">
-              {["draft", "calculated", "requires_review"].includes(run.status) ? (
-                <Button variant="secondary" size="sm" disabled={busy} onClick={() => void act(() => desktop!.payroll.runs.calculate(runId), "Calculated.")}>
+              {["draft", "calculated", "requires_review"].includes(
+                run.status,
+              ) ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() =>
+                    void act(
+                      () => desktop!.payroll.runs.calculate(runId),
+                      "Calculated.",
+                    )
+                  }
+                >
                   {run.status === "draft" ? "Calculate" : "Calculate again"}
                 </Button>
               ) : null}
               {run.status === "calculated" && !result?.requiresReview ? (
-                <Button variant="secondary" size="sm" disabled={busy} onClick={() => setApproving(true)}>Approve…</Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => setApproving(true)}
+                >
+                  Approve…
+                </Button>
               ) : null}
               {run.status === "approved" ? (
-                <Button variant="primary" size="sm" disabled={busy} onClick={() => setPosting(true)}>Post to ledger…</Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => setPosting(true)}
+                >
+                  Post to ledger…
+                </Button>
               ) : null}
             </div>
           ) : undefined
         }
       />
       <div className="books-body">
-        {notice ? <InlineNotice tone="info" title={notice} actions={<Button variant="ghost" size="sm" onClick={() => setNotice(null)}>Dismiss</Button>} /> : null}
-        {failure ? <ErrorNotice error={failure} onDismiss={() => setFailure(null)} /> : null}
+        {notice ? (
+          <InlineNotice
+            tone="info"
+            title={notice}
+            actions={
+              <Button variant="ghost" size="sm" onClick={() => setNotice(null)}>
+                Dismiss
+              </Button>
+            }
+          />
+        ) : null}
+        {failure ? (
+          <ErrorNotice error={failure} onDismiss={() => setFailure(null)} />
+        ) : null}
         {result?.reviewReasons.length ? (
-          <InlineNotice tone="warning" title={`This run needs attention: ${result.reviewReasons.join("; ")}`} />
+          <InlineNotice
+            tone="warning"
+            title={`This run needs attention: ${result.reviewReasons.join("; ")}`}
+          />
         ) : null}
         {!result ? (
           <InlineNotice
@@ -180,17 +261,26 @@ export function PayrollRunWorkspace({ runId }: { runId: string }) {
           rows={employees.map(resultRow)}
           height={STATEMENT_HEIGHT}
           onOpenRow={(row) => void openPayslip(row.id)}
-          rowErrors={Object.fromEntries(reviewing.map((e) => [e.employeeId, e.reviewReasons.join("; ") || "Needs review."]))}
+          rowErrors={Object.fromEntries(
+            reviewing.map((e) => [
+              e.employeeId,
+              e.reviewReasons.join("; ") || "Needs review.",
+            ]),
+          )}
           emptyMessage="Nothing calculated yet."
           status={
             <>
               <span>Double-click an employee for the payslip.</span>
               {reviewing.length ? (
                 <span className="sheet__status-errors">
-                  {reviewing.length === 1 ? "1 employee needs review" : `${reviewing.length} employees need review`}
+                  {reviewing.length === 1
+                    ? "1 employee needs review"
+                    : `${reviewing.length} employees need review`}
                 </span>
               ) : result ? (
-                <span className="sheet__status-ok">Net pay {money(result.netPay ?? "0")}</span>
+                <span className="sheet__status-ok">
+                  Net pay {money(result.netPay ?? "0")}
+                </span>
               ) : null}
             </>
           }
@@ -204,12 +294,25 @@ export function PayrollRunWorkspace({ runId }: { runId: string }) {
         dismissible
         footer={
           <>
-            <Button variant="secondary" onClick={() => setApproving(false)} disabled={busy}>Cancel</Button>
+            <Button
+              variant="secondary"
+              onClick={() => setApproving(false)}
+              disabled={busy}
+            >
+              Cancel
+            </Button>
             <Button
               variant="primary"
               disabled={busy || !reason.trim()}
               onClick={() =>
-                void act(() => desktop!.payroll.runs.approve({ id: runId, reason: reason.trim() }), "Approved.").then(() => setApproving(false))
+                void act(
+                  () =>
+                    desktop!.payroll.runs.approve({
+                      id: runId,
+                      reason: reason.trim(),
+                    }),
+                  "Approved.",
+                ).then(() => setApproving(false))
               }
             >
               Approve
@@ -218,7 +321,13 @@ export function PayrollRunWorkspace({ runId }: { runId: string }) {
         }
       >
         <div className="identity-form">
-          <TextInput label="Reason" value={reason} onChange={setReason} required maxLength={2000} />
+          <TextInput
+            label="Reason"
+            value={reason}
+            onChange={setReason}
+            required
+            maxLength={2000}
+          />
         </div>
       </Dialog>
       <Dialog
@@ -229,11 +338,22 @@ export function PayrollRunWorkspace({ runId }: { runId: string }) {
         dismissible
         footer={
           <>
-            <Button variant="secondary" onClick={() => setPosting(false)} disabled={busy}>Cancel</Button>
+            <Button
+              variant="secondary"
+              onClick={() => setPosting(false)}
+              disabled={busy}
+            >
+              Cancel
+            </Button>
             <Button
               variant="primary"
               disabled={busy}
-              onClick={() => void act(() => desktop!.payroll.runs.post({ id: runId, postingDate }), "Posted to the ledger.").then(() => setPosting(false))}
+              onClick={() =>
+                void act(
+                  () => desktop!.payroll.runs.post({ id: runId, postingDate }),
+                  "Posted to the ledger.",
+                ).then(() => setPosting(false))
+              }
             >
               Post
             </Button>
@@ -241,22 +361,44 @@ export function PayrollRunWorkspace({ runId }: { runId: string }) {
         }
       >
         <div className="identity-form">
-          <DateInput label="Posting date" value={postingDate} onChange={(v) => v && setPostingDate(v)} required />
+          <DateInput
+            label="Posting date"
+            value={postingDate}
+            onChange={(v) => v && setPostingDate(v)}
+            required
+          />
         </div>
       </Dialog>
       <Dialog
         open={!!payslip}
         onClose={() => setPayslip(null)}
-        title={payslip ? `${payslip.employee.employeeNumber} — ${payslip.employee.firstName} ${payslip.employee.lastName}` : "Payslip"}
-        description={payslip ? `${shortDate(payslip.periodStart)} to ${shortDate(payslip.periodEnd)}` : undefined}
+        title={
+          payslip
+            ? `${payslip.employee.employeeNumber} — ${payslip.employee.firstName} ${payslip.employee.lastName}`
+            : "Payslip"
+        }
+        description={
+          payslip
+            ? `${shortDate(payslip.periodStart)} to ${shortDate(payslip.periodEnd)}`
+            : undefined
+        }
         dismissible
         size="md"
-        footer={<Button variant="secondary" onClick={() => setPayslip(null)}>Close</Button>}
+        footer={
+          <Button variant="secondary" onClick={() => setPayslip(null)}>
+            Close
+          </Button>
+        }
       >
         {payslip ? (
           <table className="ledger-table" aria-label="Payslip lines">
             <thead>
-              <tr><th>Code</th><th>Item</th><th>Type</th><th className="num">Amount</th></tr>
+              <tr>
+                <th>Code</th>
+                <th>Item</th>
+                <th>Type</th>
+                <th className="num">Amount</th>
+              </tr>
             </thead>
             <tbody>
               {payslip.lines.map((line) => (
@@ -269,9 +411,20 @@ export function PayrollRunWorkspace({ runId }: { runId: string }) {
               ))}
             </tbody>
             <tfoot>
-              <tr><td colSpan={3}>Gross earnings</td><td className="num">{money(payslip.grossEarnings)}</td></tr>
-              <tr><td colSpan={3}>Statutory deductions</td><td className="num">{money(payslip.statutoryDeductions ?? "0")}</td></tr>
-              <tr><td colSpan={3}>Net pay</td><td className="num">{money(payslip.netPay ?? "0")}</td></tr>
+              <tr>
+                <td colSpan={3}>Gross earnings</td>
+                <td className="num">{money(payslip.grossEarnings)}</td>
+              </tr>
+              <tr>
+                <td colSpan={3}>Statutory deductions</td>
+                <td className="num">
+                  {money(payslip.statutoryDeductions ?? "0")}
+                </td>
+              </tr>
+              <tr>
+                <td colSpan={3}>Net pay</td>
+                <td className="num">{money(payslip.netPay ?? "0")}</td>
+              </tr>
             </tfoot>
           </table>
         ) : null}

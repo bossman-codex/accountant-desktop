@@ -19,7 +19,11 @@ import { money, shortDate, today } from "../books/format";
 import { RegisterPage } from "../books/RegisterPage";
 import { useDebounced, useDesktop, useOrgKey, useQuery } from "../books/hooks";
 import { NewRunDialog } from "./NewRunDialog";
-import { AssignmentForm, ComponentForm, EmployeeForm } from "./forms/PayrollForms";
+import {
+  AssignmentForm,
+  ComponentForm,
+  EmployeeForm,
+} from "./forms/PayrollForms";
 
 type Tab = "employees" | "components" | "setup" | "runs";
 
@@ -40,7 +44,11 @@ const TABS: Array<{ id: Tab; label: string }> = [
 export function PayrollWorkspace() {
   const [tab, setTab] = useState<Tab>("employees");
   const switcher = (
-    <div className="register__switch" role="radiogroup" aria-label="Payroll area">
+    <div
+      className="register__switch"
+      role="radiogroup"
+      aria-label="Payroll area"
+    >
       {TABS.map((item) => (
         <button
           key={item.id}
@@ -66,13 +74,23 @@ const STATUS_TONES: Record<string, "success" | "neutral" | "warning"> = {
   inactive: "neutral",
   terminated: "warning",
 };
-const STATUS_LABEL: Record<string, string> = { active: "Active", inactive: "Inactive", terminated: "Terminated" };
+const STATUS_LABEL: Record<string, string> = {
+  active: "Active",
+  inactive: "Inactive",
+  terminated: "Terminated",
+};
 
 function useEmployees(status?: "active") {
   const desktop = useDesktop();
   const orgKey = useOrgKey();
   return useQuery(
-    desktop ? () => desktop.payroll.employees.list({ limit: 200, ...(status ? { status } : {}) }) : null,
+    desktop
+      ? () =>
+          desktop.payroll.employees.list({
+            limit: 200,
+            ...(status ? { status } : {}),
+          })
+      : null,
     `${orgKey}:payroll:employees:${status ?? "all"}`,
   );
 }
@@ -80,7 +98,10 @@ function useEmployees(status?: "active") {
 function useComponents() {
   const desktop = useDesktop();
   const orgKey = useOrgKey();
-  return useQuery(desktop ? () => desktop.payroll.components.list({ limit: 500 }) : null, `${orgKey}:payroll:components`);
+  return useQuery(
+    desktop ? () => desktop.payroll.components.list({ limit: 500 }) : null,
+    `${orgKey}:payroll:components`,
+  );
 }
 
 // ---- Employees ----------------------------------------------------------------
@@ -94,25 +115,69 @@ function EmployeesTab({ switcher }: { switcher: ReactNode }) {
   const [open, setOpen] = useState(false);
   const debounced = useDebounced(search.trim(), 250);
   const list = useQuery(
-    desktop ? () => desktop.payroll.employees.list({ limit: 200, ...(debounced ? { search: debounced } : {}) }) : null,
+    desktop
+      ? () =>
+          desktop.payroll.employees.list({
+            limit: 200,
+            ...(debounced ? { search: debounced } : {}),
+          })
+      : null,
     `${orgKey}:payroll:employees:search:${debounced}`,
   );
   const employees = list.data?.items ?? [];
   const manage = can("payroll.manage") && !!desktop;
 
   const columns: DataTableColumn<Employee>[] = [
-    { key: "number", header: "Employee no", width: "9rem", value: (e) => e.employeeNumber, sortable: true },
-    { key: "name", header: "Name", value: (e) => `${e.firstName} ${e.lastName}`, sortable: true },
-    { key: "email", header: "Email", width: "14rem", value: (e) => e.email ?? "" },
-    { key: "phone", header: "Phone", width: "10rem", value: (e) => e.phone ?? "" },
-    { key: "hire", header: "Hire date", width: "8rem", value: (e) => e.hireDate, render: (e) => shortDate(e.hireDate), sortable: true },
-    { key: "termination", header: "Termination", width: "8rem", value: (e) => e.terminationDate ?? "", render: (e) => shortDate(e.terminationDate) },
+    {
+      key: "number",
+      header: "Employee no",
+      width: "9rem",
+      value: (e) => e.employeeNumber,
+      sortable: true,
+    },
+    {
+      key: "name",
+      header: "Name",
+      value: (e) => `${e.firstName} ${e.lastName}`,
+      sortable: true,
+    },
+    {
+      key: "email",
+      header: "Email",
+      width: "14rem",
+      value: (e) => e.email ?? "",
+    },
+    {
+      key: "phone",
+      header: "Phone",
+      width: "10rem",
+      value: (e) => e.phone ?? "",
+    },
+    {
+      key: "hire",
+      header: "Hire date",
+      width: "8rem",
+      value: (e) => e.hireDate,
+      render: (e) => shortDate(e.hireDate),
+      sortable: true,
+    },
+    {
+      key: "termination",
+      header: "Termination",
+      width: "8rem",
+      value: (e) => e.terminationDate ?? "",
+      render: (e) => shortDate(e.terminationDate),
+    },
     {
       key: "status",
       header: "Status",
       width: "7rem",
       value: (e) => e.employmentStatus,
-      render: (e) => <StatusBadge tone={STATUS_TONES[e.employmentStatus] ?? "neutral"}>{STATUS_LABEL[e.employmentStatus] ?? e.employmentStatus}</StatusBadge>,
+      render: (e) => (
+        <StatusBadge tone={STATUS_TONES[e.employmentStatus] ?? "neutral"}>
+          {STATUS_LABEL[e.employmentStatus] ?? e.employmentStatus}
+        </StatusBadge>
+      ),
     },
   ];
 
@@ -126,9 +191,20 @@ function EmployeesTab({ switcher }: { switcher: ReactNode }) {
         items={employees}
         itemId={(e) => e.id}
         loading={list.status === "loading"}
-        error={list.status === "error" ? <LoadOrError status={list.status} error={list.error} onRetry={list.reload} noun="employees" /> : null}
+        error={
+          list.status === "error" ? (
+            <LoadOrError
+              status={list.status}
+              error={list.error}
+              onRetry={list.reload}
+              noun="employees"
+            />
+          ) : null
+        }
         empty="No employees yet. Add the first person with New employee."
-        {...(manage ? { onOpen: (employee: Employee) => setEditing(employee) } : {})}
+        {...(manage
+          ? { onOpen: (employee: Employee) => setEditing(employee) }
+          : {})}
         onChanged={list.reload}
         primary={
           manage ? (
@@ -137,8 +213,17 @@ function EmployeesTab({ switcher }: { switcher: ReactNode }) {
             </Button>
           ) : null
         }
-        filters={<SearchInput label="Search employees" placeholder="Number, name or email" value={search} onChange={setSearch} />}
-        status={manage ? <span>Open an employee to edit their details.</span> : null}
+        filters={
+          <SearchInput
+            label="Search employees"
+            placeholder="Number, name or email"
+            value={search}
+            onChange={setSearch}
+          />
+        }
+        status={
+          manage ? <span>Open an employee to edit their details.</span> : null
+        }
       />
       <EmployeeForm
         open={open || editing !== null}
@@ -175,13 +260,47 @@ function ComponentsTab({ switcher }: { switcher: ReactNode }) {
   const manage = can("payroll.manage") && !!desktop;
 
   const columns: DataTableColumn<PayrollComponent>[] = [
-    { key: "code", header: "Code", width: "9rem", value: (c) => c.code, sortable: true },
+    {
+      key: "code",
+      header: "Code",
+      width: "9rem",
+      value: (c) => c.code,
+      sortable: true,
+    },
     { key: "name", header: "Name", value: (c) => c.name, sortable: true },
-    { key: "type", header: "Type", width: "13rem", value: (c) => COMPONENT_TYPE_LABEL[c.componentType] ?? c.componentType },
-    { key: "calculation", header: "Worked out as", width: "10rem", value: (c) => (c.calculationType === "percentage" ? "Percentage" : "Fixed amount") },
-    { key: "statutory", header: "Statutory", width: "7rem", value: (c) => (c.isStatutory ? "Yes" : "No") },
-    { key: "from", header: "In force from", width: "9rem", value: (c) => c.effectiveFrom ?? "", render: (c) => shortDate(c.effectiveFrom) },
-    { key: "to", header: "Until", width: "8rem", value: (c) => c.effectiveTo ?? "", render: (c) => shortDate(c.effectiveTo) },
+    {
+      key: "type",
+      header: "Type",
+      width: "13rem",
+      value: (c) => COMPONENT_TYPE_LABEL[c.componentType] ?? c.componentType,
+    },
+    {
+      key: "calculation",
+      header: "Worked out as",
+      width: "10rem",
+      value: (c) =>
+        c.calculationType === "percentage" ? "Percentage" : "Fixed amount",
+    },
+    {
+      key: "statutory",
+      header: "Statutory",
+      width: "7rem",
+      value: (c) => (c.isStatutory ? "Yes" : "No"),
+    },
+    {
+      key: "from",
+      header: "In force from",
+      width: "9rem",
+      value: (c) => c.effectiveFrom ?? "",
+      render: (c) => shortDate(c.effectiveFrom),
+    },
+    {
+      key: "to",
+      header: "Until",
+      width: "8rem",
+      value: (c) => c.effectiveTo ?? "",
+      render: (c) => shortDate(c.effectiveTo),
+    },
   ];
 
   return (
@@ -194,12 +313,25 @@ function ComponentsTab({ switcher }: { switcher: ReactNode }) {
         items={components}
         itemId={(c) => c.id}
         loading={list.status === "loading"}
-        error={list.status === "error" ? <LoadOrError status={list.status} error={list.error} onRetry={list.reload} noun="pay components" /> : null}
+        error={
+          list.status === "error" ? (
+            <LoadOrError
+              status={list.status}
+              error={list.error}
+              onRetry={list.reload}
+              noun="pay components"
+            />
+          ) : null
+        }
         empty="No pay components yet. Basic, Housing, PAYE and pension are what pay is made of."
         onChanged={list.reload}
         primary={
           manage ? (
-            <Button variant="primary" size="sm" onClick={() => setCreating(true)}>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setCreating(true)}
+            >
               New component
             </Button>
           ) : null
@@ -228,21 +360,74 @@ function PaySetupTab({ switcher }: { switcher: ReactNode }) {
   const [onlyCurrent, setOnlyCurrent] = useState("current");
   const [creating, setCreating] = useState(false);
   const list = useQuery(
-    desktop ? () => desktop.payroll.assignments.list({ limit: 500, ...(onlyCurrent === "current" ? { onDate: today() } : {}) }) : null,
+    desktop
+      ? () =>
+          desktop.payroll.assignments.list({
+            limit: 500,
+            ...(onlyCurrent === "current" ? { onDate: today() } : {}),
+          })
+      : null,
     `${orgKey}:payroll:assignments:${onlyCurrent}`,
   );
   const assignments = list.data?.items ?? [];
   const manage = can("payroll.manage") && !!desktop;
 
   const columns: DataTableColumn<PayrollAssignment>[] = [
-    { key: "number", header: "Employee no", width: "9rem", value: (a) => a.employeeNumber, sortable: true },
-    { key: "employee", header: "Employee", value: (a) => a.employeeName, sortable: true },
-    { key: "component", header: "Component", width: "14rem", value: (a) => `${a.code} — ${a.name}` },
-    { key: "type", header: "Type", width: "12rem", value: (a) => COMPONENT_TYPE_LABEL[a.componentType] ?? a.componentType },
-    { key: "amount", header: "Amount", numeric: true, width: "9rem", value: (a) => (a.percentage ? "" : a.amount), render: (a) => (a.percentage ? "" : money(a.amount)) },
-    { key: "percentage", header: "Percent", numeric: true, width: "7rem", value: (a) => a.percentage ?? "", render: (a) => (a.percentage ? `${a.percentage}%` : "") },
-    { key: "from", header: "From", width: "8rem", value: (a) => a.effectiveFrom, render: (a) => shortDate(a.effectiveFrom) },
-    { key: "to", header: "Until", width: "8rem", value: (a) => a.effectiveTo ?? "", render: (a) => shortDate(a.effectiveTo) },
+    {
+      key: "number",
+      header: "Employee no",
+      width: "9rem",
+      value: (a) => a.employeeNumber,
+      sortable: true,
+    },
+    {
+      key: "employee",
+      header: "Employee",
+      value: (a) => a.employeeName,
+      sortable: true,
+    },
+    {
+      key: "component",
+      header: "Component",
+      width: "14rem",
+      value: (a) => `${a.code} — ${a.name}`,
+    },
+    {
+      key: "type",
+      header: "Type",
+      width: "12rem",
+      value: (a) => COMPONENT_TYPE_LABEL[a.componentType] ?? a.componentType,
+    },
+    {
+      key: "amount",
+      header: "Amount",
+      numeric: true,
+      width: "9rem",
+      value: (a) => (a.percentage ? "" : a.amount),
+      render: (a) => (a.percentage ? "" : money(a.amount)),
+    },
+    {
+      key: "percentage",
+      header: "Percent",
+      numeric: true,
+      width: "7rem",
+      value: (a) => a.percentage ?? "",
+      render: (a) => (a.percentage ? `${a.percentage}%` : ""),
+    },
+    {
+      key: "from",
+      header: "From",
+      width: "8rem",
+      value: (a) => a.effectiveFrom,
+      render: (a) => shortDate(a.effectiveFrom),
+    },
+    {
+      key: "to",
+      header: "Until",
+      width: "8rem",
+      value: (a) => a.effectiveTo ?? "",
+      render: (a) => shortDate(a.effectiveTo),
+    },
   ];
 
   return (
@@ -255,7 +440,16 @@ function PaySetupTab({ switcher }: { switcher: ReactNode }) {
         items={assignments}
         itemId={(a) => a.id}
         loading={list.status === "loading"}
-        error={list.status === "error" ? <LoadOrError status={list.status} error={list.error} onRetry={list.reload} noun="pay setup" /> : null}
+        error={
+          list.status === "error" ? (
+            <LoadOrError
+              status={list.status}
+              error={list.error}
+              onRetry={list.reload}
+              noun="pay setup"
+            />
+          ) : null
+        }
         empty="Nothing set up yet. Add what each employee is entitled to."
         onChanged={() => {
           list.reload();
@@ -263,7 +457,11 @@ function PaySetupTab({ switcher }: { switcher: ReactNode }) {
         }}
         primary={
           manage ? (
-            <Button variant="primary" size="sm" onClick={() => setCreating(true)}>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setCreating(true)}
+            >
               New pay setup line
             </Button>
           ) : null
@@ -308,7 +506,10 @@ const RUN_STATUS_LABEL: Record<string, string> = {
   reversed: "Reversed",
 };
 
-const RUN_STATUS_TONES: Record<string, "neutral" | "info" | "warning" | "success"> = {
+const RUN_STATUS_TONES: Record<
+  string,
+  "neutral" | "info" | "warning" | "success"
+> = {
   draft: "neutral",
   calculated: "info",
   requires_review: "warning",
@@ -343,18 +544,61 @@ function RunsTab({ switcher }: { switcher: ReactNode }) {
 
   const columns: DataTableColumn<PayrollRunSummary>[] = [
     { key: "name", header: "Run", value: (r) => r.name, sortable: true },
-    { key: "start", header: "From", width: "8rem", value: (r) => r.startDate, render: (r) => shortDate(r.startDate), sortable: true },
-    { key: "end", header: "To", width: "8rem", value: (r) => r.endDate, render: (r) => shortDate(r.endDate) },
-    { key: "payment", header: "Payment date", width: "9rem", value: (r) => r.paymentDate, render: (r) => shortDate(r.paymentDate) },
-    { key: "employees", header: "Employees", numeric: true, width: "7rem", value: (r) => r.employeeCount },
-    { key: "gross", header: "Gross", numeric: true, width: "10rem", value: (r) => r.grossEarnings, render: (r) => money(r.grossEarnings) },
-    { key: "net", header: "Net pay", numeric: true, width: "10rem", value: (r) => r.netPay, render: (r) => money(r.netPay) },
+    {
+      key: "start",
+      header: "From",
+      width: "8rem",
+      value: (r) => r.startDate,
+      render: (r) => shortDate(r.startDate),
+      sortable: true,
+    },
+    {
+      key: "end",
+      header: "To",
+      width: "8rem",
+      value: (r) => r.endDate,
+      render: (r) => shortDate(r.endDate),
+    },
+    {
+      key: "payment",
+      header: "Payment date",
+      width: "9rem",
+      value: (r) => r.paymentDate,
+      render: (r) => shortDate(r.paymentDate),
+    },
+    {
+      key: "employees",
+      header: "Employees",
+      numeric: true,
+      width: "7rem",
+      value: (r) => r.employeeCount,
+    },
+    {
+      key: "gross",
+      header: "Gross",
+      numeric: true,
+      width: "10rem",
+      value: (r) => r.grossEarnings,
+      render: (r) => money(r.grossEarnings),
+    },
+    {
+      key: "net",
+      header: "Net pay",
+      numeric: true,
+      width: "10rem",
+      value: (r) => r.netPay,
+      render: (r) => money(r.netPay),
+    },
     {
       key: "status",
       header: "Status",
       width: "9rem",
       value: (r) => r.status,
-      render: (r) => <StatusBadge tone={RUN_STATUS_TONES[r.status] ?? "neutral"}>{RUN_STATUS_LABEL[r.status] ?? r.status}</StatusBadge>,
+      render: (r) => (
+        <StatusBadge tone={RUN_STATUS_TONES[r.status] ?? "neutral"}>
+          {RUN_STATUS_LABEL[r.status] ?? r.status}
+        </StatusBadge>
+      ),
     },
   ];
 
@@ -368,13 +612,26 @@ function RunsTab({ switcher }: { switcher: ReactNode }) {
         items={runs}
         itemId={(r) => r.id}
         loading={list.status === "loading"}
-        error={list.status === "error" ? <LoadOrError status={list.status} error={list.error} onRetry={list.reload} noun="payroll runs" /> : null}
+        error={
+          list.status === "error" ? (
+            <LoadOrError
+              status={list.status}
+              error={list.error}
+              onRetry={list.reload}
+              noun="payroll runs"
+            />
+          ) : null
+        }
         empty={`No payroll runs from ${shortDate(period.fromDate)} to ${shortDate(period.toDate)}.`}
         onOpen={(r) => navigate(recordRoute("payroll", r.id))}
         onChanged={list.reload}
         primary={
           can("payroll.manage") ? (
-            <Button variant="primary" size="sm" onClick={() => setCreating(true)}>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setCreating(true)}
+            >
               New run…
             </Button>
           ) : null
@@ -384,7 +641,9 @@ function RunsTab({ switcher }: { switcher: ReactNode }) {
             label="Status"
             hideLabel
             value={status}
-            onChange={(v) => setStatus((v ?? "all") as PayrollRunStatus | "all")}
+            onChange={(v) =>
+              setStatus((v ?? "all") as PayrollRunStatus | "all")
+            }
             options={[
               { value: "all", label: "All statuses" },
               { value: "draft", label: "Draft" },

@@ -26,7 +26,11 @@ function formatTime(value: Date | null): string {
  * Minimal Home used to judge the shell: header, toolbar, empty state, and a
  * restrained notice when the API cannot be reached. No accounting content.
  */
-export function HomePage({ connection, startup, onCheckConnection }: HomePageProps) {
+export function HomePage({
+  connection,
+  startup,
+  onCheckConnection,
+}: HomePageProps) {
   const checking = connection.status === "checking";
   const development = startup.environment === "development";
   return (
@@ -34,7 +38,12 @@ export function HomePage({ connection, startup, onCheckConnection }: HomePagePro
       <PageHeader
         title="Home"
         actions={
-          <Button variant="secondary" size="sm" onClick={onCheckConnection} disabled={checking}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onCheckConnection}
+            disabled={checking}
+          >
             {checking ? "Checking…" : "Check connection"}
           </Button>
         }

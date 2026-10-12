@@ -76,10 +76,14 @@ export function DateInput({
       help={help}
       error={error}
       hideLabel={hideLabel}
-      className={[variant === "cell" ? "field--cell" : "", className].filter(Boolean).join(" ")}
+      className={[variant === "cell" ? "field--cell" : "", className]
+        .filter(Boolean)
+        .join(" ")}
     >
       {(control) => (
-        <span className={`input input--date${disabled ? " input--disabled" : ""}`}>
+        <span
+          className={`input input--date${disabled ? " input--disabled" : ""}`}
+        >
           <input
             {...control}
             {...rest}

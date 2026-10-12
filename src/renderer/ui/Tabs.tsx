@@ -25,7 +25,14 @@ export const panelId = (prefix: string, id: string) => `${prefix}-panel-${id}`;
  * Compact workspace tabs with WAI-ARIA tab semantics. Arrow Left/Right,
  * Home and End move between tabs and activate them; no page reload.
  */
-export function Tabs({ tabs, value, onChange, label, idPrefix = "tabs", className }: TabsProps) {
+export function Tabs({
+  tabs,
+  value,
+  onChange,
+  label,
+  idPrefix = "tabs",
+  className,
+}: TabsProps) {
   const listRef = useRef<HTMLDivElement>(null);
 
   const move = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -79,7 +86,9 @@ export function Tabs({ tabs, value, onChange, label, idPrefix = "tabs", classNam
             onClick={() => onChange(tab.id)}
           >
             {tab.label}
-            {tab.count !== undefined ? <span className="tabs__count">{tab.count}</span> : null}
+            {tab.count !== undefined ? (
+              <span className="tabs__count">{tab.count}</span>
+            ) : null}
           </button>
         );
       })}
@@ -95,7 +104,13 @@ export interface TabPanelProps {
   className?: string;
 }
 
-export function TabPanel({ id, active, idPrefix = "tabs", children, className }: TabPanelProps) {
+export function TabPanel({
+  id,
+  active,
+  idPrefix = "tabs",
+  children,
+  className,
+}: TabPanelProps) {
   if (!active) return null;
   return (
     <div

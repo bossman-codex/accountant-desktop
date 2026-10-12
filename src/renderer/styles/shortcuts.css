@@ -1,0 +1,104 @@
+/* Page shortcuts stay compact and scan like an index, not dashboard cards. */
+.shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.shortcut-link {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 42px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: var(--text-label);
+  text-decoration: none;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+.shortcut-link:hover {
+  border-color: var(--color-primary);
+  background: var(--color-surface-muted);
+}
+.shortcut-link__icon {
+  color: var(--color-primary);
+}
+.shortcut-link__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shortcut-link__arrow {
+  color: var(--color-text-muted);
+}
+
+.shortcuts-page {
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-7) var(--space-8);
+}
+.shortcuts-page__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.shortcuts-page__header h1 {
+  margin: 0;
+  color: var(--color-text);
+  font: var(--text-display);
+  letter-spacing: -0.015em;
+}
+.shortcuts-page__header p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-body);
+}
+.shortcut-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-7);
+}
+.shortcut-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.shortcut-group h2 {
+  margin: 0;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  font: var(--text-card-title);
+}
+.shortcut-group .shortcut-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 1100px) {
+  .shortcut-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shortcut-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .shortcuts-page {
+    padding-inline: var(--space-5);
+  }
+  .shortcut-grid,
+  .shortcut-group .shortcut-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

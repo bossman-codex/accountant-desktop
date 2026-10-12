@@ -23,7 +23,11 @@ export function FilterBar({
   className,
 }: FilterBarProps) {
   return (
-    <div role="group" aria-label={label} className={["filterbar", className].filter(Boolean).join(" ")}>
+    <div
+      role="group"
+      aria-label={label}
+      className={["filterbar", className].filter(Boolean).join(" ")}
+    >
       {children}
       {onClear ? (
         <Button

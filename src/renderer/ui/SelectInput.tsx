@@ -55,10 +55,14 @@ export function SelectInput({
       help={help}
       error={error}
       hideLabel={hideLabel}
-      className={[variant === "cell" ? "field--cell" : "", className].filter(Boolean).join(" ")}
+      className={[variant === "cell" ? "field--cell" : "", className]
+        .filter(Boolean)
+        .join(" ")}
     >
       {(control) => (
-        <span className={`input input--select${disabled ? " input--disabled" : ""}`}>
+        <span
+          className={`input input--select${disabled ? " input--disabled" : ""}`}
+        >
           <select
             {...control}
             {...rest}
@@ -66,12 +70,20 @@ export function SelectInput({
             className="input__control"
             value={value ?? ""}
             disabled={disabled}
-            onChange={(event) => onChange(event.target.value === "" ? null : event.target.value)}
+            onChange={(event) =>
+              onChange(event.target.value === "" ? null : event.target.value)
+            }
             onKeyDown={onKeyDown}
           >
-            {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
+            {placeholder !== undefined ? (
+              <option value="">{placeholder}</option>
+            ) : null}
             {options.map((option) => (
-              <option key={option.value} value={option.value} disabled={option.disabled}>
+              <option
+                key={option.value}
+                value={option.value}
+                disabled={option.disabled}
+              >
                 {option.label}
               </option>
             ))}

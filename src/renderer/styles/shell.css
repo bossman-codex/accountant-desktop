@@ -1,362 +1,275 @@
-/* Application frame: top bar, sidebar and scrolling workspace. */
+/* Full-width application frame: primary top navigation, context row, workspace. */
 .app-shell {
   display: grid;
-  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-  grid-template-rows: var(--topbar-height) minmax(0, 1fr);
-  grid-template-areas:
-    "sidebar topbar"
-    "sidebar workspace";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--topbar-height) 40px minmax(0, 1fr);
+  grid-template-areas: "topbar" "contextbar" "workspace";
   height: 100%;
   min-width: 0;
   overflow: hidden;
   background: var(--color-app-bg);
 }
 
-@media (max-width: 1023px) {
-  .app-shell {
-    grid-template-columns: var(--sidebar-width-narrow) minmax(0, 1fr);
-  }
-}
-
-/* ---- Top bar ------------------------------------------------------------ */
+/* ---- Top navigation ----------------------------------------------------- */
 .topbar {
   grid-area: topbar;
   display: flex;
-  align-items: center;
-  gap: var(--space-4);
+  align-items: stretch;
+  gap: var(--space-3);
   min-width: 0;
   padding: 0 var(--space-5);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
+  z-index: 20;
 }
 
-.topbar__context {
-  display: flex;
+.topbar__brand {
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.topbar__title {
-  font: var(--text-app-title);
+  gap: var(--space-2);
+  min-width: 112px;
   color: var(--color-text);
-  white-space: nowrap;
+  text-decoration: none;
 }
 
-/* The company is the first thing read in the bar, as in the reference. */
-.topbar__company {
-  font: 600 14px/1.3 var(--font-sans);
-  color: var(--color-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 22rem;
-}
-
-.topbar__company-mark {
+.topbar__brand-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  flex: none;
+  width: 28px;
+  height: 28px;
   border-radius: var(--radius-md);
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  color: var(--color-primary);
-  font: 600 12px/1 var(--font-sans);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
-.topbar__divider {
-  width: 1px;
-  height: 18px;
-  background: var(--color-border);
-  flex: none;
+.topbar__brand-name {
+  font: 600 15px/1.2 var(--font-sans);
+  letter-spacing: -0.01em;
 }
 
-.topbar__placeholder {
-  font: var(--text-secondary);
-  color: var(--color-text-muted);
+.primary-nav {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.primary-nav__link,
+.primary-nav__trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: 100%;
+  min-width: 0;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: var(--text-nav);
+  text-decoration: none;
+}
+
+.primary-nav__link::after,
+.primary-nav__trigger::after {
+  content: "";
+  position: absolute;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: -1px;
+  height: 2px;
+  background: transparent;
+}
+
+.primary-nav__link:hover,
+.primary-nav__trigger:hover:not(:disabled),
+.primary-nav__trigger[aria-expanded="true"] {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.primary-nav__link--active,
+.primary-nav__trigger--active {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.primary-nav__link--active::after,
+.primary-nav__trigger--active::after {
+  background: var(--color-primary);
+}
+
+.primary-nav__trigger svg {
+  width: 13px;
+  height: 13px;
 }
 
 .topbar__status {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  flex: none;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-left: auto;
 }
 
+.topbar__company-block {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.topbar__company {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text);
+  font: var(--text-label);
+}
+
+.topbar__company-mark,
 .topbar__user-avatar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
   flex: none;
   border-radius: var(--radius-pill);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font: 600 11.5px/1 var(--font-sans);
-  letter-spacing: 0.02em;
+  font: 600 11px/1 var(--font-sans);
 }
 
-.topbar__meta {
-  font: var(--text-meta);
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
-/* ---- Sidebar ------------------------------------------------------------ */
-.sidebar {
-  grid-area: sidebar;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  min-width: 0;
-  background: var(--color-sidebar-bg);
-  color: var(--color-sidebar-text);
-  border-right: 1px solid var(--color-sidebar-border);
-}
-
-/* Product identity, at the top of the rail. */
-.sidebar__brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: var(--topbar-height);
-  flex: none;
-  padding: 0 var(--space-4);
-  border-bottom: 1px solid var(--color-sidebar-border);
-}
-
-.sidebar__mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  flex: none;
-  border-radius: var(--radius-md);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-.sidebar__mark svg {
-  width: 16px;
-  height: 16px;
-}
-
-.sidebar__name {
-  font: 600 15px/1.2 var(--font-sans);
-  letter-spacing: -0.01em;
-  color: var(--color-text);
-  white-space: nowrap;
-}
-
-.sidebar__nav {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: var(--space-3) var(--space-3) var(--space-4);
-  scrollbar-width: thin;
-  scrollbar-color: #d7ddd6 transparent;
-}
-
-.nav-list,
-.nav-children {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.nav-list > li + li {
-  margin-top: 2px;
-}
-
-/* An expandable product area. Only one is open at a time. */
-.nav-item--section {
-  width: 100%;
-  border: 0;
-  background: none;
-  text-align: left;
-  cursor: pointer;
-  font: var(--text-nav);
-  color: var(--color-sidebar-text);
-}
-
-.nav-item__chevron {
-  width: 14px;
-  height: 14px;
-  margin-left: auto;
-  flex: none;
-  color: var(--color-sidebar-text-muted);
-}
-
-.nav-item--section:hover {
-  background: var(--color-sidebar-bg-hover);
-  color: var(--color-text);
-}
-
-/* The section holding the page you are on: legible, but the child keeps the
-   strong green so only one thing reads as "current". */
-.nav-item--open {
-  color: var(--color-text);
-  font-weight: 600;
-}
-
-.nav-item--open .nav-item__icon,
-.nav-item--open .nav-item__chevron {
+.topbar__company-mark {
+  width: 26px;
+  height: 26px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
   color: var(--color-primary);
 }
 
-.nav-children {
-  margin: 2px 0 var(--space-2);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.topbar__user-avatar {
+  width: 28px;
+  height: 28px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  letter-spacing: 0.02em;
 }
 
-/* A closed section: the list stays in the DOM for aria-controls, hidden. */
-.nav-children[hidden] {
-  display: none;
+.topbar__company-switch,
+.topbar__user {
+  min-width: 0;
 }
 
-.nav-item--child {
-  height: 30px;
-  padding-left: calc(var(--space-3) + 16px + var(--space-3));
+.topbar .topbar__user {
+  gap: var(--space-2);
+}
+
+.topbar__user--active {
+  color: var(--color-primary);
+  background: var(--color-surface-muted);
+}
+
+.topbar__user-name {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text);
   font: var(--text-body);
-  color: var(--color-sidebar-text);
 }
 
-.nav-item--child[aria-current="page"] {
-  font-weight: 600;
-}
-
-.nav-group {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.nav-group + .nav-group {
-  margin-top: var(--space-4);
-}
-
-.nav-group--bottom {
-  margin-top: auto;
-  padding-top: var(--space-4);
-}
-
-.nav-group__label {
-  padding: 0 var(--space-2) var(--space-2);
-  font: var(--text-eyebrow);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--color-sidebar-text-muted);
-}
-
-.nav-group__note {
-  padding: var(--space-1) var(--space-2) 0;
+.topbar__placeholder,
+.topbar__meta {
+  color: var(--color-text-muted);
   font: var(--text-meta);
-  color: var(--color-sidebar-text-muted);
+  white-space: nowrap;
 }
 
-.nav-item {
-  position: relative;
+@media (max-width: 1366px) {
+  .topbar {
+    gap: var(--space-2);
+    padding: 0 var(--space-3);
+  }
+  .topbar__brand {
+    min-width: 98px;
+  }
+  .primary-nav__link,
+  .primary-nav__trigger {
+    padding-inline: 9px;
+  }
+  .primary-nav__link::after,
+  .primary-nav__trigger::after {
+    left: 9px;
+    right: 9px;
+  }
+  .topbar__company {
+    max-width: 120px;
+  }
+  .topbar__user-name {
+    max-width: 100px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .topbar__brand {
+    min-width: auto;
+  }
+  .topbar__brand-name,
+  .topbar__company,
+  .topbar__user-name {
+    display: none;
+  }
+  .primary-nav {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .primary-nav::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ---- Location and working period --------------------------------------- */
+.contextbar {
+  grid-area: contextbar;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  height: var(--nav-row-height);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  font: var(--text-nav);
-  color: var(--color-sidebar-text);
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: 0 var(--space-6);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
 }
 
-.nav-item + .nav-item,
-.nav-group li + li .nav-item {
-  margin-top: 2px;
-}
-
-.nav-item__icon {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  color: var(--color-sidebar-text-muted);
-}
-
-a.nav-item:hover {
-  background: var(--color-sidebar-bg-hover);
-  color: var(--color-text);
-}
-
-.nav-item[aria-current="page"],
-a.nav-item[aria-current="page"]:hover {
-  background: var(--color-sidebar-bg-active);
-  color: var(--color-on-primary);
-  font-weight: 600;
-}
-
-.nav-item[aria-current="page"] .nav-item__icon {
-  color: var(--color-on-primary);
-}
-
-/* A destination whose screen does not exist yet: present so the approved
-   structure stays visible, quiet, and never a link. */
-.nav-item--inert {
-  color: var(--color-sidebar-text-inert);
-  cursor: default;
-  user-select: none;
-}
-
-.nav-item--inert .nav-item__icon {
-  color: var(--color-sidebar-text-inert);
-}
-
-/* Real application context only: build environment and version. */
-.sidebar__footer {
+.breadcrumbs {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  flex: none;
-  padding: var(--space-3) var(--space-4);
-  border-top: 1px solid var(--color-sidebar-border);
-  font: var(--text-meta);
-  color: var(--color-sidebar-text-muted);
+  min-width: 0;
+  color: var(--color-text-muted);
+  font: var(--text-secondary);
 }
 
-.sidebar__footer-dot {
-  width: 7px;
-  height: 7px;
-  flex: none;
-  border-radius: var(--radius-pill);
-  background: var(--color-success);
+.breadcrumbs a {
+  color: var(--color-text-secondary);
+  text-decoration: none;
 }
 
-.sidebar__footer-version {
+.breadcrumbs a:hover {
+  color: var(--color-primary);
+}
+.breadcrumbs__separator {
+  color: var(--color-border-strong);
+}
+.breadcrumbs__current {
+  color: var(--color-text);
+  font-weight: 500;
+}
+.contextbar > .topbar__period {
   margin-left: auto;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Structural preview of future modules: present for hierarchy review, inert. */
-.nav-item--inert {
-  color: var(--color-sidebar-text-inert);
-  cursor: default;
-  user-select: none;
-}
-
-.nav-item--inert .nav-item__icon {
-  opacity: 0.55;
 }
 
 /* ---- Workspace ---------------------------------------------------------- */
@@ -389,11 +302,11 @@ a.nav-item[aria-current="page"]:hover {
 }
 
 .page-header__title {
-  font: var(--text-page-title);
-  color: var(--color-text);
-  white-space: nowrap;
   overflow: hidden;
+  color: var(--color-text);
+  font: var(--text-page-title);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .page-header__actions {
@@ -402,7 +315,6 @@ a.nav-item[aria-current="page"]:hover {
   gap: var(--space-2);
   flex: none;
 }
-
 .page-body {
   flex: 1 1 auto;
   padding: var(--space-5) var(--space-6) var(--space-7);
@@ -410,38 +322,17 @@ a.nav-item[aria-current="page"]:hover {
   flex-direction: column;
   gap: var(--space-5);
 }
-
 .section-heading {
-  font: var(--text-section);
-  color: var(--color-text);
   margin-bottom: var(--space-2);
+  color: var(--color-text);
+  font: var(--text-section);
 }
-
 .panel {
+  padding: var(--space-4) var(--space-5);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  padding: var(--space-4) var(--space-5);
 }
-
-.empty-state {
-  padding: var(--space-6) var(--space-4);
-  border: 1px dashed var(--color-border-strong);
-  border-radius: var(--radius-md);
-  text-align: center;
-}
-
-.empty-state__title {
-  font: var(--text-section);
-  color: var(--color-text);
-}
-
-.empty-state__text {
-  margin-top: var(--space-1);
-  font: var(--text-secondary);
-  color: var(--color-text-secondary);
-}
-
 .meta-list {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -450,61 +341,30 @@ a.nav-item[aria-current="page"]:hover {
   margin: 0;
   font: var(--text-secondary);
 }
-
 .meta-list dt {
   color: var(--color-text-muted);
 }
-
 .meta-list dd {
   margin: 0;
   color: var(--color-text);
   overflow-wrap: anywhere;
 }
 
-/* ---- Top bar composition ------------------------------------------------ */
-.topbar__company-block {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.topbar__company-switch .btn__label,
-.topbar__company-switch {
-  min-width: 0;
-}
-
-.topbar .topbar__user {
-  gap: var(--space-2);
-}
-
-.topbar__user-name {
-  font: var(--text-body);
-  color: var(--color-text);
-  white-space: nowrap;
-}
-
-/* An operational page header: what this screen is, and the one action that
-   belongs to it. Deliberately not wrapped in a card. */
 .page-header__titles {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
-
 .page-header__subtitle {
   margin: 0;
   color: var(--color-text-secondary);
   font: var(--text-label);
 }
-
-/* Settings workspaces: readable measure, generous but not sparse. */
 .settings {
   gap: var(--space-5);
   max-width: 62rem;
 }
-
 .settings__readouts {
   display: flex;
   flex-wrap: wrap;

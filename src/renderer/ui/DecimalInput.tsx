@@ -98,10 +98,14 @@ export function DecimalInput({
       help={help}
       error={shownError}
       hideLabel={hideLabel}
-      className={[variant === "cell" ? "field--cell" : "", className].filter(Boolean).join(" ")}
+      className={[variant === "cell" ? "field--cell" : "", className]
+        .filter(Boolean)
+        .join(" ")}
     >
       {(control) => (
-        <span className={`input input--numeric${disabled ? " input--disabled" : ""}`}>
+        <span
+          className={`input input--numeric${disabled ? " input--disabled" : ""}`}
+        >
           {adornment ? (
             <span className="input__adornment" aria-hidden="true">
               {adornment}

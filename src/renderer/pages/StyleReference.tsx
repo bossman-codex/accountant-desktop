@@ -13,7 +13,7 @@ export function StyleReference() {
       <div className="reference__grid">
         <div>
           <div className="reference__label">Buttons</div>
-          <div className="btn-row">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="primary">Primary</Button>
             <Button variant="secondary">Secondary</Button>
             <Button variant="ghost">Ghost</Button>
@@ -28,7 +28,7 @@ export function StyleReference() {
         </div>
         <div>
           <div className="reference__label">Status badges</div>
-          <div className="btn-row">
+          <div className="flex flex-wrap items-center gap-2">
             <StatusBadge tone="neutral">Neutral</StatusBadge>
             <StatusBadge tone="success">Success</StatusBadge>
             <StatusBadge tone="warning">Warning</StatusBadge>

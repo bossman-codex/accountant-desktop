@@ -38,20 +38,42 @@ export function RecordToolbar({
     disabled: action.disabled,
   }));
   return (
-    <div role="toolbar" aria-label={label} className={["record-toolbar", className].filter(Boolean).join(" ")}>
+    <div
+      role="toolbar"
+      aria-label={label}
+      className={["record-toolbar", className].filter(Boolean).join(" ")}
+    >
       {secondary.map((action) => (
-        <Button key={action.id} variant="secondary" size="sm" disabled={action.disabled} onClick={action.onSelect}>
+        <Button
+          key={action.id}
+          variant="secondary"
+          size="sm"
+          disabled={action.disabled}
+          onClick={action.onSelect}
+        >
           {action.label}
         </Button>
       ))}
       {destructive ? (
-        <Button variant="danger" size="sm" disabled={destructive.disabled} onClick={destructive.onSelect}>
+        <Button
+          variant="danger"
+          size="sm"
+          disabled={destructive.disabled}
+          onClick={destructive.onSelect}
+        >
           {destructive.label}
         </Button>
       ) : null}
-      {menuItems.length ? <MenuButton label="More actions" items={menuItems} iconOnly /> : null}
+      {menuItems.length ? (
+        <MenuButton label="More actions" items={menuItems} iconOnly />
+      ) : null}
       {primary ? (
-        <Button variant="primary" size="sm" disabled={primary.disabled} onClick={primary.onSelect}>
+        <Button
+          variant="primary"
+          size="sm"
+          disabled={primary.disabled}
+          onClick={primary.onSelect}
+        >
           {primary.label}
         </Button>
       ) : null}

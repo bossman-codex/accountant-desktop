@@ -4,7 +4,8 @@ import { getBridge } from "../app/bridge";
 
 const BRIDGE_ERROR: ApiError = {
   code: "DESKTOP_BRIDGE_ERROR",
-  message: "The desktop connection service is unavailable. Restart the application.",
+  message:
+    "The desktop connection service is unavailable. Restart the application.",
   status: null,
   kind: "configuration",
   isNetworkError: false,
@@ -30,7 +31,11 @@ export function useQuery<T>(
   run: (() => Promise<Result<T>>) | null,
   key: string,
 ): QueryState<T> & { reload: () => void } {
-  const [state, setState] = useState<QueryState<T>>({ status: "loading", data: null, error: null });
+  const [state, setState] = useState<QueryState<T>>({
+    status: "loading",
+    data: null,
+    error: null,
+  });
   const [tick, setTick] = useState(0);
   const version = useRef(0);
   const runRef = useRef(run);
@@ -43,7 +48,11 @@ export function useQuery<T>(
       setState({ status: "error", data: null, error: BRIDGE_ERROR });
       return;
     }
-    setState((previous) => ({ status: "loading", data: previous.data, error: null }));
+    setState((previous) => ({
+      status: "loading",
+      data: previous.data,
+      error: null,
+    }));
     execute()
       .then((result) => {
         if (current !== version.current) return;
@@ -54,7 +63,8 @@ export function useQuery<T>(
         );
       })
       .catch(() => {
-        if (current === version.current) setState({ status: "error", data: null, error: BRIDGE_ERROR });
+        if (current === version.current)
+          setState({ status: "error", data: null, error: BRIDGE_ERROR });
       });
     return () => {
       version.current += 1;
@@ -70,12 +80,20 @@ export function useQuery<T>(
 // keyed per organization and module; cleared when the app restarts.
 const remembered = new Map<string, unknown>();
 
-export function useRememberedState<T>(key: string, initial: T): [T, (next: T | ((current: T) => T)) => void] {
-  const [value, setValue] = useState<T>(() => (remembered.has(key) ? (remembered.get(key) as T) : initial));
+export function useRememberedState<T>(
+  key: string,
+  initial: T,
+): [T, (next: T | ((current: T) => T)) => void] {
+  const [value, setValue] = useState<T>(() =>
+    remembered.has(key) ? (remembered.get(key) as T) : initial,
+  );
   const update = useCallback(
     (next: T | ((current: T) => T)) => {
       setValue((current) => {
-        const resolved = typeof next === "function" ? (next as (current: T) => T)(current) : next;
+        const resolved =
+          typeof next === "function"
+            ? (next as (current: T) => T)(current)
+            : next;
         remembered.set(key, resolved);
         return resolved;
       });

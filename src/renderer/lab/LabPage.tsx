@@ -4,7 +4,13 @@ import { initialDemoRecords, type DemoRecord } from "./demo-data";
 import { DemoForm } from "./DemoForm";
 import { DemoRecordWorkspace } from "./DemoRecord";
 import { DemoWorkList } from "./DemoWorkList";
-import { DialogsSection, InputsSection, PickerSection, StatesSection, TableSection } from "./sections";
+import {
+  DialogsSection,
+  InputsSection,
+  PickerSection,
+  StatesSection,
+  TableSection,
+} from "./sections";
 
 const SECTIONS = [
   { id: "worklist", label: "Table → record → form" },
@@ -31,7 +37,11 @@ export function LabPage() {
   const openRecord = records.find((record) => record.id === openId) ?? null;
 
   const applyRecord = (next: DemoRecord) => {
-    setRecords((current) => (current.some((record) => record.id === next.id) ? current.map((record) => (record.id === next.id ? next : record)) : [...current, next]));
+    setRecords((current) =>
+      current.some((record) => record.id === next.id)
+        ? current.map((record) => (record.id === next.id ? next : record))
+        : [...current, next],
+    );
     setSelectedId(next.id);
     setOpenId(next.id);
     setMode("record");
@@ -63,7 +73,10 @@ export function LabPage() {
             id: `${source.id}-copy-${Date.now().toString(36)}`,
             reference: `${source.reference}-COPY`,
             status: "draft",
-            lines: source.lines.map((line) => ({ ...line, key: `${line.key}-copy` })),
+            lines: source.lines.map((line) => ({
+              ...line,
+              key: `${line.key}-copy`,
+            })),
           };
           applyRecord(copy);
         }}
@@ -81,11 +94,26 @@ export function LabPage() {
       <div className="lab__bar">
         <div className="lab__heading">
           <h1 className="page-header__title">UI Lab</h1>
-          <span className="lab__note">Development only · fictional in-memory data · nothing is sent to the accounting service</span>
+          <span className="lab__note">
+            Development only · fictional in-memory data · nothing is sent to the
+            accounting service
+          </span>
         </div>
-        <Tabs tabs={SECTIONS} value={section} onChange={setSection} label="Lab sections" idPrefix="lab" className="lab__tabs" />
+        <Tabs
+          tabs={SECTIONS}
+          value={section}
+          onChange={setSection}
+          label="Lab sections"
+          idPrefix="lab"
+          className="lab__tabs"
+        />
       </div>
-      <TabPanel id="worklist" active={section === "worklist"} idPrefix="lab" className="lab__panel lab__panel--flush">
+      <TabPanel
+        id="worklist"
+        active={section === "worklist"}
+        idPrefix="lab"
+        className="lab__panel lab__panel--flush"
+      >
         <DemoWorkList
           records={records}
           selectedId={selectedId}
@@ -100,19 +128,44 @@ export function LabPage() {
           }}
         />
       </TabPanel>
-      <TabPanel id="picker" active={section === "picker"} idPrefix="lab" className="lab__panel">
+      <TabPanel
+        id="picker"
+        active={section === "picker"}
+        idPrefix="lab"
+        className="lab__panel"
+      >
         <PickerSection />
       </TabPanel>
-      <TabPanel id="inputs" active={section === "inputs"} idPrefix="lab" className="lab__panel">
+      <TabPanel
+        id="inputs"
+        active={section === "inputs"}
+        idPrefix="lab"
+        className="lab__panel"
+      >
         <InputsSection />
       </TabPanel>
-      <TabPanel id="table" active={section === "table"} idPrefix="lab" className="lab__panel">
+      <TabPanel
+        id="table"
+        active={section === "table"}
+        idPrefix="lab"
+        className="lab__panel"
+      >
         <TableSection />
       </TabPanel>
-      <TabPanel id="dialogs" active={section === "dialogs"} idPrefix="lab" className="lab__panel">
+      <TabPanel
+        id="dialogs"
+        active={section === "dialogs"}
+        idPrefix="lab"
+        className="lab__panel"
+      >
         <DialogsSection />
       </TabPanel>
-      <TabPanel id="states" active={section === "states"} idPrefix="lab" className="lab__panel">
+      <TabPanel
+        id="states"
+        active={section === "states"}
+        idPrefix="lab"
+        className="lab__panel"
+      >
         <StatesSection />
       </TabPanel>
     </div>

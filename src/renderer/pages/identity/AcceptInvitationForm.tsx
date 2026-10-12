@@ -30,7 +30,11 @@ type FieldName = "token" | "firstName" | "password" | "confirm";
  * invalid/revoked, already used, expired, identity required, existing user
  * must sign in, membership exists — map to product wording.
  */
-export function AcceptInvitationForm({ mode, onAccepted, onCancel }: AcceptInvitationFormProps) {
+export function AcceptInvitationForm({
+  mode,
+  onAccepted,
+  onCancel,
+}: AcceptInvitationFormProps) {
   const { acceptInvitation } = useIdentity();
   const [token, setToken] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -55,17 +59,23 @@ export function AcceptInvitationForm({ mode, onAccepted, onCancel }: AcceptInvit
   }, [pending, refocus]);
 
   const clear = (field: FieldName) =>
-    setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
+    setErrors((current) =>
+      current[field] ? { ...current, [field]: undefined } : current,
+    );
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (inFlight.current) return;
     const next: Partial<Record<FieldName, string>> = {};
     const code = token.trim();
-    if (!INVITATION_TOKEN_PATTERN.test(code)) next.token = "Enter the invitation code exactly as it was sent.";
+    if (!INVITATION_TOKEN_PATTERN.test(code))
+      next.token = "Enter the invitation code exactly as it was sent.";
     if (mode === "new-user") {
       if (firstName.trim() === "") next.firstName = "Enter your first name.";
-      if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH)
+      if (
+        password.length < PASSWORD_MIN_LENGTH ||
+        password.length > PASSWORD_MAX_LENGTH
+      )
         next.password = `Use ${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_LENGTH} characters.`;
       if (confirm !== password) next.confirm = "Passwords do not match.";
     }
@@ -178,7 +188,12 @@ export function AcceptInvitationForm({ mode, onAccepted, onCancel }: AcceptInvit
       ) : null}
       <div className="identity-form__actions">
         {onCancel ? (
-          <Button type="button" variant="secondary" onClick={onCancel} disabled={pending}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={onCancel}
+            disabled={pending}
+          >
             Cancel
           </Button>
         ) : null}

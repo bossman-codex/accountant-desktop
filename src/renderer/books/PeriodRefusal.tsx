@@ -84,7 +84,11 @@ export function PeriodRefusalNotice({
       actions={
         <>
           {mayManage ? (
-            <Button variant="secondary" size="sm" onClick={() => navigate(moduleRoute("periods"))}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => navigate(moduleRoute("periods"))}
+            >
               Go to accounting periods
             </Button>
           ) : null}
@@ -100,7 +104,10 @@ export function PeriodRefusalNotice({
       <dl className="period-refusal__facts">
         {date ? (
           <div>
-            <dt>{documentNoun.charAt(0).toUpperCase() + documentNoun.slice(1)} date</dt>
+            <dt>
+              {documentNoun.charAt(0).toUpperCase() + documentNoun.slice(1)}{" "}
+              date
+            </dt>
             <dd>{shortDate(date)}</dd>
           </div>
         ) : null}
@@ -109,7 +116,9 @@ export function PeriodRefusalNotice({
             <dt>Period</dt>
             <dd>
               {periodName}
-              {start && end ? ` (${shortDate(start)} to ${shortDate(end)})` : ""}
+              {start && end
+                ? ` (${shortDate(start)} to ${shortDate(end)})`
+                : ""}
             </dd>
           </div>
         ) : null}

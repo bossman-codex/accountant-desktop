@@ -7,15 +7,39 @@ export interface InlineNoticeProps {
   actions?: ReactNode;
 }
 
+/*
+ * Migrated to Tailwind. The 3px left edge carries the tone; the border and
+ * surface are unchanged, so a notice looks identical beside an unmigrated one.
+ */
+const EDGE: Record<InlineNoticeProps["tone"], string> = {
+  info: "border-l-info",
+  warning: "border-l-warning",
+  danger: "border-l-danger",
+};
+
 /** Restrained, single-row notice for the workspace. Not a page-sized error panel. */
-export function InlineNotice({ tone, title, children, actions }: InlineNoticeProps) {
+export function InlineNotice({
+  tone,
+  title,
+  children,
+  actions,
+}: InlineNoticeProps) {
   return (
-    <div className={`notice notice--${tone}`} role="status">
-      <div className="notice__body">
-        <div className="notice__title">{title}</div>
-        {children ? <div className="notice__text">{children}</div> : null}
+    <div
+      className={
+        "flex items-start gap-3 px-3 py-2 bg-surface text-text text-ui-secondary " +
+        "border border-border border-l-[3px] rounded-sm " +
+        EDGE[tone]
+      }
+      role="status"
+    >
+      <div className="flex-1 min-w-0">
+        <div className="text-ui-label">{title}</div>
+        {children ? (
+          <div className="mt-0.5 text-text-secondary">{children}</div>
+        ) : null}
       </div>
-      {actions ? <div className="notice__actions">{actions}</div> : null}
+      {actions ? <div className="flex-none flex gap-2">{actions}</div> : null}
     </div>
   );
 }

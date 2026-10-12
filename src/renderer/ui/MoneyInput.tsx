@@ -1,9 +1,15 @@
-import { DecimalInput, type DecimalInputProps, type DecimalValue } from "./DecimalInput";
+import {
+  DecimalInput,
+  type DecimalInputProps,
+  type DecimalValue,
+} from "./DecimalInput";
 
 export type MoneyValue = DecimalValue;
 
-export interface MoneyInputProps
-  extends Omit<DecimalInputProps, "scale" | "fixedScale" | "adornment"> {
+export interface MoneyInputProps extends Omit<
+  DecimalInputProps,
+  "scale" | "fixedScale" | "adornment"
+> {
   /** Currency code shown as a leading adornment (presentation only). */
   currency?: string;
   /** Fraction digits; defaults to 2. */

@@ -1,4 +1,11 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type UIEvent } from "react";
+import {
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type UIEvent,
+} from "react";
 import { formatDateDisplay } from "../DateInput";
 import { addDecimals, formatMoney, parseDecimal } from "../decimal";
 import type { StatementColumn, StatementRow } from "./types";
@@ -30,7 +37,8 @@ export interface StatementGridProps {
 const ROW_HEIGHT = 24;
 const OVERSCAN = 12;
 
-const isNumeric = (column: StatementColumn) => column.type === "money" || column.type === "number";
+const isNumeric = (column: StatementColumn) =>
+  column.type === "money" || column.type === "number";
 
 /** Accounting presentation: grouped to two decimals, negatives in brackets. */
 function money(value: string): string {
@@ -70,14 +78,19 @@ export function StatementGrid({
     for (const column of columns) {
       if (!column.total) continue;
       let sum = "0";
-      for (const row of rows) if (!row.kind && row.cells[column.key]) sum = addDecimals(sum, row.cells[column.key]!);
+      for (const row of rows)
+        if (!row.kind && row.cells[column.key])
+          sum = addDecimals(sum, row.cells[column.key]!);
       out[column.key] = sum;
     }
     return out;
   }, [columns, rows]);
 
   const first = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN);
-  const last = Math.min(rows.length, Math.ceil((scrollTop + viewport) / ROW_HEIGHT) + OVERSCAN);
+  const last = Math.min(
+    rows.length,
+    Math.ceil((scrollTop + viewport) / ROW_HEIGHT) + OVERSCAN,
+  );
   const windowed = rows.slice(first, last);
 
   const focusRow = (index: number) => {
@@ -132,7 +145,10 @@ export function StatementGrid({
   };
 
   return (
-    <div className={["statement", className].filter(Boolean).join(" ")} style={{ height }}>
+    <div
+      className={["statement", className].filter(Boolean).join(" ")}
+      style={{ height }}
+    >
       <div
         ref={bodyRef}
         className="statement__scroll"
@@ -142,7 +158,11 @@ export function StatementGrid({
         onKeyDown={onKeyDown}
         onScroll={onScroll}
       >
-        <table className="statement__table" aria-label={label} aria-rowcount={rows.length}>
+        <table
+          className="statement__table"
+          aria-label={label}
+          aria-rowcount={rows.length}
+        >
           <thead>
             <tr>
               {columns.map((column) => (
@@ -150,7 +170,11 @@ export function StatementGrid({
                   key={column.key}
                   scope="col"
                   className={isNumeric(column) ? "num" : undefined}
-                  style={column.width ? { width: column.width, minWidth: column.width } : undefined}
+                  style={
+                    column.width
+                      ? { width: column.width, minWidth: column.width }
+                      : undefined
+                  }
                 >
                   {column.header}
                 </th>
@@ -160,7 +184,10 @@ export function StatementGrid({
           <tbody>
             {first > 0 ? (
               <tr className="statement__spacer" aria-hidden="true">
-                <td colSpan={columns.length} style={{ height: first * ROW_HEIGHT }} />
+                <td
+                  colSpan={columns.length}
+                  style={{ height: first * ROW_HEIGHT }}
+                />
               </tr>
             ) : null}
             {windowed.map((row, offset) => {
@@ -188,7 +215,11 @@ export function StatementGrid({
                     <td
                       key={column.key}
                       className={isNumeric(column) ? "num" : undefined}
-                      style={columnIndex === 0 && row.indent ? { paddingLeft: 12 + row.indent * 14 } : undefined}
+                      style={
+                        columnIndex === 0 && row.indent
+                          ? { paddingLeft: 12 + row.indent * 14 }
+                          : undefined
+                      }
                     >
                       {cellText(column, row.cells[column.key] ?? "")}
                     </td>
@@ -198,7 +229,10 @@ export function StatementGrid({
             })}
             {last < rows.length ? (
               <tr className="statement__spacer" aria-hidden="true">
-                <td colSpan={columns.length} style={{ height: (rows.length - last) * ROW_HEIGHT }} />
+                <td
+                  colSpan={columns.length}
+                  style={{ height: (rows.length - last) * ROW_HEIGHT }}
+                />
               </tr>
             ) : null}
             {rows.length === 0 ? (
@@ -211,8 +245,15 @@ export function StatementGrid({
             <tfoot>
               <tr>
                 {columns.map((column, index) => (
-                  <td key={column.key} className={isNumeric(column) ? "num" : undefined}>
-                    {column.total ? cellText(column, totals[column.key] ?? "") : index === 0 ? "Total" : ""}
+                  <td
+                    key={column.key}
+                    className={isNumeric(column) ? "num" : undefined}
+                  >
+                    {column.total
+                      ? cellText(column, totals[column.key] ?? "")
+                      : index === 0
+                        ? "Total"
+                        : ""}
                   </td>
                 ))}
               </tr>

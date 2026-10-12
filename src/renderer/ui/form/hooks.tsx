@@ -31,7 +31,10 @@ export function useSubmitGuard(): {
  * meaningful edits goes through `request`, which asks first while the form is
  * dirty and simply proceeds when it is not. Render `dialog` inside the form.
  */
-export function useUnsavedGuard(dirty: boolean, options?: { title?: string; description?: string; confirmLabel?: string }) {
+export function useUnsavedGuard(
+  dirty: boolean,
+  options?: { title?: string; description?: string; confirmLabel?: string },
+) {
   const [pending, setPending] = useState<{ run: () => void } | null>(null);
   const request = useCallback(
     (action: () => void) => {
@@ -44,7 +47,10 @@ export function useUnsavedGuard(dirty: boolean, options?: { title?: string; desc
     <ConfirmationDialog
       open={pending !== null}
       title={options?.title ?? "Discard your changes?"}
-      description={options?.description ?? "What you have entered here has not been saved and will be lost."}
+      description={
+        options?.description ??
+        "What you have entered here has not been saved and will be lost."
+      }
       confirmLabel={options?.confirmLabel ?? "Discard"}
       destructive
       onConfirm={() => {
@@ -76,7 +82,11 @@ export interface DecimalField {
  * number on the way.
  */
 export function useDecimalField(initial = ""): DecimalField {
-  const [state, setState] = useState<DecimalValue>({ text: initial, value: initial || null, error: null });
+  const [state, setState] = useState<DecimalValue>({
+    text: initial,
+    value: initial || null,
+    error: null,
+  });
   const [override, setOverride] = useState<string | null>(null);
   return {
     text: state.text,

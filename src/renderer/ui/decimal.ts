@@ -26,7 +26,10 @@ const PATTERN = /^([-+])?(\d[\d,]*)?(?:\.(\d*))?$/;
  * Parses typed text into canonical decimal text. Thousands separators are
  * tolerated on input; the canonical value never contains them.
  */
-export function parseDecimal(text: string, rules: DecimalRules = {}): DecimalParse {
+export function parseDecimal(
+  text: string,
+  rules: DecimalRules = {},
+): DecimalParse {
   const trimmed = text.trim();
   if (trimmed === "") return { ok: false, error: "Enter a value." };
   const match = PATTERN.exec(trimmed);
@@ -53,12 +56,17 @@ export function parseDecimal(text: string, rules: DecimalRules = {}): DecimalPar
   const negative = sign === "-" && !zero;
   if (negative && !(rules.allowNegative ?? false))
     return { ok: false, error: "Enter a value that is not negative." };
-  const value = (negative ? "-" : "") + integer + (fraction ? "." + fraction : "");
+  const value =
+    (negative ? "-" : "") + integer + (fraction ? "." + fraction : "");
   return { ok: true, value, negative, zero };
 }
 
 /** Splits canonical decimal text into sign, integer and fraction parts. */
-function split(value: DecimalText): { negative: boolean; integer: string; fraction: string } {
+function split(value: DecimalText): {
+  negative: boolean;
+  integer: string;
+  fraction: string;
+} {
   const negative = value.startsWith("-");
   const body = negative ? value.slice(1) : value;
   const [integer = "0", fraction = ""] = body.split(".");
@@ -76,14 +84,21 @@ export function formatDecimal(
   const { negative, integer, fraction } = split(parsed.value);
   const scale = options.scale;
   const digits =
-    scale === undefined ? fraction : fraction.slice(0, scale).padEnd(scale, "0");
+    scale === undefined
+      ? fraction
+      : fraction.slice(0, scale).padEnd(scale, "0");
   const grouped =
-    options.grouping === false ? integer : integer.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    options.grouping === false
+      ? integer
+      : integer.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   return (negative ? "-" : "") + grouped + (digits ? "." + digits : "");
 }
 
 /** Money display: grouped, exactly `scale` (default 2) fraction digits. */
-export function formatMoney(value: DecimalText | null | undefined, scale = 2): string {
+export function formatMoney(
+  value: DecimalText | null | undefined,
+  scale = 2,
+): string {
   return formatDecimal(value, { scale, grouping: true });
 }
 
@@ -96,7 +111,9 @@ function toScaled(value: DecimalText, scale: number): bigint {
 
 function fromScaled(scaled: bigint, scale: number): DecimalText {
   const negative = scaled < 0n;
-  const digits = (negative ? -scaled : scaled).toString().padStart(scale + 1, "0");
+  const digits = (negative ? -scaled : scaled)
+    .toString()
+    .padStart(scale + 1, "0");
   const integer = digits.slice(0, digits.length - scale);
   const fraction = scale ? digits.slice(digits.length - scale) : "";
   const text = integer + (fraction ? "." + fraction : "");
@@ -130,7 +147,11 @@ export function roundDecimal(value: DecimalText, scale: number): DecimalText {
   const remainder = wide % divisor;
   const half = divisor / 2n;
   const rounded =
-    remainder >= half ? quotient + 1n : remainder <= -half ? quotient - 1n : quotient;
+    remainder >= half
+      ? quotient + 1n
+      : remainder <= -half
+        ? quotient - 1n
+        : quotient;
   return fromScaled(rounded, scale);
 }
 
@@ -168,5 +189,8 @@ export function percentageOf(
   percent: DecimalText,
   scale = 2,
 ): DecimalText {
-  return roundDecimal(multiplyDecimals(multiplyDecimals(value, percent), "0.01"), scale);
+  return roundDecimal(
+    multiplyDecimals(multiplyDecimals(value, percent), "0.01"),
+    scale,
+  );
 }

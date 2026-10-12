@@ -343,8 +343,8 @@
 
 /* ---- Print: reports and ledgers only ---------------------------------------- */
 @media print {
-  .sidebar,
   .topbar,
+  .contextbar,
   .page-header__actions,
   .books-params {
     display: none !important;
@@ -572,7 +572,9 @@
   color: var(--color-text-secondary);
   cursor: pointer;
   opacity: 0.55;
-  transition: opacity var(--transition-fast), color var(--transition-fast);
+  transition:
+    opacity var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .line-editor__row:hover .line-editor__remove {
@@ -611,4 +613,3 @@
 
 /* At the narrowest supported width the table scrolls rather than crushing
    figures into unreadable columns. */
-

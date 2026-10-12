@@ -37,7 +37,9 @@ export function IdentityScreen({ startup, connection }: IdentityScreenProps) {
 
   const tabs = [
     { id: "sign-in", label: "Sign in" },
-    ...(canCreate ? [{ id: "create-company", label: "Create company account" }] : []),
+    ...(canCreate
+      ? [{ id: "create-company", label: "Create company account" }]
+      : []),
     { id: "accept-invitation", label: "Accept invitation" },
   ];
 
@@ -48,7 +50,9 @@ export function IdentityScreen({ startup, connection }: IdentityScreenProps) {
   };
 
   const noticeTone = (kind: string) =>
-    kind === "session-expired" || kind === "session-revoked" || kind === "user-inactive"
+    kind === "session-expired" ||
+    kind === "session-revoked" ||
+    kind === "user-inactive"
       ? ("warning" as const)
       : ("info" as const);
 
@@ -59,7 +63,9 @@ export function IdentityScreen({ startup, connection }: IdentityScreenProps) {
           <h1 id="identity-title" className="identity-panel__title">
             Accountant
           </h1>
-          <p className="identity-panel__subtitle">Sign in to your accounting workspace.</p>
+          <p className="identity-panel__subtitle">
+            Sign in to your accounting workspace.
+          </p>
         </header>
         <Tabs
           tabs={tabs}
@@ -74,7 +80,12 @@ export function IdentityScreen({ startup, connection }: IdentityScreenProps) {
         ) : localNotice ? (
           <InlineNotice tone="info" title={localNotice} />
         ) : null}
-        <TabPanel id="sign-in" active={section === "sign-in"} idPrefix="identity" className="identity-panel__body">
+        <TabPanel
+          id="sign-in"
+          active={section === "sign-in"}
+          idPrefix="identity"
+          className="identity-panel__body"
+        >
           <SignInForm initialEmail={prefillEmail} />
         </TabPanel>
         {canCreate && bootstrap ? (
@@ -102,12 +113,17 @@ export function IdentityScreen({ startup, connection }: IdentityScreenProps) {
           <AcceptInvitationForm
             mode="new-user"
             onAccepted={() => {
-              setLocalNotice("Invitation accepted. Sign in with the email it was sent to.");
+              setLocalNotice(
+                "Invitation accepted. Sign in with the email it was sent to.",
+              );
               setSection("sign-in");
             }}
           />
         </TabPanel>
-        {bootstrap && !bootstrap.available && bootstrap.state === "unprovisioned" && bootstrap.requiresSetupCode ? (
+        {bootstrap &&
+        !bootstrap.available &&
+        bootstrap.state === "unprovisioned" &&
+        bootstrap.requiresSetupCode ? (
           <p className="identity-panel__note">
             This installation has not yet been provisioned for first-time setup.
           </p>
@@ -120,7 +136,9 @@ export function IdentityScreen({ startup, connection }: IdentityScreenProps) {
             Development · {startup.apiBaseUrl ?? "API not configured"}
           </span>
         ) : null}
-        {startup.version ? <span className="topbar__meta mono">v{startup.version}</span> : null}
+        {startup.version ? (
+          <span className="topbar__meta mono">v{startup.version}</span>
+        ) : null}
       </footer>
     </div>
   );

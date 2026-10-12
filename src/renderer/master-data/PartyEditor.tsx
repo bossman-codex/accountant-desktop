@@ -32,8 +32,18 @@ export interface PartyEditorProps {
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const EMPTY: PartyValues = { code: "", name: "", email: "", phone: "", address: "", taxIdentificationNumber: "" };
-const CODE_CONFLICTS = new Set(["CUSTOMER_CODE_EXISTS", "SUPPLIER_CODE_EXISTS"]);
+const EMPTY: PartyValues = {
+  code: "",
+  name: "",
+  email: "",
+  phone: "",
+  address: "",
+  taxIdentificationNumber: "",
+};
+const CODE_CONFLICTS = new Set([
+  "CUSTOMER_CODE_EXISTS",
+  "SUPPLIER_CODE_EXISTS",
+]);
 
 /**
  * Structured create/edit form for a customer or supplier, shown in a dialog
@@ -42,9 +52,19 @@ const CODE_CONFLICTS = new Set(["CUSTOMER_CODE_EXISTS", "SUPPLIER_CODE_EXISTS"])
  * Enter submits, the pending state blocks duplicate submits, the dialog closes
  * only after the API confirms, and leaving with unsaved edits asks first.
  */
-export function PartyEditor({ noun, addressLabel, mode, open, initial, onClose, onSubmit }: PartyEditorProps) {
+export function PartyEditor({
+  noun,
+  addressLabel,
+  mode,
+  open,
+  initial,
+  onClose,
+  onSubmit,
+}: PartyEditorProps) {
   const [values, setValues] = useState<PartyValues>({ ...EMPTY, ...initial });
-  const [errors, setErrors] = useState<Partial<Record<keyof PartyValues, string>>>({});
+  const [errors, setErrors] = useState<
+    Partial<Record<keyof PartyValues, string>>
+  >({});
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
@@ -62,7 +82,9 @@ export function PartyEditor({ noun, addressLabel, mode, open, initial, onClose, 
   }, [open]);
 
   const base = { ...EMPTY, ...initial };
-  const dirty = (Object.keys(EMPTY) as (keyof PartyValues)[]).some((key) => values[key] !== (base[key] ?? ""));
+  const dirty = (Object.keys(EMPTY) as (keyof PartyValues)[]).some(
+    (key) => values[key] !== (base[key] ?? ""),
+  );
   const guard = useUnsavedGuard(dirty && !pending, {
     title: "Discard your changes?",
     description: `What you have entered for this ${noun} has not been saved and will be lost.`,
@@ -70,16 +92,20 @@ export function PartyEditor({ noun, addressLabel, mode, open, initial, onClose, 
 
   const set = (field: keyof PartyValues) => (value: string) => {
     setValues((current) => ({ ...current, [field]: value }));
-    setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
+    setErrors((current) =>
+      current[field] ? { ...current, [field]: undefined } : current,
+    );
   };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (inFlight.current) return;
     const next: Partial<Record<keyof PartyValues, string>> = {};
-    if (values.code.trim().length > 50) next.code = "Use at most 50 characters.";
+    if (values.code.trim().length > 50)
+      next.code = "Use at most 50 characters.";
     if (values.name.trim() === "") next.name = "Enter a name.";
-    if (values.email.trim() !== "" && !EMAIL.test(values.email.trim())) next.email = "Enter a valid email address, or leave it empty.";
+    if (values.email.trim() !== "" && !EMAIL.test(values.email.trim()))
+      next.email = "Enter a valid email address, or leave it empty.";
     setErrors(next);
     setFailure(null);
     if (next.code) return codeRef.current?.focus();
@@ -128,7 +154,9 @@ export function PartyEditor({ noun, addressLabel, mode, open, initial, onClose, 
               disabled={pending || mode === "edit"}
               maxLength={50}
               error={errors.code}
-              placeholder={mode === "create" ? "Assigned automatically" : undefined}
+              placeholder={
+                mode === "create" ? "Assigned automatically" : undefined
+              }
               help={
                 mode === "edit"
                   ? "Codes cannot be changed after creation."
@@ -138,28 +166,75 @@ export function PartyEditor({ noun, addressLabel, mode, open, initial, onClose, 
               }
               inputRef={codeRef}
             />
-            <TextInput label="Name" value={values.name} onChange={set("name")} required disabled={pending} maxLength={200} error={errors.name} inputRef={nameRef} />
+            <TextInput
+              label="Name"
+              value={values.name}
+              onChange={set("name")}
+              required
+              disabled={pending}
+              maxLength={200}
+              error={errors.name}
+              inputRef={nameRef}
+            />
           </FormRow>
           <FormRow columns={2}>
-            <TextInput label="Tax identification number" value={values.taxIdentificationNumber} onChange={set("taxIdentificationNumber")} disabled={pending} maxLength={100} />
+            <TextInput
+              label="Tax identification number"
+              value={values.taxIdentificationNumber}
+              onChange={set("taxIdentificationNumber")}
+              disabled={pending}
+              maxLength={100}
+            />
           </FormRow>
         </FormSection>
         <FormSection title="Contact">
           <FormRow columns={2}>
-            <TextInput label="Email" value={values.email} onChange={set("email")} type="email" inputMode="email" disabled={pending} maxLength={254} error={errors.email} inputRef={emailRef} />
-            <TextInput label="Phone" value={values.phone} onChange={set("phone")} disabled={pending} maxLength={50} />
+            <TextInput
+              label="Email"
+              value={values.email}
+              onChange={set("email")}
+              type="email"
+              inputMode="email"
+              disabled={pending}
+              maxLength={254}
+              error={errors.email}
+              inputRef={emailRef}
+            />
+            <TextInput
+              label="Phone"
+              value={values.phone}
+              onChange={set("phone")}
+              disabled={pending}
+              maxLength={50}
+            />
           </FormRow>
           <FormRow columns={1}>
-            <TextArea label={addressLabel} value={values.address} onChange={set("address")} disabled={pending} maxLength={2000} rows={3} />
+            <TextArea
+              label={addressLabel}
+              value={values.address}
+              onChange={set("address")}
+              disabled={pending}
+              maxLength={2000}
+              rows={3}
+            />
           </FormRow>
         </FormSection>
         {failure ? <InlineNotice tone="danger" title={failure} /> : null}
         <FormActions>
-          <Button type="button" variant="secondary" onClick={() => guard.request(onClose)} disabled={pending}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => guard.request(onClose)}
+            disabled={pending}
+          >
             Cancel
           </Button>
           <Button type="submit" variant="primary" disabled={pending}>
-            {pending ? "Saving…" : mode === "create" ? `Create ${noun}` : "Save changes"}
+            {pending
+              ? "Saving…"
+              : mode === "create"
+                ? `Create ${noun}`
+                : "Save changes"}
           </Button>
         </FormActions>
       </form>

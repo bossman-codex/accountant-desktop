@@ -34,9 +34,18 @@ export function TextArea({
   textareaRef,
 }: TextAreaProps) {
   return (
-    <Field id={id} label={label} required={required} help={help} error={error} className={className}>
+    <Field
+      id={id}
+      label={label}
+      required={required}
+      help={help}
+      error={error}
+      className={className}
+    >
       {(control) => (
-        <span className={`input input--multiline${disabled ? " input--disabled" : ""}`}>
+        <span
+          className={`input input--multiline${disabled ? " input--disabled" : ""}`}
+        >
           <textarea
             {...control}
             ref={textareaRef}
