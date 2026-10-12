@@ -46,10 +46,6 @@
   padding: 0 var(--space-5);
 }
 
-.identity-panel__body {
-  padding-top: var(--space-1);
-}
-
 .identity-panel__note {
   font: var(--text-meta);
   color: var(--color-text-muted);

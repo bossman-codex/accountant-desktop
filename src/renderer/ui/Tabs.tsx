@@ -21,6 +21,21 @@ export interface TabsProps {
 export const tabId = (prefix: string, id: string) => `${prefix}-tab-${id}`;
 export const panelId = (prefix: string, id: string) => `${prefix}-panel-${id}`;
 
+/*
+ * Migrated to Tailwind. The active tab is still marked by a 2px rule that sits
+ * on the list's own bottom border, inset so it reads as underlining the label
+ * rather than the whole hit area.
+ */
+const TAB =
+  "relative h-8 px-3 py-0 border-0 bg-transparent text-ui-nav text-text-secondary " +
+  "cursor-pointer enabled:hover:text-text " +
+  "disabled:text-text-muted disabled:cursor-not-allowed " +
+  "focus-visible:outline-offset-[-2px]";
+
+const TAB_ACTIVE =
+  "after:content-[''] after:absolute after:left-2 after:right-2 " +
+  "after:-bottom-px after:h-0.5 after:bg-primary";
+
 /**
  * Compact workspace tabs with WAI-ARIA tab semantics. Arrow Left/Right,
  * Home and End move between tabs and activate them; no page reload.
@@ -67,7 +82,9 @@ export function Tabs({
       ref={listRef}
       role="tablist"
       aria-label={label}
-      className={["tabs", className].filter(Boolean).join(" ")}
+      className={["flex gap-0.5 border-b border-border", className]
+        .filter(Boolean)
+        .join(" ")}
       onKeyDown={move}
     >
       {tabs.map((tab) => {
@@ -82,12 +99,14 @@ export function Tabs({
             aria-controls={panelId(idPrefix, tab.id)}
             tabIndex={active ? 0 : -1}
             disabled={tab.disabled}
-            className={`tabs__tab${active ? " tabs__tab--active" : ""}`}
+            className={`${TAB}${active ? ` text-text ${TAB_ACTIVE}` : ""}`}
             onClick={() => onChange(tab.id)}
           >
             {tab.label}
             {tab.count !== undefined ? (
-              <span className="tabs__count">{tab.count}</span>
+              <span className="ml-1.5 px-1.5 rounded-pill bg-badge-neutral-bg text-badge-neutral-text text-ui-meta">
+                {tab.count}
+              </span>
             ) : null}
           </button>
         );
@@ -101,6 +120,12 @@ export interface TabPanelProps {
   active: boolean;
   idPrefix?: string;
   children: ReactNode;
+  /**
+   * The gap between the tab row and the panel. A screen that sets its own
+   * spacing passes false, because two competing padding utilities would be
+   * resolved by their order in the stylesheet, not by the order written here.
+   */
+  padded?: boolean;
   className?: string;
 }
 
@@ -109,6 +134,7 @@ export function TabPanel({
   active,
   idPrefix = "tabs",
   children,
+  padded = true,
   className,
 }: TabPanelProps) {
   if (!active) return null;
@@ -117,7 +143,7 @@ export function TabPanel({
       id={panelId(idPrefix, id)}
       role="tabpanel"
       aria-labelledby={tabId(idPrefix, id)}
-      className={["tabs__panel", className].filter(Boolean).join(" ")}
+      className={[padded ? "pt-4" : "", className].filter(Boolean).join(" ")}
     >
       {children}
     </div>

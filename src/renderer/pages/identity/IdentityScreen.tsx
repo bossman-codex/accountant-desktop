@@ -84,7 +84,8 @@ export function IdentityScreen({ startup, connection }: IdentityScreenProps) {
           id="sign-in"
           active={section === "sign-in"}
           idPrefix="identity"
-          className="identity-panel__body"
+          padded={false}
+          className="pt-1"
         >
           <SignInForm initialEmail={prefillEmail} />
         </TabPanel>
@@ -93,7 +94,8 @@ export function IdentityScreen({ startup, connection }: IdentityScreenProps) {
             id="create-company"
             active={section === "create-company"}
             idPrefix="identity"
-            className="identity-panel__body"
+            padded={false}
+          className="pt-1"
           >
             <CreateCompanyForm
               bootstrap={bootstrap}
@@ -108,7 +110,8 @@ export function IdentityScreen({ startup, connection }: IdentityScreenProps) {
           id="accept-invitation"
           active={section === "accept-invitation"}
           idPrefix="identity"
-          className="identity-panel__body"
+          padded={false}
+          className="pt-1"
         >
           <AcceptInvitationForm
             mode="new-user"
