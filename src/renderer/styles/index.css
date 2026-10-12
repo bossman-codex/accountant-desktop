@@ -18,18 +18,27 @@
 
 @import "./theme.css";
 
+/*
+ * The stylesheets below are imported INTO a layer. Left unlayered they would
+ * outrank every Tailwind utility — unlayered declarations beat layered ones
+ * regardless of specificity — so `text-text-muted` on a button lost to
+ * base.css's `button { color: inherit }`. Layering them preserves their order
+ * relative to each other and puts them where utilities can override them,
+ * which is what a half-migrated component needs. tokens.css stays unlayered:
+ * it only declares custom properties, which do not take part in this cascade.
+ */
 @import "./tokens.css";
-@import "./base.css";
-@import "./shell.css";
-@import "./components.css";
-@import "./ui.css";
-@import "./lab.css";
-@import "./identity.css";
-@import "./master-data.css";
-@import "./books.css";
-@import "./home.css";
-@import "./shortcuts.css";
-@import "./statement.css";
-@import "./form.css";
-@import "./document.css";
-@import "./products-services.css";
+@import "./base.css" layer(base);
+@import "./shell.css" layer(components);
+@import "./components.css" layer(components);
+@import "./ui.css" layer(components);
+@import "./lab.css" layer(components);
+@import "./identity.css" layer(components);
+@import "./master-data.css" layer(components);
+@import "./books.css" layer(components);
+@import "./home.css" layer(components);
+@import "./shortcuts.css" layer(components);
+@import "./statement.css" layer(components);
+@import "./form.css" layer(components);
+@import "./document.css" layer(components);
+@import "./products-services.css" layer(components);

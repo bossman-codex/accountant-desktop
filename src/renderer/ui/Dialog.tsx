@@ -62,7 +62,7 @@ export function Dialog({
       initialFocusRef?.current ??
       (panel
         ? focusableElements(panel).find(
-            (el) => !el.classList.contains("dialog__close"),
+            (el) => el.dataset.dialogClose === undefined,
           )
         : null) ??
       panel;
@@ -87,7 +87,7 @@ export function Dialog({
 
   return createPortal(
     <div
-      className="dialog-overlay"
+      className="fixed inset-0 z-100 flex items-start justify-center pt-[12vh] bg-[rgba(28,38,34,0.35)]"
       onMouseDown={(event) => {
         if (closeOnOverlay && event.target === event.currentTarget) onClose();
       }}
@@ -99,19 +99,29 @@ export function Dialog({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         tabIndex={-1}
-        className={["dialog", `dialog--${size}`, className]
+        className={[
+          "bg-surface-elevated border border-border-strong rounded-md outline-none",
+          "shadow-(--shadow-elevated)",
+          size === "md"
+            ? "w-[min(100%-32px,560px)]"
+            : "w-[min(100%-32px,420px)]",
+          className,
+        ]
           .filter(Boolean)
           .join(" ")}
         onKeyDown={onKeyDown}
       >
-        <div className="dialog__header">
-          <h2 id={titleId} className="dialog__title">
+        <div className="flex items-center justify-between gap-3 px-4 pt-3">
+          {/* Section weight at 14px. The old rule set `font: var(--text-section)`
+              and then overrode only the size, so the line box stayed at 16.9px. */}
+          <h2 id={titleId} className="text-[14px]/[16.9px] font-semibold">
             {title}
           </h2>
           {dismissible ? (
             <button
               type="button"
-              className="dialog__close"
+              data-dialog-close=""
+              className="inline-flex items-center justify-center w-6 h-6 -mr-1 p-0 border-0 rounded-sm bg-transparent text-text-muted cursor-pointer hover:bg-surface-muted hover:text-text"
               aria-label="Close dialog"
               onClick={onClose}
             >
@@ -120,12 +130,18 @@ export function Dialog({
           ) : null}
         </div>
         {description ? (
-          <p id={descriptionId} className="dialog__description">
+          <p id={descriptionId} className="px-4 pt-2 text-ui-secondary text-text-secondary">
             {description}
           </p>
         ) : null}
-        {children ? <div className="dialog__body">{children}</div> : null}
-        {footer ? <div className="dialog__footer">{footer}</div> : null}
+        {children ? (
+          <div data-dialog-body="" className="px-4 pt-3">
+            {children}
+          </div>
+        ) : null}
+        {footer ? (
+          <div className="flex justify-end gap-2 p-4">{footer}</div>
+        ) : null}
       </div>
     </div>,
     document.body,

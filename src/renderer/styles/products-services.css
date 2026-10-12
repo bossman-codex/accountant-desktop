@@ -43,7 +43,7 @@
   flex-direction: column;
 }
 
-.catalogue-import-dialog .dialog__body {
+.catalogue-import-dialog [data-dialog-body] {
   min-height: 0;
   overflow: auto;
   padding-bottom: var(--space-4);

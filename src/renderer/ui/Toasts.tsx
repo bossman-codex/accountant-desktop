@@ -98,26 +98,33 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         reader mid-sentence, because the user already knows what they did.
       */}
       <div
-        className="toasts"
+        className="fixed right-5 bottom-5 z-60 flex flex-col gap-2 pointer-events-none"
         role="status"
         aria-live="polite"
         aria-relevant="additions"
       >
         {toasts.map((toast) => (
-          <div key={toast.id} className={`toast toast--${toast.tone}`}>
+          <div
+            key={toast.id}
+            className="flex items-start gap-3 min-w-[260px] max-w-[380px] px-4 py-3 border border-border rounded-md bg-surface-elevated shadow-[0_6px_20px_rgb(16_32_24_/_14%)] pointer-events-auto animate-toast-in motion-reduce:animate-none"
+          >
             <Icon
               name={toast.tone === "success" ? "check" : "info"}
-              className="toast__icon"
+              className={`flex-none mt-px ${
+                toast.tone === "success"
+                  ? "text-badge-success-text"
+                  : "text-badge-info-text"
+              }`}
             />
-            <div className="toast__body">
-              <span className="toast__message">{toast.message}</span>
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="text-text font-medium">{toast.message}</span>
               {toast.detail ? (
-                <span className="toast__detail">{toast.detail}</span>
+                <span className="text-text-secondary text-ui-label">{toast.detail}</span>
               ) : null}
             </div>
             <button
               type="button"
-              className="toast__dismiss"
+              className="flex-none p-0.5 border-0 rounded-sm bg-transparent text-text-secondary cursor-pointer hover:text-text focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-1"
               aria-label="Dismiss"
               onClick={() => remove(toast.id)}
             >
