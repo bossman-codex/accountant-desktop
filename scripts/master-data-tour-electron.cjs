@@ -105,22 +105,25 @@ async function open(size = "1366x768") {
     assert(ok, `select ${labelText}`);
     await pause(60);
   };
-  /** Opens a rail section, then its destination, the way a person would. */
+  /**
+   * Opens a top-bar menu, then its destination, the way a person would.
+   * Settings destinations live in the company and account menu.
+   */
   const navigateTo = async (sectionLabel, childLabel) => {
-    if (
-      !(await app.evaluate(
-        `[...document.querySelectorAll('nav[aria-label=Primary] button.nav-item--section')].find((b) => b.textContent.trim() === ${JSON.stringify(sectionLabel)})?.getAttribute('aria-expanded') === 'true'`,
-      ))
-    )
-      await app.click(
-        "nav[aria-label=Primary] button.nav-item--section",
-        sectionLabel,
-      );
-    await pause(120);
+    const menu =
+      sectionLabel === "Settings" ? "Company and account menu" : sectionLabel;
+    const menuOpen = `!!document.querySelector('[role=menu][aria-label=${JSON.stringify(menu)}]')`;
+    if (!(await app.evaluate(menuOpen))) {
+      if (sectionLabel === "Settings")
+        await app.click('button[aria-haspopup=menu][aria-label$="Account menu"]');
+      else await app.click("nav[aria-label=Primary] > button", sectionLabel);
+      await waitFor(menuOpen, `${sectionLabel} menu`);
+    }
     await app.click(
-      "ul.nav-children:not([hidden]) > li > a.nav-item--child",
+      `[role=menu][aria-label=${JSON.stringify(menu)}] [role=menuitem]`,
       childLabel,
     );
+    await waitFor(`!(${menuOpen})`, `${sectionLabel} menu closed`);
     await pause(150);
   };
   const go = async (hash, ready) => {
@@ -195,7 +198,7 @@ async function open(size = "1366x768") {
 }
 
 const LIST_READY =
-  "!!document.querySelector('table[role=grid]') && !document.querySelector('.loading')";
+  "!!document.querySelector('table[role=grid]') && !document.querySelector('[aria-busy=true]')";
 
 async function scenarioCustomers() {
   const app = await open();
@@ -353,7 +356,7 @@ async function scenarioCustomers() {
     await app.waitFor("!!document.querySelector('[role=dialog]')", "confirm");
     await app.click("[role=dialog] button", "Deactivate");
     await app.waitFor(
-      "[...document.querySelectorAll('.badge')].some((b) => b.textContent === 'Inactive')",
+      "[...document.querySelectorAll('[data-tone]')].some((b) => b.textContent.trim() === 'Inactive')",
       "inactive",
     );
     await app.click("button", "Customers");
@@ -376,7 +379,7 @@ async function scenarioCustomers() {
     await app.click("button", "Reactivate");
     await app.click("[role=dialog] button", "Reactivate");
     await app.waitFor(
-      "[...document.querySelectorAll('.badge')].some((b) => b.textContent === 'Active')",
+      "[...document.querySelectorAll('[data-tone]')].some((b) => b.textContent.trim() === 'Active')",
       "active again",
     );
     assert.deepEqual(app.problems(), []);
