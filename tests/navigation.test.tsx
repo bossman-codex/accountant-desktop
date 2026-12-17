@@ -48,12 +48,26 @@ describe("approved navigation structure", () => {
 
   it("keeps journal, payroll and other routes out of the navigation", () => {
     const labels = navigationEntries.flatMap((entry) => [entry.label, ...(entry.children?.map((c) => c.label) ?? [])]);
-    for (const absent of ["Journal", "Journals", "Manual Journals", "Payroll", "Reconciliation", "Receivables ageing", "Tax liabilities"])
+    for (const absent of ["Journal", "Journals", "Manual Journals", "Payroll", "Receivables ageing", "Tax liabilities"])
       expect(labels).not.toContain(absent);
     // The routes still exist; they are simply not navigation.
     const routes = navigationEntries.flatMap((entry) => [entry.route, ...(entry.children?.map((c) => c.route) ?? [])]);
     expect(routes).not.toContain("journal");
     expect(routes).not.toContain("payroll");
+  });
+
+  it("lists Reconciliation under Banking only for members who may view bank reconciliation", () => {
+    const banking = (granted: string[]) =>
+      visibleNavigation(false, (permission) => granted.includes(permission))
+        .find((entry) => entry.id === "banking")
+        ?.children?.map((child) => child.label);
+    expect(banking(["bank_accounts.view", "bank.view"])).toEqual([
+      "Bank Accounts",
+      "Reconciliation",
+    ]);
+    expect(banking(["bank_accounts.view"])).toEqual(["Bank Accounts"]);
+    expect(sectionForRoute("reconciliations")).toBe("banking");
+    expect(childForRoute("reconciliations")).toBe("reconciliation");
   });
 
   it("never lists a create or detail destination", () => {

@@ -103,6 +103,8 @@ export const navigationEntries: readonly NavigationEntry[] = [
         "bank-accounts",
         "bank_accounts.view",
       ),
+      // Added at the product owner's request (2026-12-17).
+      child("reconciliation", "Reconciliation", "reconciliations", "bank.view"),
     ],
   },
   {

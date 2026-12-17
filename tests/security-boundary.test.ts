@@ -53,11 +53,17 @@ describe("preload bridge", () => {
       "list", "create", "end",
       "list", "get", "create", "calculate", "approve", "post", "payslip",
     ];
-    expect(methods.sort()).toEqual([...identity, ...masterData, ...ledger, ...payroll].sort());
+    // Bank reconciliation: statements, sessions and matching. Never posts.
+    const reconciliation = [
+      ...["statements", "statement", "importStatement"],
+      ...["list", "start", "get", "candidates"],
+      ...["match", "unmatch", "autoMatch", "complete"],
+    ];
+    expect(methods.sort()).toEqual([...identity, ...masterData, ...ledger, ...payroll, ...reconciliation].sort());
     // Frozen: identity, five master-data namespaces, the control-account
     // namespace, four ledger namespaces, ledger, four payroll namespaces,
     // payroll, the bridge itself.
-    expect(preload.match(/Object\.freeze\(/g)).toHaveLength(22);
+    expect(preload.match(/Object\.freeze\(/g)).toHaveLength(23);
     // The renderer can never supply the organization: no master-data call
     // carries an organization key (the identity switcher is the only mention).
     expect(preload).not.toMatch(/organizationId\s*[:,}]/);

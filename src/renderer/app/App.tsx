@@ -34,6 +34,8 @@ import {
 } from "../reports/Reports";
 import { AccountsWorkspace } from "../pages/AccountsWorkspace";
 import { BankAccountsWorkspace } from "../pages/BankAccountsWorkspace";
+import { ReconciliationLanding } from "../banking/ReconciliationLanding";
+import { ReconciliationWorkspace } from "../banking/ReconciliationWorkspace";
 import { CustomersWorkspace, SuppliersWorkspace } from "../pages/parties";
 import { PeriodsWorkspace } from "../pages/PeriodsWorkspace";
 import { CompanyWorkspace } from "../pages/CompanyWorkspace";
@@ -260,6 +262,16 @@ function Workspace({ route }: { route: Route }) {
       return guard(
         "bank_accounts.view",
         <BankAccountsWorkspace recordId={id} />,
+      );
+    case "reconciliations":
+      // Banking → Reconciliation lands on the account chooser.
+      return guard(
+        "bank.view",
+        id ? (
+          <ReconciliationWorkspace id={id} />
+        ) : (
+          <ReconciliationLanding />
+        ),
       );
     case "trial-balance":
       return guard("reports.view", <TrialBalanceReport />);

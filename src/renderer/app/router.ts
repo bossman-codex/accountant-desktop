@@ -26,6 +26,8 @@ export type RouteId =
   | "suppliers"
   | "products-services"
   | "bank-accounts"
+  // Banking → Reconciliation; with a record id, one reconciliation.
+  | "reconciliations"
   // Reports
   | "trial-balance"
   | "profit-loss"
@@ -68,6 +70,7 @@ const MODULES: Record<string, RouteId> = Object.fromEntries(
       "suppliers",
       "products-services",
       "bank-accounts",
+      "reconciliations",
       "trial-balance",
       "profit-loss",
       "balance-sheet",

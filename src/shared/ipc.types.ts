@@ -5,6 +5,7 @@ import type { DocumentsApi } from "./document.types";
 import type { IdentityApi } from "./identity.types";
 import type { LedgerApi } from "./ledger.types";
 import type { PayrollApi } from "./payroll.types";
+import type { ReconciliationApi } from "./reconciliation.types";
 import type { ProductServicesApi } from "./product-service.types";
 import type {
   AccountingSettingsApi,
@@ -79,6 +80,7 @@ export interface DesktopBridge {
   periods: PeriodsApi;
   ledger: LedgerApi;
   payroll: PayrollApi;
+  reconciliation: ReconciliationApi;
 }
 
 // The main process registers exactly these channels. The sandboxed preload
@@ -176,6 +178,18 @@ export const IPC_CHANNELS = {
   payrollRunsApprove: "payroll:runs-approve",
   payrollRunsPost: "payroll:runs-post",
   payrollRunsPayslip: "payroll:runs-payslip",
+  // Bank reconciliation: statements are evidence, matching never posts.
+  reconciliationStatements: "reconciliation:statements",
+  reconciliationStatement: "reconciliation:statement",
+  reconciliationImportStatement: "reconciliation:import-statement",
+  reconciliationList: "reconciliation:list",
+  reconciliationStart: "reconciliation:start",
+  reconciliationGet: "reconciliation:get",
+  reconciliationCandidates: "reconciliation:candidates",
+  reconciliationMatch: "reconciliation:match",
+  reconciliationUnmatch: "reconciliation:unmatch",
+  reconciliationAutoMatch: "reconciliation:auto-match",
+  reconciliationComplete: "reconciliation:complete",
 } as const;
 
 export type IpcChannelName = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

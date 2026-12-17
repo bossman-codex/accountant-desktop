@@ -183,7 +183,7 @@ async function runOnce(size, expect) {
     // namespaces, the ledger and payroll. Nothing generic, nothing else.
     assert.deepEqual(state.bridge, [
       "access", "accountingSettings", "accounts", "bankAccounts", "checkHealth", "company", "customers", "documents", "getStartupInfo", "identity",
-      "ledger", "payroll", "periods", "productServices", "suppliers",
+      "ledger", "payroll", "periods", "productServices", "reconciliation", "suppliers",
     ]);
     assert.deepEqual(state.identity, [
       "acceptInvitation", "bootstrapStatus", "createCompany", "getState", "refresh",

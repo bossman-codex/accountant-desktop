@@ -7,6 +7,7 @@ import { checkHealth } from "../api/health.api";
 import { masterDataApi } from "../api/master-data.api";
 import { ledgerApi } from "../api/ledger.api";
 import { documentsApi } from "../api/documents.api";
+import { reconciliationApi } from "../api/reconciliation.api";
 import { printDocument, renderPdf } from "./document-render";
 import type { DocumentRef } from "../shared/document.types";
 import { parseDocumentRef, parseSendDocument } from "./document-input";
@@ -80,6 +81,13 @@ import {
   parseRunListQuery,
   parseRunPost,
 } from "./payroll-input";
+import {
+  parseCandidates,
+  parseMatch,
+  parseStartReconciliation,
+  parseStatementImport,
+  parseUnmatch,
+} from "./reconciliation-input";
 import { trustedSender } from "./security";
 import { PreferenceStore, SessionStore } from "./session-store";
 import { createWindow, rendererUrl } from "./window";
@@ -151,6 +159,9 @@ const masterData = client ? masterDataApi(client, () => identity.state.activeOrg
 const books = client ? ledgerApi(client, () => identity.state.activeOrganizationId) : null;
 const documents = client ? documentsApi(client, () => identity.state.activeOrganizationId) : null;
 const people = client ? payrollApi(client, () => identity.state.activeOrganizationId) : null;
+const reconciliation = client
+  ? reconciliationApi(client, () => identity.state.activeOrganizationId)
+  : null;
 
 void app
   .whenReady()
@@ -314,6 +325,41 @@ void app
     operation(IPC_CHANNELS.accessUpdateMember, parseMemberUpdate, (i) => md().access.updateMember(i));
     operation(IPC_CHANNELS.accessInvite, parseInvitation, (i) => md().access.invite(i));
     operation(IPC_CHANNELS.accessRevokeInvitation, parseId, (id) => md().access.revokeInvitation(id));
+
+    // ---- Bank reconciliation -------------------------------------------
+    // Statements are the bank's evidence; matching never creates entries.
+    const rc = () => reconciliation!;
+    operation(IPC_CHANNELS.reconciliationStatements, parseId, (id) =>
+      rc().statements(id),
+    );
+    operation(IPC_CHANNELS.reconciliationStatement, parseId, (id) =>
+      rc().statement(id),
+    );
+    operation(
+      IPC_CHANNELS.reconciliationImportStatement,
+      parseStatementImport,
+      (i) => rc().importStatement(i),
+    );
+    operation(IPC_CHANNELS.reconciliationList, parseId, (id) => rc().list(id));
+    operation(IPC_CHANNELS.reconciliationStart, parseStartReconciliation, (i) =>
+      rc().start(i),
+    );
+    operation(IPC_CHANNELS.reconciliationGet, parseId, (id) => rc().get(id));
+    operation(IPC_CHANNELS.reconciliationCandidates, parseCandidates, (i) =>
+      rc().candidates(i),
+    );
+    operation(IPC_CHANNELS.reconciliationMatch, parseMatch, (i) =>
+      rc().match(i),
+    );
+    operation(IPC_CHANNELS.reconciliationUnmatch, parseUnmatch, (i) =>
+      rc().unmatch(i),
+    );
+    operation(IPC_CHANNELS.reconciliationAutoMatch, parseId, (id) =>
+      rc().autoMatch(id),
+    );
+    operation(IPC_CHANNELS.reconciliationComplete, parseId, (id) =>
+      rc().complete(id),
+    );
 
     // ---- Customer-facing documents ------------------------------------
     // The renderer names a record; main fetches the authoritative document from

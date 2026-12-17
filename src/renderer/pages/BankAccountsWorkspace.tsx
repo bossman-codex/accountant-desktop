@@ -30,6 +30,9 @@ import {
 import { describeMasterDataError } from "../master-data/errors";
 import { useDesktop, useQuery, useRememberedState } from "../master-data/hooks";
 import { accountLabel } from "./AccountsWorkspace";
+import { BankReconciliationSection } from "../banking/BankReconciliationSection";
+import { StatementImportForm } from "../banking/StatementImportForm";
+import { useToasts } from "../ui/Toasts";
 
 interface ListContext {
   search: string;
@@ -267,6 +270,9 @@ function BankAccountsList() {
 // ---- Record ---------------------------------------------------------------
 function BankAccountRecord({ id }: { id: string }) {
   const desktop = useDesktop();
+  const toasts = useToasts();
+  const { can } = useIdentity();
+  const [importing, setImporting] = useState(false);
   const query = useQuery(
     desktop ? () => desktop.bankAccounts.get(id) : null,
     `bank-account:${id}`,
@@ -296,6 +302,22 @@ function BankAccountRecord({ id }: { id: string }) {
     );
 
   const account = query.data;
+  if (importing && can("bank.reconcile"))
+    return (
+      <StatementImportForm
+        bankAccount={account}
+        onCancel={() => setImporting(false)}
+        onImported={({ lines, needsReview }) => {
+          setImporting(false);
+          toasts.confirm(
+            "Statement imported",
+            needsReview
+              ? `${lines} ${lines === 1 ? "line" : "lines"} · ${needsReview} without a bank transaction ID will be matched by hand`
+              : `${lines} ${lines === 1 ? "line" : "lines"}`,
+          );
+        }}
+      />
+    );
   const ledgerAccount: Account | null =
     ledger.status === "ready" ? ledger.data : null;
   return (
@@ -350,6 +372,12 @@ function BankAccountRecord({ id }: { id: string }) {
             ]}
           />
         </section>
+        {can("bank.view") ? (
+          <BankReconciliationSection
+            account={account}
+            onImport={() => setImporting(true)}
+          />
+        ) : null}
       </div>
     </div>
   );

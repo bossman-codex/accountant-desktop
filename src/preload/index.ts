@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from "electron";
 import type { DocumentsApi } from "../shared/document.types";
 import type { IdentityApi, IdentitySnapshot } from "../shared/identity.types";
 import type { DesktopBridge, IpcChannelName } from "../shared/ipc.types";
+import type { ReconciliationApi } from "../shared/reconciliation.types";
 import type {
   AccountingSettingsApi,
   AccountsApi,
@@ -69,6 +70,17 @@ const CUSTOMER_DOCUMENT_SEND = "customer-document:send" satisfies IpcChannelName
 const BANK_ACCOUNTS_LIST = "bank-accounts:list" satisfies IpcChannelName;
 const BANK_ACCOUNTS_GET = "bank-accounts:get" satisfies IpcChannelName;
 const BANK_ACCOUNTS_CREATE = "bank-accounts:create" satisfies IpcChannelName;
+const RC_STATEMENTS = "reconciliation:statements" satisfies IpcChannelName;
+const RC_STATEMENT = "reconciliation:statement" satisfies IpcChannelName;
+const RC_IMPORT = "reconciliation:import-statement" satisfies IpcChannelName;
+const RC_LIST = "reconciliation:list" satisfies IpcChannelName;
+const RC_START = "reconciliation:start" satisfies IpcChannelName;
+const RC_GET = "reconciliation:get" satisfies IpcChannelName;
+const RC_CANDIDATES = "reconciliation:candidates" satisfies IpcChannelName;
+const RC_MATCH = "reconciliation:match" satisfies IpcChannelName;
+const RC_UNMATCH = "reconciliation:unmatch" satisfies IpcChannelName;
+const RC_AUTO_MATCH = "reconciliation:auto-match" satisfies IpcChannelName;
+const RC_COMPLETE = "reconciliation:complete" satisfies IpcChannelName;
 const PERIODS_LIST = "periods:list" satisfies IpcChannelName;
 const PERIODS_GET = "periods:get" satisfies IpcChannelName;
 const PERIODS_CREATE = "periods:create" satisfies IpcChannelName;
@@ -225,6 +237,20 @@ const payrollApi: PayrollApi = {
   }),
 };
 
+const reconciliationApi: ReconciliationApi = {
+  statements: (id) => ipcRenderer.invoke(RC_STATEMENTS, id),
+  statement: (id) => ipcRenderer.invoke(RC_STATEMENT, id),
+  importStatement: (input) => ipcRenderer.invoke(RC_IMPORT, input),
+  list: (id) => ipcRenderer.invoke(RC_LIST, id),
+  start: (input) => ipcRenderer.invoke(RC_START, input),
+  get: (id) => ipcRenderer.invoke(RC_GET, id),
+  candidates: (input) => ipcRenderer.invoke(RC_CANDIDATES, input),
+  match: (input) => ipcRenderer.invoke(RC_MATCH, input),
+  unmatch: (input) => ipcRenderer.invoke(RC_UNMATCH, input),
+  autoMatch: (id) => ipcRenderer.invoke(RC_AUTO_MATCH, id),
+  complete: (id) => ipcRenderer.invoke(RC_COMPLETE, id),
+};
+
 const identityApi: IdentityApi = {
   getState: () => ipcRenderer.invoke(IDENTITY_STATE),
   bootstrapStatus: () => ipcRenderer.invoke(IDENTITY_BOOTSTRAP_STATUS),
@@ -261,6 +287,7 @@ const bridge: DesktopBridge = Object.freeze({
   periods: Object.freeze(periodsApi),
   ledger: Object.freeze(ledgerApi),
   payroll: Object.freeze(payrollApi),
+  reconciliation: Object.freeze(reconciliationApi),
 });
 
 contextBridge.exposeInMainWorld("accountant", bridge);
