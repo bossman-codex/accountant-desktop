@@ -35,7 +35,7 @@ Registers are the primary browsing surface and stay tables — never card grids.
 - **Keyboard.** Roving tabindex, Arrow Up/Down, Home/End, Enter to open,
   `aria-sort` and `aria-selected`, visible `:focus-visible`.
 - **Density.** 44px rows, 36px header.
-- **Selection** is a neutral tint plus a primary rail — deliberately *not* the
+- **Selection** is a neutral tint plus a primary rail — deliberately _not_ the
   success colour, because green means paid or settled here and a selected
   invoice must never read as a settled one.
 - **Numbers** stay right-aligned with tabular figures.
@@ -43,18 +43,18 @@ Registers are the primary browsing surface and stay tables — never card grids.
 ## Filters and search
 
 A register that is showing fewer records says so and offers the way back: the
-status line reports how many were *found* when narrowed, and carries a clear
+status line reports how many were _found_ when narrowed, and carries a clear
 control. Records never disappear without a visible, reversible reason.
 
 ## Empty states
 
 Three distinct situations, never one generic line:
 
-| Situation | What the user sees |
-|---|---|
-| Nothing recorded yet | Names the register, explains what it is for, offers the primary action |
-| Nothing matches a search | Quotes the term back, offers *Clear search* |
-| Nothing matches filters | Offers *Clear filters* |
+| Situation                | What the user sees                                                     |
+| ------------------------ | ---------------------------------------------------------------------- |
+| Nothing recorded yet     | Names the register, explains what it is for, offers the primary action |
+| Nothing matches a search | Quotes the term back, offers _Clear search_                            |
+| Nothing matches filters  | Offers _Clear filters_                                                 |
 
 ## Feedback
 
@@ -74,11 +74,11 @@ legible and actionable.
 
 The service distinguishes two situations a user resolves differently:
 
-| Code | Situation | Facts carried |
-|---|---|---|
-| `ACCOUNTING_PERIOD_NOT_FOUND` | No period covers the date at all | the accounting date |
-| `ACCOUNTING_PERIOD_NOT_OPEN` | A period covers it, but it is closed or locked | date, period name, status, start and end |
-| `ACCOUNTING_PERIOD_AMBIGUOUS` | Two open periods overlap the date | date, how many |
+| Code                          | Situation                                      | Facts carried                            |
+| ----------------------------- | ---------------------------------------------- | ---------------------------------------- |
+| `ACCOUNTING_PERIOD_NOT_FOUND` | No period covers the date at all               | the accounting date                      |
+| `ACCOUNTING_PERIOD_NOT_OPEN`  | A period covers it, but it is closed or locked | date, period name, status, start and end |
+| `ACCOUNTING_PERIOD_AMBIGUOUS` | Two open periods overlap the date              | date, how many                           |
 
 These travel as `AppError.details` — **safe business scalars only**: a date, a
 period's name and status. Never an internal id, table name or database message.

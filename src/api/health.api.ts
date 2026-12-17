@@ -20,7 +20,8 @@ export async function checkHealth(
   try {
     return { ok: true, data: await client.request("/health", parseHealth) };
   } catch (error) {
-    if (error instanceof ApiClientError) return { ok: false, error: error.error };
+    if (error instanceof ApiClientError)
+      return { ok: false, error: error.error };
     throw error;
   }
 }

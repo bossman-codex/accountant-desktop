@@ -1,3 +1,8 @@
+import {
+  isVersionConflict,
+  useEditSnapshot,
+  VersionConflictNotice,
+} from "../master-data/version-conflict";
 import { useState } from "react";
 import type {
   ApprovalRequest,
@@ -117,7 +122,12 @@ export function BranchesWorkspace() {
         )}
       </div>
       <BranchDialog
-        branch={editing}
+        branch={
+          editing
+            ? (rows.find((row) => row.id === editing.id) ?? editing)
+            : null
+        }
+        onRefresh={query.refresh}
         open={adding || !!editing}
         onClose={() => {
           setAdding(false);
@@ -140,14 +150,24 @@ function BranchDialog({
   onClose,
   onSaved,
   onFailed,
+  onRefresh,
 }: {
+  /** The branch as currently shown; the dialog works from a copy taken on opening. */
   branch: Branch | null;
   open: boolean;
   onClose: () => void;
   onSaved: () => void;
   onFailed: (v: string) => void;
+  onRefresh?: () => void;
 }) {
   const desktop = useDesktop();
+  const snapshot = useEditSnapshot(open, branch ?? undefined, onRefresh);
+  // Until the snapshot of a newly opened branch is taken, use the branch itself.
+  const start = !open
+    ? undefined
+    : snapshot.base?.id === branch?.id
+      ? snapshot.base
+      : (branch ?? undefined);
   const [key, setKey] = useState<string | null>(null),
     [name, setName] = useState(""),
     [kind, setKind] = useState("branch"),
@@ -156,15 +176,18 @@ function BranchDialog({
     [phone, setPhone] = useState(""),
     [email, setEmail] = useState(""),
     [busy, setBusy] = useState(false);
-  const current = branch?.id ?? "new";
+  // Refill the form when it opens and when a reload brings a newer version;
+  // never because the list behind the dialog refreshed.
+  const current = start ? `${start.id}:${start.version ?? ""}` : "new";
+  if (!open && key !== null) setKey(null);
   if (open && key !== current) {
     setKey(current);
-    setName(branch?.name ?? "");
-    setKind(branch?.isHeadOffice ? "head" : "branch");
-    setActive(branch?.isActive === false ? "inactive" : "active");
-    setAddress(branch?.address ?? "");
-    setPhone(branch?.phone ?? "");
-    setEmail(branch?.email ?? "");
+    setName(start?.name ?? "");
+    setKind(start?.isHeadOffice ? "head" : "branch");
+    setActive(start?.isActive === false ? "inactive" : "active");
+    setAddress(start?.address ?? "");
+    setPhone(start?.phone ?? "");
+    setEmail(start?.email ?? "");
   }
   const clean = (value: string) => value.trim() || null;
   const save = async () => {
@@ -179,9 +202,15 @@ function BranchDialog({
       email: clean(email),
     };
     const result = branch
-      ? await desktop.controls.branches.update({ ...input, id: branch.id })
+      ? await desktop.controls.branches.update({
+          ...input,
+          id: branch.id,
+          version: snapshot.version,
+        })
       : await desktop.controls.branches.create(input);
     setBusy(false);
+    if (!result.ok && branch && isVersionConflict(result.error))
+      return snapshot.markConflict();
     if (!result.ok) return onFailed(message(result.error));
     onSaved();
   };
@@ -207,6 +236,13 @@ function BranchDialog({
       }
     >
       <div className="identity-form">
+        {snapshot.conflict ? (
+          <VersionConflictNotice
+            noun="branch"
+            waiting={snapshot.waiting}
+            onReload={snapshot.reload}
+          />
+        ) : null}
         <TextInput label="Name" value={name} onChange={setName} />
         <SelectInput
           label="Type"

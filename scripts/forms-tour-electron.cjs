@@ -18,7 +18,10 @@ const harness = require("./phase3-test-api.cjs");
 const API = `http://127.0.0.1:${harness.TEST_PORT}/api/v1`;
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "accountant-forms-"));
-const OWNER = { email: "owner@example.test", password: "correct horse battery staple" };
+const OWNER = {
+  email: "owner@example.test",
+  password: "correct horse battery staple",
+};
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
 let api = null;
@@ -46,7 +49,10 @@ async function startApi() {
 
 function stopApi() {
   if (!api) return;
-  if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(api.pid), "/T", "/F"], { stdio: "ignore" });
+  if (process.platform === "win32")
+    spawnSync("taskkill", ["/PID", String(api.pid), "/T", "/F"], {
+      stdio: "ignore",
+    });
   else api.kill();
   api = null;
 }
@@ -66,7 +72,10 @@ async function json(pathname, init = {}) {
 
 /** Reference data a company would already have before entering documents. */
 async function seed() {
-  const login = await json("/auth/login", { method: "POST", body: JSON.stringify(OWNER) });
+  const login = await json("/auth/login", {
+    method: "POST",
+    body: JSON.stringify(OWNER),
+  });
   assert.equal(login.status, 200, "login");
   token = login.body.data.token;
   organizationId = login.body.data.organizations[0].id;
@@ -79,19 +88,41 @@ async function seed() {
   const account = async (code, name, accountType, normalBalance) => {
     const created = await json("/accounts", {
       method: "POST",
-      body: JSON.stringify({ organizationId, code, name, accountType, normalBalance }),
+      body: JSON.stringify({
+        organizationId,
+        code,
+        name,
+        accountType,
+        normalBalance,
+      }),
     });
     if (created.status === 201) return created.body.data;
     if (created.body?.error?.code === "ACCOUNT_CODE_EXISTS") {
-      const listed = await json(`/accounts?organizationId=${organizationId}&limit=200`);
-      const existing = (listed.body?.data?.accounts ?? []).find((a) => a.code === code);
+      const listed = await json(
+        `/accounts?organizationId=${organizationId}&limit=200`,
+      );
+      const existing = (listed.body?.data?.accounts ?? []).find(
+        (a) => a.code === code,
+      );
       if (existing) return existing;
     }
-    assert.fail(`account ${code}: ${JSON.stringify(created.body).slice(0, 200)}`);
+    assert.fail(
+      `account ${code}: ${JSON.stringify(created.body).slice(0, 200)}`,
+    );
   };
   const bank = await account("1000", "Cash at bank", "asset", "debit");
-  const receivable = await account("1100", "Trade receivables", "asset", "debit");
-  const payable = await account("2000", "Trade payables", "liability", "credit");
+  const receivable = await account(
+    "1100",
+    "Trade receivables",
+    "asset",
+    "debit",
+  );
+  const payable = await account(
+    "2000",
+    "Trade payables",
+    "liability",
+    "credit",
+  );
   const revenue = await account("4000", "Sales revenue", "revenue", "credit");
   await account("6000", "Rent expense", "expense", "debit");
 
@@ -108,26 +139,53 @@ async function seed() {
       defaultSalesRevenueAccountId: revenue.id,
     }),
   });
-  assert.equal(settings.status, 200, "accounting settings: " + JSON.stringify(settings.body));
+  assert.equal(
+    settings.status,
+    200,
+    "accounting settings: " + JSON.stringify(settings.body),
+  );
 
   const customer = await json("/customers", {
     method: "POST",
-    body: JSON.stringify({ organizationId, customerCode: "CUST-001", name: "Example Customer Ltd" }),
+    body: JSON.stringify({
+      organizationId,
+      customerCode: "CUST-001",
+      name: "Example Customer Ltd",
+    }),
   });
   assert.equal(customer.status, 201, "customer");
 
   const today = new Date();
   const month = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
-  const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const lastDay = new Date(
+    today.getFullYear(),
+    today.getMonth() + 1,
+    0,
+  ).getDate();
   const period = await json("/accounting-periods", {
     method: "POST",
-    body: JSON.stringify({ organizationId, name: `Test period ${month}`, startDate: `${month}-01`, endDate: `${month}-${lastDay}` }),
+    body: JSON.stringify({
+      organizationId,
+      name: `Test period ${month}`,
+      startDate: `${month}-01`,
+      endDate: `${month}-${lastDay}`,
+    }),
   });
-  assert.equal(period.status, 201, `period: ${JSON.stringify(period.body).slice(0, 200)}`);
+  assert.equal(
+    period.status,
+    201,
+    `period: ${JSON.stringify(period.body).slice(0, 200)}`,
+  );
 
   const bankAccount = await json("/bank-accounts", {
     method: "POST",
-    body: JSON.stringify({ organizationId, accountName: "Operating account", bankName: "Example Bank", accountNumber: "0123456789", ledgerAccountId: bank.id }),
+    body: JSON.stringify({
+      organizationId,
+      accountName: "Operating account",
+      bankName: "Example Bank",
+      accountNumber: "0123456789",
+      ledgerAccountId: bank.id,
+    }),
   });
   assert.equal(bankAccount.status, 201, "bank account");
 }
@@ -152,7 +210,9 @@ async function open(size = "1366x768") {
       return [...root.querySelectorAll('label')].find((l) => l.textContent.replace('*','').trim() === ${JSON.stringify(labelText)})?.control ?? null;
     })()`;
   const setField = async (labelText, value, scope = "") => {
-    const found = await app.evaluate(`(() => { const c = ${field(labelText, scope)}; if (!c) return false; c.focus(); return true; })()`);
+    const found = await app.evaluate(
+      `(() => { const c = ${field(labelText, scope)}; if (!c) return false; c.focus(); return true; })()`,
+    );
     assert(found, `field ${labelText}`);
     await app.selectAll();
     await app.key("Backspace");
@@ -164,7 +224,8 @@ async function open(size = "1366x768") {
    * let React see the change, exactly as a date picker would.
    */
   const setDate = async (labelText, isoDate, scope = "") => {
-    const ok = await app.evaluate(`(() => {
+    const ok = await app.evaluate(
+      `(() => {
       const c = ${field(labelText, scope)};
       if (!c) return false;
       const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
@@ -172,7 +233,8 @@ async function open(size = "1366x768") {
       c.dispatchEvent(new Event('input', { bubbles: true }));
       c.dispatchEvent(new Event('change', { bubbles: true }));
       return c.value;
-    })()`.replace("__ISO__", isoDate));
+    })()`.replace("__ISO__", isoDate),
+    );
     assert.equal(ok, isoDate, `date field ${labelText}`);
   };
   const pick = async (labelText, query, scope = "") => {
@@ -181,7 +243,11 @@ async function open(size = "1366x768") {
       await setField(labelText, query, scope);
       await pause(attempt ? 800 : 200);
       for (let n = 0; n < 30; n++) {
-        if (await app.evaluate("document.querySelectorAll('[role=listbox] [role=option]').length > 0")) {
+        if (
+          await app.evaluate(
+            "document.querySelectorAll('[role=listbox] [role=option]').length > 0",
+          )
+        ) {
           await app.key("Enter");
           await pause(80);
           return;
@@ -189,32 +255,77 @@ async function open(size = "1366x768") {
         await pause(100);
       }
     }
-    await waitFor("document.querySelectorAll('[role=listbox] [role=option]').length > 0", `options for ${labelText}`);
+    await waitFor(
+      "document.querySelectorAll('[role=listbox] [role=option]').length > 0",
+      `options for ${labelText}`,
+    );
   };
-  const fieldValue = (labelText, scope = "") => app.evaluate(`${field(labelText, scope)}?.value ?? null`);
+  const fieldValue = (labelText, scope = "") =>
+    app.evaluate(`${field(labelText, scope)}?.value ?? null`);
   const go = async (hash, ready) => {
     await app.evaluate(`location.hash = ${JSON.stringify(hash)}`);
     await waitFor(ready, hash);
   };
-  const lineRows = () => app.evaluate("document.querySelectorAll('.line-items__table tbody tr').length");
-  const errors = () => app.evaluate("[...document.querySelectorAll('.field__error, .line-item-form__error')].map((e) => e.textContent)");
+  const lineRows = () =>
+    app.evaluate(
+      "document.querySelectorAll('.line-items__table tbody tr').length",
+    );
+  const errors = () =>
+    app.evaluate(
+      "[...document.querySelectorAll('.field__error, .line-item-form__error')].map((e) => e.textContent)",
+    );
   const signIn = async () => {
-    await waitFor("!!document.querySelector('#identity-title') || !!document.querySelector('nav[aria-label=Primary]')", "app ready");
-    if (await app.evaluate("!!document.querySelector('nav[aria-label=Primary]')")) return;
+    await waitFor(
+      "!!document.querySelector('#identity-title') || !!document.querySelector('nav[aria-label=Primary]')",
+      "app ready",
+    );
+    if (
+      await app.evaluate("!!document.querySelector('nav[aria-label=Primary]')")
+    )
+      return;
     await setField("Email", OWNER.email);
     await setField("Password", OWNER.password);
     await app.key("Enter");
-    await waitFor("!!document.querySelector('nav[aria-label=Primary]')", "signed in");
+    await waitFor(
+      "!!document.querySelector('nav[aria-label=Primary]')",
+      "signed in",
+    );
   };
   /** No spreadsheet surface and no raw identifier may appear on a screen. */
   const audit = async (label) => {
-    const text = await app.evaluate("document.querySelector('#workspace')?.innerText ?? ''");
-    const inputs = await app.evaluate("[...document.querySelectorAll('#workspace input, #workspace textarea')].map((i) => i.value).join(' ')");
-    assert.equal(UUID.test(text), false, `visible id leaked in ${label}: ${text.match(UUID)?.[0]}`);
+    const text = await app.evaluate(
+      "document.querySelector('#workspace')?.innerText ?? ''",
+    );
+    const inputs = await app.evaluate(
+      "[...document.querySelectorAll('#workspace input, #workspace textarea')].map((i) => i.value).join(' ')",
+    );
+    assert.equal(
+      UUID.test(text),
+      false,
+      `visible id leaked in ${label}: ${text.match(UUID)?.[0]}`,
+    );
     assert.equal(UUID.test(inputs), false, `id in an input in ${label}`);
-    assert.equal(await app.evaluate("document.querySelectorAll('.sheet, [data-grid-cell]').length"), 0, `spreadsheet surface in ${label}`);
+    assert.equal(
+      await app.evaluate(
+        "document.querySelectorAll('.sheet, [data-grid-cell]').length",
+      ),
+      0,
+      `spreadsheet surface in ${label}`,
+    );
   };
-  return { ...app, waitFor, setField, setDate, pick, fieldValue, go, lineRows, errors, signIn, audit };
+  return {
+    ...app,
+    waitFor,
+    setField,
+    setDate,
+    pick,
+    fieldValue,
+    go,
+    lineRows,
+    errors,
+    signIn,
+    audit,
+  };
 }
 
 const REGISTER_READY = "!!document.querySelector('table[role=grid]')";
@@ -239,21 +350,33 @@ async function scenarioJournal() {
     await app.pick("Account", "Rent");
     await app.setField("Debit", "250");
     await app.click("button", "Add line");
-    await app.waitFor("document.querySelectorAll('.line-items__table tbody tr').length === 1", "first line");
+    await app.waitFor(
+      "document.querySelectorAll('.line-items__table tbody tr').length === 1",
+      "first line",
+    );
     await app.click("button", "Save draft");
     await pause(200);
-    assert.match(JSON.stringify(await app.errors()), /at least one debit and one credit/);
+    assert.match(
+      JSON.stringify(await app.errors()),
+      /at least one debit and one credit/,
+    );
 
     await app.pick("Account", "Cash");
     await app.setField("Credit", "250");
     await app.click("button", "Add line");
-    await app.waitFor("document.querySelectorAll('.line-items__table tbody tr').length === 2", "second line");
+    await app.waitFor(
+      "document.querySelectorAll('.line-items__table tbody tr').length === 2",
+      "second line",
+    );
     assert.match(await app.text("#workspace"), /Balanced/);
     await app.audit("journal form");
     await app.shot("forms-02-journal-form");
 
     await app.click("button", "Save draft");
-    await app.waitFor("/^#\\/journal\\/[0-9a-f-]{36}$/.test(location.hash)", "journal record");
+    await app.waitFor(
+      "/^#\\/journal\\/[0-9a-f-]{36}$/.test(location.hash)",
+      "journal record",
+    );
     const record = await app.text("#workspace");
     assert.match(record, /Rent for May/);
     assert.match(record, /250\.00/);
@@ -261,11 +384,17 @@ async function scenarioJournal() {
 
     // The draft is posted from the register, by ticking it.
     await app.go("#/journal", REGISTER_READY);
-    await app.waitFor("!!document.querySelector('tr[data-row] input[type=checkbox]')", "draft tick box");
+    await app.waitFor(
+      "!!document.querySelector('tr[data-row] input[type=checkbox]')",
+      "draft tick box",
+    );
     await app.click("tr[data-row] input[type=checkbox]");
     await pause(120);
     await app.click("button", "Post selected (1)");
-    await app.waitFor("/posted/.test(document.querySelector('#workspace')?.innerText ?? '')", "posted notice");
+    await app.waitFor(
+      "/posted/.test(document.querySelector('#workspace')?.innerText ?? '')",
+      "posted notice",
+    );
     assert.match(await app.text("#workspace"), /1 posted/);
     await app.shot("forms-04-journal-posted");
   } finally {
@@ -284,9 +413,15 @@ async function scenarioInvoice() {
 
     // A normal user says what was sold; no ledger account is ever asked for.
     const formText = await app.text("#workspace");
-    assert.doesNotMatch(formText, /Income account|Revenue account/i, "no ledger account on the invoice form");
+    assert.doesNotMatch(
+      formText,
+      /Income account|Revenue account/i,
+      "no ledger account on the invoice form",
+    );
     assert.equal(
-      await app.evaluate("[...document.querySelectorAll('#workspace label')].some((l) => /account/i.test(l.textContent))"),
+      await app.evaluate(
+        "[...document.querySelectorAll('#workspace label')].some((l) => /account/i.test(l.textContent))",
+      ),
       false,
       "no account control anywhere on the invoice form",
     );
@@ -294,11 +429,20 @@ async function scenarioInvoice() {
     // Required fields are reported beside the controls, not in a page panel.
     await app.click("button", "Issue invoice");
     await pause(200);
-    assert.equal(await app.evaluate("!!document.querySelector('[role=dialog]')"), false, "an invoice that is not ready is never confirmed");
+    assert.equal(
+      await app.evaluate("!!document.querySelector('[role=dialog]')"),
+      false,
+      "an invoice that is not ready is never confirmed",
+    );
     const problems = JSON.stringify(await app.errors());
     assert.match(problems, /Choose the customer/);
     assert.match(problems, /Item 1: describe what is being charged/);
-    assert.equal(await app.evaluate("document.querySelectorAll('.notice--danger, .inline-notice--danger').length"), 0);
+    assert.equal(
+      await app.evaluate(
+        "document.querySelectorAll('.notice--danger, .inline-notice--danger').length",
+      ),
+      0,
+    );
 
     await app.pick("Customer", "Example Customer");
     await app.setField("Reference / PO", "INV-100");
@@ -311,12 +455,18 @@ async function scenarioInvoice() {
       ["Fictional staff training", "3", "40000"],
       ["Fictional technical support", "1", "30000"],
     ];
-    const rowCount = () => app.evaluate("document.querySelectorAll('.line-editor__table tbody tr').length");
+    const rowCount = () =>
+      app.evaluate(
+        "document.querySelectorAll('.line-editor__table tbody tr').length",
+      );
     for (const [index, [description, quantity, rate]] of items.entries()) {
       const position = index + 1;
       if (position > 1) {
         await app.click("button", "Add new item");
-        await app.waitFor(`document.querySelectorAll('.line-editor__table tbody tr').length === ${position}`, `row ${position}`);
+        await app.waitFor(
+          `document.querySelectorAll('.line-editor__table tbody tr').length === ${position}`,
+          `row ${position}`,
+        );
       }
       await app.setField(`Description, item ${position}`, description);
       await app.setField(`Quantity, item ${position}`, quantity);
@@ -329,21 +479,45 @@ async function scenarioInvoice() {
         "JSON.stringify([1,2,3,4,5].map((n) => ([...document.querySelectorAll('label')].find((l) => l.textContent.trim().startsWith('Description, item ' + n))||{}).control?.value))",
       ),
     );
-    assert.deepEqual(descriptions, items.map(([description]) => description));
+    assert.deepEqual(
+      descriptions,
+      items.map(([description]) => description),
+    );
 
     // Discounts: a percentage on one row, money off on another.
     await app.setField("Discount percent, item 1", "10");
     await pause(150);
-    assert.equal(await app.fieldValue("Discount amount, item 1"), "25000.00", "percent drives amount");
+    assert.equal(
+      await app.fieldValue("Discount amount, item 1"),
+      "25000.00",
+      "percent drives amount",
+    );
     await app.setField("Discount amount, item 2", "6000");
     await pause(150);
-    assert.equal(await app.fieldValue("Discount percent, item 2"), "10.00", "amount drives percent");
+    assert.equal(
+      await app.fieldValue("Discount percent, item 2"),
+      "10.00",
+      "amount drives percent",
+    );
 
     const headers = await app.evaluate(
       "JSON.stringify([...document.querySelectorAll('.line-editor__table thead th')].map((h) => h.textContent.trim()))",
     );
-    for (const column of ["Product / Service", "Description", "Qty", "Unit price", "Disc %", "Disc amount", "Tax", "Amount"])
-      assert.match(headers, new RegExp(column.replace("/", "\/")), `column ${column}: ${headers}`);
+    for (const column of [
+      "Product / Service",
+      "Description",
+      "Qty",
+      "Unit price",
+      "Disc %",
+      "Disc amount",
+      "Tax",
+      "Amount",
+    ])
+      assert.match(
+        headers,
+        new RegExp(column.replace("/", "\/")),
+        `column ${column}: ${headers}`,
+      );
 
     const amounts = await app.evaluate(
       "[...document.querySelectorAll('.line-editor__amount')].map((a) => a.textContent).join(' ')",
@@ -352,7 +526,11 @@ async function scenarioInvoice() {
     assert.match(amounts, /54,000\.00/);
 
     const summary = await app.text("#workspace");
-    assert.match(summary, /Gross subtotal/, "gross is shown, not hidden inside the total");
+    assert.match(
+      summary,
+      /Gross subtotal/,
+      "gross is shown, not hidden inside the total",
+    );
     assert.match(summary, /31,000\.00/, "total discount");
     await app.audit("invoice form");
     await app.shot("forms-05-invoice-form");
@@ -360,8 +538,14 @@ async function scenarioInvoice() {
     // A discounted invoice is kept as a draft: how a discount is carried in the
     // books has not been decided, so issuing one is refused on purpose.
     await app.click("button", "Save draft");
-    await app.waitFor("location.hash.startsWith('#/sales/')", "discounted draft saved");
-    await app.waitFor("!/Loading /.test(document.querySelector('#workspace')?.innerText ?? '')", "draft loaded");
+    await app.waitFor(
+      "location.hash.startsWith('#/sales/')",
+      "discounted draft saved",
+    );
+    await app.waitFor(
+      "!/Loading /.test(document.querySelector('#workspace')?.innerText ?? '')",
+      "draft loaded",
+    );
     const draftText = await app.text("#workspace");
     assert.match(draftText, /Draft/, "the discounted invoice is a draft");
     assert.match(draftText, /225,000\.00/, "row 1 kept its 10% discount");
@@ -377,10 +561,16 @@ async function scenarioInvoice() {
     await app.setField("Unit price, item 1", "500");
 
     await app.click("button", "Issue invoice");
-    await app.waitFor("!!document.querySelector('[role=dialog]')", "issue confirmation");
+    await app.waitFor(
+      "!!document.querySelector('[role=dialog]')",
+      "issue confirmation",
+    );
     await app.click("[role=dialog] button", "Issue invoice");
     await app.waitFor("location.hash.startsWith('#/sales/')", "invoice record");
-    await app.waitFor("!/Loading /.test(document.querySelector('#workspace')?.innerText ?? '')", "invoice record loaded");
+    await app.waitFor(
+      "!/Loading /.test(document.querySelector('#workspace')?.innerText ?? '')",
+      "invoice record loaded",
+    );
     const record = await app.text("#workspace");
     assert.match(record, /Consulting services/);
     assert.match(record, /Posted/);
@@ -401,7 +591,8 @@ async function scenarioDropdowns() {
   const app = await open();
   try {
     await app.signIn();
-    const listOpen = () => app.evaluate("!!document.querySelector('[role=listbox]')");
+    const listOpen = () =>
+      app.evaluate("!!document.querySelector('[role=listbox]')");
 
     // The label itself, or "<label>, item N" -- never a longer field whose name
     // merely begins with the same word ("Accounting period" is not "Account").
@@ -434,10 +625,18 @@ async function scenarioDropdowns() {
       assert.equal(await listOpen(), false, `${where}/${label}: starts closed`);
       await app.clickAt(point.x, point.y);
       await pause(200);
-      assert.equal(await listOpen(), true, `${where}: clicking the arrow of "${label}" opens it`);
+      assert.equal(
+        await listOpen(),
+        true,
+        `${where}: clicking the arrow of "${label}" opens it`,
+      );
       await app.key("Escape");
       await pause(150);
-      assert.equal(await listOpen(), false, `${where}/${label}: Escape closes it`);
+      assert.equal(
+        await listOpen(),
+        false,
+        `${where}/${label}: Escape closes it`,
+      );
       console.log(`  arrow opens: ${where} -> ${label}`);
     };
 
@@ -474,8 +673,6 @@ async function scenarioDropdowns() {
   }
 }
 
-
-
 // ---- Receipts and expenses -----------------------------------------------------
 /**
  * Money received against an invoice, and money already spent. Both are recorded
@@ -499,13 +696,22 @@ async function scenarioCash() {
     // The balance due is offered as the amount applied -- whatever the invoice
     // came to, rather than a figure this script decides.
     const outstanding = await app.fieldValue("Amount applied");
-    assert.match(outstanding, /^[0-9,]+\.[0-9]{2}$/, `an outstanding balance is offered: ${outstanding}`);
+    assert.match(
+      outstanding,
+      /^[0-9,]+\.[0-9]{2}$/,
+      `an outstanding balance is offered: ${outstanding}`,
+    );
     assert.notEqual(outstanding, "0.00");
     await app.setField("Amount applied", "500");
     await app.click("button", "Apply");
-    await app.waitFor("document.querySelectorAll('.line-items__table tbody tr').length === 1", "allocation");
+    await app.waitFor(
+      "document.querySelectorAll('.line-items__table tbody tr').length === 1",
+      "allocation",
+    );
     assert.match(
-      await app.evaluate("document.querySelector('.line-items__table tbody tr').textContent"),
+      await app.evaluate(
+        "document.querySelector('.line-items__table tbody tr').textContent",
+      ),
       /500\.00/,
     );
     await app.audit("receipt form");
@@ -513,12 +719,23 @@ async function scenarioCash() {
 
     // Posting is confirmed first.
     await app.click("button", "Record receipt");
-    await app.waitFor("!!document.querySelector('[role=dialog]')", "confirmation");
-    assert.match(await app.text("[role=dialog]"), /Record and post this receipt/);
+    await app.waitFor(
+      "!!document.querySelector('[role=dialog]')",
+      "confirmation",
+    );
+    assert.match(
+      await app.text("[role=dialog]"),
+      /Record and post this receipt/,
+    );
     await app.click("[role=dialog] button", "Record and post");
     // It returns to the receipts register, where the receipt is now listed.
-    await app.waitFor("document.querySelectorAll('tr[data-row]').length === 1", "receipt in the register");
-    const receiptRow = await app.evaluate("document.querySelector('tr[data-row]').textContent");
+    await app.waitFor(
+      "document.querySelectorAll('tr[data-row]').length === 1",
+      "receipt in the register",
+    );
+    const receiptRow = await app.evaluate(
+      "document.querySelector('tr[data-row]').textContent",
+    );
     assert.match(receiptRow, /500\.00/);
     assert.match(receiptRow, /Posted/);
 
@@ -530,7 +747,11 @@ async function scenarioCash() {
     // Required fields are reported beside the controls.
     await app.click("button", "Record expense");
     await pause(250);
-    assert.notEqual(JSON.stringify(await app.errors()), "[]", "an incomplete expense is refused");
+    assert.notEqual(
+      JSON.stringify(await app.errors()),
+      "[]",
+      "an incomplete expense is refused",
+    );
 
     await app.setField("Description", "Office rent");
     await app.setField("Amount", "1200");
@@ -539,10 +760,16 @@ async function scenarioCash() {
     await app.audit("expense form");
 
     await app.click("button", "Record expense");
-    await app.waitFor("!!document.querySelector('[role=dialog]')", "expense confirmation");
+    await app.waitFor(
+      "!!document.querySelector('[role=dialog]')",
+      "expense confirmation",
+    );
     await app.click("[role=dialog] button", "Record and post");
     // As with a receipt, recording an expense returns to its own register.
-    await app.waitFor("document.querySelectorAll('tr[data-row]').length === 1", "expense in the register");
+    await app.waitFor(
+      "document.querySelectorAll('tr[data-row]').length === 1",
+      "expense in the register",
+    );
     assert.match(
       await app.evaluate("document.querySelector('tr[data-row]').textContent"),
       /1,200\.00/,
@@ -574,19 +801,35 @@ async function scenarioPeriodRefusal() {
     await app.setField("Unit price, item 1", "1000");
 
     await app.click("button", "Issue invoice");
-    await app.waitFor("!!document.querySelector('[role=dialog]')", "issue confirmation");
+    await app.waitFor(
+      "!!document.querySelector('[role=dialog]')",
+      "issue confirmation",
+    );
     await app.click("[role=dialog] button", "Issue invoice");
 
     // The invoice exists as a draft and explains itself on its own page.
     await app.waitFor("location.hash.startsWith('#/sales/')", "invoice record");
-    await app.waitFor("/accounting period/i.test(document.querySelector('#workspace')?.innerText ?? '')", "period guidance");
+    await app.waitFor(
+      "/accounting period/i.test(document.querySelector('#workspace')?.innerText ?? '')",
+      "period guidance",
+    );
     const shown = await app.text("#workspace");
-    assert.match(shown, /no open accounting period covering its invoice date/i, "plain-language reason");
+    assert.match(
+      shown,
+      /no open accounting period covering its invoice date/i,
+      "plain-language reason",
+    );
     assert.match(shown, /Invoice date/i, "the date in question is named");
     assert.match(shown, /Draft/, "the invoice is still a draft");
-    assert.doesNotMatch(shown, /ACCOUNTING_PERIOD|422|posting engine/, "no raw code or internals");
+    assert.doesNotMatch(
+      shown,
+      /ACCOUNTING_PERIOD|422|posting engine/,
+      "no raw code or internals",
+    );
     assert.equal(
-      await app.evaluate("[...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Go to accounting periods')"),
+      await app.evaluate(
+        "[...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Go to accounting periods')",
+      ),
       true,
       "a way to fix the period is offered",
     );
@@ -594,7 +837,10 @@ async function scenarioPeriodRefusal() {
 
     // The offered route actually goes to the approved periods workspace.
     await app.click("button", "Go to accounting periods");
-    await app.waitFor("location.hash === '#/periods'", "accounting periods workspace");
+    await app.waitFor(
+      "location.hash === '#/periods'",
+      "accounting periods workspace",
+    );
     await app.audit("period guidance");
   } finally {
     await app.close();
@@ -611,7 +857,10 @@ async function scenarioDocuments() {
   try {
     await app.signIn();
     await app.go("#/sales", REGISTER_READY);
-    await app.waitFor("document.querySelectorAll('tr[data-row]').length >= 1", "an invoice exists");
+    await app.waitFor(
+      "document.querySelectorAll('tr[data-row]').length >= 1",
+      "an invoice exists",
+    );
     await app.click("tr[data-row] td", "INV-");
     await app.waitFor("location.hash.startsWith('#/sales/')", "invoice record");
 
@@ -620,7 +869,11 @@ async function scenarioDocuments() {
       "JSON.stringify([...document.querySelectorAll('#workspace button')].map((b) => b.textContent.trim()))",
     );
     for (const label of ["Print", "Download PDF", "Send"])
-      assert.match(actions, new RegExp(label), `${label} is offered: ${actions}`);
+      assert.match(
+        actions,
+        new RegExp(label),
+        `${label} is offered: ${actions}`,
+      );
     await app.shot("forms-11-invoice-delivery");
 
     // The document the service would send: authoritative, and branded.
@@ -650,7 +903,11 @@ async function scenarioDocuments() {
         return JSON.stringify(r);
       })()`),
     );
-    assert.equal(sent.ok, true, `the invoice was sent: ${JSON.stringify(sent)}`);
+    assert.equal(
+      sent.ok,
+      true,
+      `the invoice was sent: ${JSON.stringify(sent)}`,
+    );
     assert.equal(sent.data.status, "sent");
 
     // A receipt is its own document, reachable where the payment is shown.
@@ -664,15 +921,30 @@ async function scenarioDocuments() {
         return JSON.stringify(r);
       })()`),
     );
-    assert.equal(receipt.ok, true, `the receipt document loads: ${JSON.stringify(receipt)}`);
-    assert.equal(receipt.data.kind, "receipt", "a receipt is not a renamed invoice");
+    assert.equal(
+      receipt.ok,
+      true,
+      `the receipt document loads: ${JSON.stringify(receipt)}`,
+    );
+    assert.equal(
+      receipt.data.kind,
+      "receipt",
+      "a receipt is not a renamed invoice",
+    );
     assert.match(receipt.data.number, /^RCT-[0-9]{5}$/);
     assert.equal(receipt.data.fileName, `Receipt-${receipt.data.number}.pdf`);
-    assert(receipt.data.allocations.length >= 1, "it says which invoice it paid");
+    assert(
+      receipt.data.allocations.length >= 1,
+      "it says which invoice it paid",
+    );
 
     // And none of that touched the books.
     await app.go("#/trial-balance", "!!document.querySelector('main h1')");
-    assert.doesNotMatch(await app.text("#workspace"), /not balanced|out of balance/i, "books unchanged");
+    assert.doesNotMatch(
+      await app.text("#workspace"),
+      /not balanced|out of balance/i,
+      "books unchanged",
+    );
     await app.audit("document delivery");
   } finally {
     await app.close();
@@ -697,8 +969,15 @@ async function scenarioGuards() {
     // Leaving asks before discarding. The form's own Cancel is used rather than
     // the sidebar, which carries the same word and comes first in the document.
     await app.click("button", "Cancel");
-    await app.waitFor("!!document.querySelector('[role=dialog]')", "unsaved guard");
-    assert.match(await app.text("[role=dialog]"), /Discard|unsaved|lost/i, "it says what is at stake");
+    await app.waitFor(
+      "!!document.querySelector('[role=dialog]')",
+      "unsaved guard",
+    );
+    assert.match(
+      await app.text("[role=dialog]"),
+      /Discard|unsaved|lost/i,
+      "it says what is at stake",
+    );
     await app.shot("forms-12-unsaved-guard");
     const keep = await app.evaluate(
       "JSON.stringify([...document.querySelectorAll('[role=dialog] button')].map((b) => b.textContent.trim()))",
@@ -713,9 +992,19 @@ async function scenarioGuards() {
     const sized = await launch(size);
     try {
       const measured = await sized.overflow();
-      assert.equal(measured.document, false, `${size}: the page does not scroll sideways`);
-      assert.equal(measured.workspace, false, `${size}: the workspace does not scroll sideways`);
-      console.log(`${size}: viewport ${measured.viewport.width}x${measured.viewport.height} ok`);
+      assert.equal(
+        measured.document,
+        false,
+        `${size}: the page does not scroll sideways`,
+      );
+      assert.equal(
+        measured.workspace,
+        false,
+        `${size}: the workspace does not scroll sideways`,
+      );
+      console.log(
+        `${size}: viewport ${measured.viewport.width}x${measured.viewport.height} ok`,
+      );
     } finally {
       await sized.close();
     }
@@ -738,16 +1027,38 @@ async function scenarioGuards() {
       currencyCode: "NGN",
     }),
   });
-  assert.equal(bootstrap.status, 201, `bootstrap: ${JSON.stringify(bootstrap.body).slice(0, 200)}`);
+  assert.equal(
+    bootstrap.status,
+    201,
+    `bootstrap: ${JSON.stringify(bootstrap.body).slice(0, 200)}`,
+  );
   await seed();
 
   const steps = [
-    ["dropdowns: the arrow itself opens every searchable selector", scenarioDropdowns],
-    ["journal: form -> lines -> balance check -> draft -> post from the register", scenarioJournal],
-    ["sales: tabular five-row invoice with discounts -> draft -> undiscounted issue", scenarioInvoice],
-    ["receipts and expenses: allocation form, confirmation before posting", scenarioCash],
-    ["accounting period refusal explains itself and offers a way out", scenarioPeriodRefusal],
-    ["customer documents: print/download/send offered, authoritative, books unchanged", scenarioDocuments],
+    [
+      "dropdowns: the arrow itself opens every searchable selector",
+      scenarioDropdowns,
+    ],
+    [
+      "journal: form -> lines -> balance check -> draft -> post from the register",
+      scenarioJournal,
+    ],
+    [
+      "sales: tabular five-row invoice with discounts -> draft -> undiscounted issue",
+      scenarioInvoice,
+    ],
+    [
+      "receipts and expenses: allocation form, confirmation before posting",
+      scenarioCash,
+    ],
+    [
+      "accounting period refusal explains itself and offers a way out",
+      scenarioPeriodRefusal,
+    ],
+    [
+      "customer documents: print/download/send offered, authoritative, books unchanged",
+      scenarioDocuments,
+    ],
     ["unsaved-changes guard and window sizes", scenarioGuards],
   ];
   for (const [name, run] of steps) {

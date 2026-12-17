@@ -45,10 +45,10 @@ owner-only — the decision is recorded in one place.
 
 ### Why each is owner-only
 
-| Permission | Why owner-only | Affected routes |
-|---|---|---|
+| Permission                    | Why owner-only                                                                                                                                                     | Affected routes                                                                                                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `organization.manage_members` | Deciding who has access to the company, and with what authority, is ownership itself. An administrator who could grant access could manufacture its own authority. | `GET`/`PATCH /organization/members`, `GET /organization/roles`, `POST /organization/invitations`, `GET /organization/invitations`, `POST /organization/invitations/:id/revoke` |
-| `organization.manage_privacy` | Sets what company data may leave the instance for AI and external document processing — a company-level data policy, not day-to-day operations. | `PUT /organization/privacy` |
+| `organization.manage_privacy` | Sets what company data may leave the instance for AI and external document processing — a company-level data policy, not day-to-day operations.                    | `PUT /organization/privacy`                                                                                                                                                    |
 
 Nothing else was removed from `admin`: it keeps every operational permission,
 including all accounting, master-data, banking, payroll, tax, reporting,
@@ -59,14 +59,14 @@ document and period-close permissions.
 Company-level operations, all requiring `organization.manage_members` or
 `organization.manage_privacy`, which an accountant does not have:
 
-| Operation | Permission | Route |
-|---|---|---|
-| Read the company's members | `organization.manage_members` | `GET /organization/members` |
-| Change a member's role or status | `organization.manage_members` | `PATCH /organization/members/:id` |
-| Invite a user | `organization.manage_members` | `POST /organization/invitations` |
-| Revoke an invitation | `organization.manage_members` | `POST /organization/invitations/:id/revoke` |
-| Read the role catalogue | `organization.manage_members` | `GET /organization/roles` |
-| Change AI and external-processing policy | `organization.manage_privacy` | `PUT /organization/privacy` |
+| Operation                                | Permission                    | Route                                       |
+| ---------------------------------------- | ----------------------------- | ------------------------------------------- |
+| Read the company's members               | `organization.manage_members` | `GET /organization/members`                 |
+| Change a member's role or status         | `organization.manage_members` | `PATCH /organization/members/:id`           |
+| Invite a user                            | `organization.manage_members` | `POST /organization/invitations`            |
+| Revoke an invitation                     | `organization.manage_members` | `POST /organization/invitations/:id/revoke` |
+| Read the role catalogue                  | `organization.manage_members` | `GET /organization/roles`                   |
+| Change AI and external-processing policy | `organization.manage_privacy` | `PUT /organization/privacy`                 |
 
 The owner also holds every accounting permission, so an owner is never forced to
 create an accountant user in order to issue an invoice or keep the books.
@@ -97,12 +97,12 @@ Three protections, in increasing order of subtlety:
    `organization.manage_members`, so every membership route refuses with
    `403 PERMISSION_DENIED` before any row is read — administrators included.
 2. **`ownerGuard`.** A second, independent barrier: a membership whose current
-   or intended role is `owner` may only be changed by an owner — *"Only an owner
-   may manage owner membership."* This still holds if a future product decision
+   or intended role is `owner` may only be changed by an owner — _"Only an owner
+   may manage owner membership."_ This still holds if a future product decision
    grants some other role `organization.manage_members`, so ultimate authority
    cannot be handed over by a permission edit alone.
 3. **`LAST_OWNER_REQUIRED`.** Demoting or deactivating the last active owner is
-   refused with `409`: *"At least one active owner must remain."* The company
+   refused with `409`: _"At least one active owner must remain."_ The company
    cannot be left ownerless, including by the owner acting on themselves.
 
 Membership changes take a `FOR UPDATE` lock on the organization row first, so

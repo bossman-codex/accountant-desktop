@@ -18,6 +18,12 @@ export interface DocumentCompany {
 export interface InvoiceDocument {
   kind: "invoice";
   company: DocumentCompany;
+  branch: {
+    name: string;
+    address: string | null;
+    email: string | null;
+    phone: string | null;
+  } | null;
   number: string;
   reference: string | null;
   status: string;
@@ -68,8 +74,7 @@ export type CustomerDocument = InvoiceDocument | ReceiptDocument;
 
 /** Which document, by the record it describes. Never markup, never bytes. */
 export type DocumentRef =
-  | { kind: "invoice"; id: string }
-  | { kind: "receipt"; id: string };
+  { kind: "invoice"; id: string } | { kind: "receipt"; id: string };
 
 export interface SendDocumentInput {
   document: DocumentRef;
@@ -94,5 +99,7 @@ export interface DocumentsApi {
   /** Asks where to save, then writes the PDF. */
   save(ref: DocumentRef): Promise<Result<{ saved: boolean; fileName: string }>>;
   /** Renders the same PDF and asks the accounting service to email it. */
-  send(input: SendDocumentInput): Promise<Result<{ status: "sent"; to: string }>>;
+  send(
+    input: SendDocumentInput,
+  ): Promise<Result<{ status: "sent"; to: string }>>;
 }

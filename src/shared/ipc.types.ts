@@ -5,8 +5,9 @@ import type { DocumentsApi } from "./document.types";
 import type { IdentityApi } from "./identity.types";
 import type { LedgerApi } from "./ledger.types";
 import type { PayrollApi } from "./payroll.types";
-import type { ReconciliationApi } from "./reconciliation.types";
 import type { ProductServicesApi } from "./product-service.types";
+import type { ControlsApi } from "./control.types";
+import type { ReconciliationApi } from "./reconciliation.types";
 import type {
   AccountingSettingsApi,
   AccountsApi,
@@ -64,10 +65,51 @@ export interface StartupInfo {
   config: Result<{ apiBaseUrl: string }>;
 }
 
+/** What a live-update notice can be about: the API stream's type names. */
+export const LIVE_TYPES = [
+  "company",
+  "member",
+  "branch",
+  "account",
+  "accounting_period",
+  "customer",
+  "supplier",
+  "product_service",
+  "invoice",
+  "bill",
+  "expense",
+  "payment",
+  "journal",
+  "bank_account",
+  "bank_statement",
+  "reconciliation",
+  "employee",
+  "payroll_run",
+  "document",
+  "approval_rule",
+  "approval",
+] as const;
+export type LiveType = (typeof LIVE_TYPES)[number];
+
+/**
+ * Something changed in the active company. Only a hint: screens refetch
+ * through the normal routes. "resync" means changes may have been missed, so
+ * everything shown should be refetched.
+ */
+export type LiveChange =
+  | { type: LiveType; action: "created" | "updated" | "deleted"; id: string }
+  | { type: "all"; action: "resync"; id: null };
+
+export interface LiveUpdatesApi {
+  /** Returns the unsubscribe function. */
+  subscribe(listener: (change: LiveChange) => void): () => void;
+}
+
 export interface DesktopBridge {
   getStartupInfo(): Promise<StartupInfo>;
   checkHealth(): Promise<Result<HealthResponse>>;
   identity: IdentityApi;
+  liveUpdates: LiveUpdatesApi;
   customers: CustomersApi;
   suppliers: SuppliersApi;
   productServices: ProductServicesApi;
@@ -80,6 +122,7 @@ export interface DesktopBridge {
   periods: PeriodsApi;
   ledger: LedgerApi;
   payroll: PayrollApi;
+  controls: ControlsApi;
   reconciliation: ReconciliationApi;
 }
 
@@ -99,6 +142,7 @@ export const IPC_CHANNELS = {
   identityRefresh: "identity:refresh",
   /** main -> renderer push of a new IdentitySnapshot. */
   identityChanged: "identity:changed",
+  liveChange: "live:change",
   // Master data (Phase 4). One fixed channel per operation; the active
   // organization is injected by the main process.
   customersList: "customers:list",
@@ -132,6 +176,19 @@ export const IPC_CHANNELS = {
   accessInvite: "access:invite",
   accessInvitations: "access:invitations",
   accessRevokeInvitation: "access:revoke-invitation",
+  accessCopyInvitationToken: "access:copy-invitation-token",
+  branchesList: "branches:list",
+  branchesCreate: "branches:create",
+  branchesUpdate: "branches:update",
+  auditList: "audit:list",
+  auditGet: "audit:get",
+  approvalRulesList: "approval-rules:list",
+  approvalRulesCreate: "approval-rules:create",
+  approvalRulesUpdate: "approval-rules:update",
+  approvalsList: "approvals:list",
+  approvalsSubmit: "approvals:submit",
+  approvalsApprove: "approvals:approve",
+  approvalsReject: "approvals:reject",
   // Customer-facing documents: named by record, never by content.
   customerDocumentGet: "customer-document:get",
   customerDocumentPrint: "customer-document:print",
@@ -140,6 +197,18 @@ export const IPC_CHANNELS = {
   bankAccountsList: "bank-accounts:list",
   bankAccountsGet: "bank-accounts:get",
   bankAccountsCreate: "bank-accounts:create",
+  // Bank reconciliation: statements are evidence, matching never posts.
+  reconciliationStatements: "reconciliation:statements",
+  reconciliationStatement: "reconciliation:statement",
+  reconciliationImportStatement: "reconciliation:import-statement",
+  reconciliationList: "reconciliation:list",
+  reconciliationStart: "reconciliation:start",
+  reconciliationGet: "reconciliation:get",
+  reconciliationCandidates: "reconciliation:candidates",
+  reconciliationMatch: "reconciliation:match",
+  reconciliationUnmatch: "reconciliation:unmatch",
+  reconciliationAutoMatch: "reconciliation:auto-match",
+  reconciliationComplete: "reconciliation:complete",
   periodsList: "periods:list",
   periodsGet: "periods:get",
   periodsCreate: "periods:create",
@@ -178,18 +247,6 @@ export const IPC_CHANNELS = {
   payrollRunsApprove: "payroll:runs-approve",
   payrollRunsPost: "payroll:runs-post",
   payrollRunsPayslip: "payroll:runs-payslip",
-  // Bank reconciliation: statements are evidence, matching never posts.
-  reconciliationStatements: "reconciliation:statements",
-  reconciliationStatement: "reconciliation:statement",
-  reconciliationImportStatement: "reconciliation:import-statement",
-  reconciliationList: "reconciliation:list",
-  reconciliationStart: "reconciliation:start",
-  reconciliationGet: "reconciliation:get",
-  reconciliationCandidates: "reconciliation:candidates",
-  reconciliationMatch: "reconciliation:match",
-  reconciliationUnmatch: "reconciliation:unmatch",
-  reconciliationAutoMatch: "reconciliation:auto-match",
-  reconciliationComplete: "reconciliation:complete",
 } as const;
 
 export type IpcChannelName = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

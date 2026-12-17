@@ -22,10 +22,20 @@ const rows: Row[] = [
 
 const columns: DataTableColumn<Row>[] = [
   { key: "code", header: "Code", value: (row) => row.code, sortable: true },
-  { key: "value", header: "Value", value: (row) => row.value, numeric: true, sortable: true },
+  {
+    key: "value",
+    header: "Value",
+    value: (row) => row.value,
+    numeric: true,
+    sortable: true,
+  },
 ];
 
-function TableHarness(props: { onActivate?: (key: string) => void; loading?: boolean; empty?: boolean }) {
+function TableHarness(props: {
+  onActivate?: (key: string) => void;
+  loading?: boolean;
+  empty?: boolean;
+}) {
   const [selected, setSelected] = useState<string | null>(null);
   return (
     <DataTable
@@ -45,9 +55,15 @@ describe("DataTable", () => {
   it("renders headers and rows with numeric columns right-aligned", () => {
     render(<TableHarness />);
     const table = screen.getByRole("grid", { name: "Demo rows" });
-    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Code", "Value"]);
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(["Code", "Value"]);
     expect(within(table).getAllByRole("row")).toHaveLength(4);
-    const numeric = within(table).getAllByRole("gridcell").filter((c) => c.textContent === "250.00")[0];
+    const numeric = within(table)
+      .getAllByRole("gridcell")
+      .filter((c) => c.textContent === "250.00")[0];
     expect(numeric?.className).toContain("table__cell--right");
   });
 
@@ -81,7 +97,11 @@ describe("DataTable", () => {
         key: "tick",
         header: "",
         render: (row) => (
-          <input type="checkbox" aria-label={`Select ${row.code}`} onChange={() => onTick(row.id)} />
+          <input
+            type="checkbox"
+            aria-label={`Select ${row.code}`}
+            onChange={() => onTick(row.id)}
+          />
         ),
       },
       ...columns,
@@ -106,7 +126,9 @@ describe("DataTable", () => {
     expect(onActivate).not.toHaveBeenCalled();
 
     // The affordance matches the behaviour.
-    expect(screen.getAllByRole("row")[1]?.className).toContain("table__row--openable");
+    expect(screen.getAllByRole("row")[1]?.className).toContain(
+      "table__row--openable",
+    );
   });
 
   it("does not claim to be openable when it is a selection-only list", async () => {
@@ -122,9 +144,19 @@ describe("DataTable", () => {
     const user = userEvent.setup();
     render(<TableHarness />);
     await user.click(screen.getByRole("button", { name: "Value" }));
-    const cells = () => screen.getAllByRole("row").slice(1).map((row) => row.textContent);
-    expect(cells()).toEqual(["DEMO-00375.00", "DEMO-001100.00", "DEMO-002250.00"]);
-    expect(screen.getAllByRole("columnheader")[1]?.getAttribute("aria-sort")).toBe("ascending");
+    const cells = () =>
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => row.textContent);
+    expect(cells()).toEqual([
+      "DEMO-00375.00",
+      "DEMO-001100.00",
+      "DEMO-002250.00",
+    ]);
+    expect(
+      screen.getAllByRole("columnheader")[1]?.getAttribute("aria-sort"),
+    ).toBe("ascending");
     await user.click(screen.getByRole("button", { name: "Value" }));
     expect(cells()[0]).toBe("DEMO-002250.00");
   });
@@ -149,7 +181,13 @@ describe("Tabs", () => {
     ];
     return (
       <>
-        <Tabs tabs={tabs} value={tab} onChange={setTab} label="Sections" idPrefix="t" />
+        <Tabs
+          tabs={tabs}
+          value={tab}
+          onChange={setTab}
+          label="Sections"
+          idPrefix="t"
+        />
         <TabPanel id="general" active={tab === "general"} idPrefix="t">
           General content
         </TabPanel>
@@ -174,12 +212,16 @@ describe("Tabs", () => {
     screen.getByRole("tab", { name: "Related2" }).focus();
     await user.keyboard("{ArrowRight}");
     expect(screen.getByRole("tabpanel").textContent).toBe("Activity content");
-    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Activity" }));
+    expect(document.activeElement).toBe(
+      screen.getByRole("tab", { name: "Activity" }),
+    );
     await user.keyboard("{ArrowRight}");
     expect(screen.getByRole("tabpanel").textContent).toBe("General content");
     await user.keyboard("{End}");
     expect(screen.getByRole("tabpanel").textContent).toBe("Activity content");
-    expect(screen.getByRole("tab", { name: "General" }).getAttribute("tabindex")).toBe("-1");
+    expect(
+      screen.getByRole("tab", { name: "General" }).getAttribute("tabindex"),
+    ).toBe("-1");
   });
 });
 
@@ -236,7 +278,12 @@ describe("ConfirmationDialog", () => {
     render(<Harness destructive />);
     await user.click(screen.getByRole("button", { name: "Open" }));
     expect(document.activeElement?.textContent).toBe("Cancel");
-    expect(screen.getByRole("button", { name: "Apply" }).className).toContain("btn--danger");
+    // The confirming action carries the danger treatment, so a destructive
+    // choice does not look like an ordinary one. Asserted by the colour it
+    // resolves to rather than by a class name, which is styling detail.
+    expect(screen.getByRole("button", { name: "Apply" }).className).toContain(
+      "bg-danger",
+    );
     await user.keyboard("{Escape}");
     expect(screen.getByTestId("outcome").textContent).toBe("cancelled");
     expect(document.activeElement?.textContent).toBe("Open");
@@ -258,24 +305,31 @@ describe("RecordHeader and RecordToolbar", () => {
         actions={
           <RecordToolbar
             primary={{ id: "apply", label: "Apply", onSelect: primary }}
-            secondary={[{ id: "discard", label: "Discard", onSelect: () => undefined }]}
-            destructive={{ id: "remove", label: "Remove", onSelect: () => undefined }}
+            secondary={[
+              { id: "discard", label: "Discard", onSelect: () => undefined },
+            ]}
+            destructive={{
+              id: "remove",
+              label: "Remove",
+              onSelect: () => undefined,
+            }}
             overflow={[{ id: "dup", label: "Duplicate", onSelect: overflow }]}
           />
         }
       />,
     );
-    expect(screen.getByRole("heading", { level: 1, name: "DEMO-001" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "DEMO-001" }),
+    ).toBeTruthy();
     expect(screen.getByText("Example Party")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Demo records" }));
     expect(back).toHaveBeenCalled();
     const toolbar = screen.getByRole("toolbar", { name: "Record actions" });
-    expect(within(toolbar).getAllByRole("button").map((b) => b.textContent || b.getAttribute("aria-label"))).toEqual([
-      "Discard",
-      "Remove",
-      "More actions",
-      "Apply",
-    ]);
+    expect(
+      within(toolbar)
+        .getAllByRole("button")
+        .map((b) => b.textContent || b.getAttribute("aria-label")),
+    ).toEqual(["Discard", "Remove", "More actions", "Apply"]);
     await user.click(screen.getByRole("button", { name: "More actions" }));
     const item = screen.getByRole("menuitem", { name: "Duplicate" });
     expect(document.activeElement).toBe(item);

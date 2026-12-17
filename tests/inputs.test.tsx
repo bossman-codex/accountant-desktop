@@ -3,14 +3,25 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { DateInput } from "../src/renderer/ui/DateInput";
-import { DecimalInput, type DecimalValue } from "../src/renderer/ui/DecimalInput";
+import {
+  DecimalInput,
+  type DecimalValue,
+} from "../src/renderer/ui/DecimalInput";
 import { Field } from "../src/renderer/ui/Field";
 import { MoneyInput, type MoneyValue } from "../src/renderer/ui/MoneyInput";
 import { SearchInput } from "../src/renderer/ui/SearchInput";
 import { TextInput } from "../src/renderer/ui/TextInput";
 
-function MoneyHarness(props: { allowNegative?: boolean; allowZero?: boolean; onValue?: (v: MoneyValue) => void }) {
-  const [value, setValue] = useState<MoneyValue>({ text: "", value: null, error: null });
+function MoneyHarness(props: {
+  allowNegative?: boolean;
+  allowZero?: boolean;
+  onValue?: (v: MoneyValue) => void;
+}) {
+  const [value, setValue] = useState<MoneyValue>({
+    text: "",
+    value: null,
+    error: null,
+  });
   return (
     <>
       <MoneyInput
@@ -30,7 +41,8 @@ function MoneyHarness(props: { allowNegative?: boolean; allowZero?: boolean; onV
   );
 }
 
-const contract = () => JSON.parse(screen.getByTestId("contract").textContent ?? "{}") as MoneyValue;
+const contract = () =>
+  JSON.parse(screen.getByTestId("contract").textContent ?? "{}") as MoneyValue;
 
 describe("MoneyInput", () => {
   it("keeps exact decimal text and pads on blur", async () => {
@@ -38,7 +50,11 @@ describe("MoneyInput", () => {
     render(<MoneyHarness />);
     const input = screen.getByLabelText("Amount");
     await user.type(input, "1000000.99");
-    expect(contract()).toEqual({ text: "1000000.99", value: "1000000.99", error: null });
+    expect(contract()).toEqual({
+      text: "1000000.99",
+      value: "1000000.99",
+      error: null,
+    });
     await user.clear(input);
     await user.type(input, "0.1");
     expect(contract()).toEqual({ text: "0.1", value: "0.10", error: null });
@@ -58,7 +74,9 @@ describe("MoneyInput", () => {
     await user.tab();
     expect(screen.getByText("Enter a valid decimal value.")).toBeTruthy();
     expect(input.getAttribute("aria-invalid")).toBe("true");
-    expect(input.getAttribute("aria-describedby")).toContain(input.id + "-error");
+    expect(input.getAttribute("aria-describedby")).toContain(
+      input.id + "-error",
+    );
   });
 
   it("refuses negatives unless allowed and zero when forbidden", async () => {
@@ -129,7 +147,13 @@ describe("DateInput", () => {
 describe("Field", () => {
   it("wires aria-invalid and aria-describedby for errors and help", () => {
     render(
-      <Field id="f1" label="Reference" required error="Enter a reference." help="Unique code.">
+      <Field
+        id="f1"
+        label="Reference"
+        required
+        error="Enter a reference."
+        help="Unique code."
+      >
         {(control) => <input {...control} />}
       </Field>,
     );
@@ -153,18 +177,24 @@ describe("TextInput and SearchInput", () => {
     const user = userEvent.setup();
     function Harness() {
       const [value, setValue] = useState("");
-      return <SearchInput label="Search records" value={value} onChange={setValue} />;
+      return (
+        <SearchInput label="Search records" value={value} onChange={setValue} />
+      );
     }
     render(<Harness />);
     const input = screen.getByLabelText("Search records") as HTMLInputElement;
     await user.type(input, "demo");
     expect(input.value).toBe("demo");
-    await user.click(screen.getByRole("button", { name: "Clear search records" }));
+    await user.click(
+      screen.getByRole("button", { name: "Clear search records" }),
+    );
     expect(input.value).toBe("");
     expect(document.activeElement).toBe(input);
     await user.type(input, "x");
     await user.keyboard("{Escape}");
     expect(input.value).toBe("");
-    expect(screen.queryByRole("button", { name: "Clear search records" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Clear search records" }),
+    ).toBeNull();
   });
 });

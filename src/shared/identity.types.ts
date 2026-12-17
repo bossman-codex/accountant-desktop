@@ -19,6 +19,8 @@ export interface Membership {
   role: string;
   /** Authoritative permission identifiers from the API for this membership. */
   permissions: readonly string[];
+  branchAccessMode?: "all" | "specific";
+  branchIds?: readonly string[];
 }
 
 export type BootstrapState = "unprovisioned" | "provisioned" | "initialized";
@@ -37,7 +39,8 @@ export interface BootstrapStatus {
  * - unauthenticated: no valid session
  * - authenticated:   session validated; user and memberships loaded
  */
-export type IdentityStatus = "checking" | "unavailable" | "unauthenticated" | "authenticated";
+export type IdentityStatus =
+  "checking" | "unavailable" | "unauthenticated" | "authenticated";
 
 export type IdentityNoticeKind =
   | "session-expired"
@@ -101,8 +104,12 @@ export interface IdentityApi {
   getState(): Promise<IdentitySnapshot>;
   bootstrapStatus(): Promise<Result<BootstrapStatus>>;
   signIn(input: SignInInput): Promise<Result<IdentitySnapshot>>;
-  createCompany(input: CreateCompanyInput): Promise<Result<{ initialized: true }>>;
-  acceptInvitation(input: AcceptInvitationInput): Promise<Result<{ accepted: true }>>;
+  createCompany(
+    input: CreateCompanyInput,
+  ): Promise<Result<{ initialized: true }>>;
+  acceptInvitation(
+    input: AcceptInvitationInput,
+  ): Promise<Result<{ accepted: true }>>;
   signOut(): Promise<Result<IdentitySnapshot>>;
   selectOrganization(organizationId: string): Promise<Result<IdentitySnapshot>>;
   /** Re-validates the stored session (retry after the API was unavailable). */

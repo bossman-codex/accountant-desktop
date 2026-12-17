@@ -60,6 +60,9 @@ const customers: PartyConfig = {
             ...(values.isActive !== undefined
               ? { isActive: values.isActive }
               : {}),
+            ...(values.version !== undefined
+              ? { version: values.version }
+              : {}),
           },
         }),
         toCustomerRow,
@@ -114,6 +117,9 @@ const suppliers: PartyConfig = {
               : {}),
             ...(values.isActive !== undefined
               ? { isActive: values.isActive }
+              : {}),
+            ...(values.version !== undefined
+              ? { version: values.version }
               : {}),
           },
         }),

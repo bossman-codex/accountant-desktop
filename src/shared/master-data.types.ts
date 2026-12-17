@@ -28,6 +28,8 @@ export interface Customer {
   taxIdentificationNumber: string | null;
   currencyCode: string;
   isActive: boolean;
+  /** Rises by one on every save. Sent back with an update so a save made from an outdated copy is refused (VERSION_CONFLICT). Absent from APIs without record versions. */
+  version?: number;
 }
 
 export interface CustomerListQuery extends PageQuery {
@@ -52,6 +54,8 @@ export interface CustomerUpdateInput {
   billingAddress?: string | null;
   taxIdentificationNumber?: string | null;
   isActive?: boolean;
+  /** The version this edit started from; see the record's version. */
+  version?: number;
 }
 
 // ---- Suppliers ------------------------------------------------------------
@@ -65,6 +69,8 @@ export interface Supplier {
   taxIdentificationNumber: string | null;
   currencyCode: string;
   isActive: boolean;
+  /** Rises by one on every save. Sent back with an update so a save made from an outdated copy is refused (VERSION_CONFLICT). Absent from APIs without record versions. */
+  version?: number;
 }
 
 export type SupplierListQuery = CustomerListQuery;
@@ -86,10 +92,18 @@ export interface SupplierUpdateInput {
   address?: string | null;
   taxIdentificationNumber?: string | null;
   isActive?: boolean;
+  /** The version this edit started from; see the record's version. */
+  version?: number;
 }
 
 // ---- Chart of accounts ----------------------------------------------------
-export const ACCOUNT_TYPES = ["asset", "liability", "equity", "revenue", "expense"] as const;
+export const ACCOUNT_TYPES = [
+  "asset",
+  "liability",
+  "equity",
+  "revenue",
+  "expense",
+] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 export type NormalBalance = "debit" | "credit";
 
@@ -106,6 +120,8 @@ export interface Account {
   isActive: boolean;
   /** True when a posting, tax, bank or control-account workflow depends on it. */
   isProtected: boolean;
+  /** Rises by one on every save. Sent back with an update so a save made from an outdated copy is refused (VERSION_CONFLICT). Absent from APIs without record versions. */
+  version?: number;
 }
 
 export interface AccountListQuery extends PageQuery {
@@ -131,6 +147,8 @@ export interface AccountUpdateInput {
   parentAccountId?: string | null;
   description?: string | null;
   isActive?: boolean;
+  /** The version this edit started from; see the record's version. */
+  version?: number;
 }
 
 // ---- Bank accounts --------------------------------------------------------
@@ -214,21 +232,30 @@ export interface CustomersApi {
   list(query: CustomerListQuery): Promise<Result<Page<Customer>>>;
   get(id: string): Promise<Result<Customer>>;
   create(input: CustomerCreateInput): Promise<Result<Customer>>;
-  update(input: { id: string; changes: CustomerUpdateInput }): Promise<Result<Customer>>;
+  update(input: {
+    id: string;
+    changes: CustomerUpdateInput;
+  }): Promise<Result<Customer>>;
 }
 
 export interface SuppliersApi {
   list(query: SupplierListQuery): Promise<Result<Page<Supplier>>>;
   get(id: string): Promise<Result<Supplier>>;
   create(input: SupplierCreateInput): Promise<Result<Supplier>>;
-  update(input: { id: string; changes: SupplierUpdateInput }): Promise<Result<Supplier>>;
+  update(input: {
+    id: string;
+    changes: SupplierUpdateInput;
+  }): Promise<Result<Supplier>>;
 }
 
 export interface AccountsApi {
   list(query: AccountListQuery): Promise<Result<Page<Account>>>;
   get(id: string): Promise<Result<Account>>;
   create(input: AccountCreateInput): Promise<Result<Account>>;
-  update(input: { id: string; changes: AccountUpdateInput }): Promise<Result<Account>>;
+  update(input: {
+    id: string;
+    changes: AccountUpdateInput;
+  }): Promise<Result<Account>>;
 }
 
 export interface BankAccountsApi {
@@ -265,6 +292,9 @@ export interface Company {
   logoMediaType: string | null;
   logoByteSize: number | null;
   logoUpdatedAt: string | null;
+  invoiceBranchDisplay: "hidden" | "name" | "name_contact";
+  /** Rises by one on every save. Sent back with an update so a save made from an outdated copy is refused (VERSION_CONFLICT). Absent from APIs without record versions. */
+  version?: number;
 }
 
 export interface CompanyInput {
@@ -275,6 +305,9 @@ export interface CompanyInput {
   email?: string | null;
   phone?: string | null;
   address?: string | null;
+  invoiceBranchDisplay: "hidden" | "name" | "name_contact";
+  /** The version this edit started from; see the record's version. */
+  version?: number;
 }
 
 export interface CompanyApi {
@@ -291,12 +324,19 @@ export interface OrganizationMember {
   lastName: string | null;
   role: string;
   status: "active" | "inactive";
+  branchAccessMode?: "all" | "specific";
+  branchIds?: string[];
+  permissions?: readonly string[];
+  permissionOverrides?: Array<{ permission: string; granted: boolean }>;
 }
 
 export interface MemberUpdateInput {
   id: string;
   role: string;
   status: "active" | "inactive";
+  branchAccessMode?: "all" | "specific";
+  branchIds?: string[];
+  permissionOverrides?: Array<{ permission: string; granted: boolean }>;
 }
 
 export interface InvitationInput {
@@ -311,13 +351,18 @@ export interface Invitation {
   expiresAt: string;
   acceptedAt: string | null;
   revokedAt: string | null;
+  /** Returned once by creation only. Never persisted by the renderer. */
+  token?: string;
 }
 
 export interface AccessApi {
   members(): Promise<Result<OrganizationMember[]>>;
-  roles(): Promise<Result<Array<{ role: string; permissions: readonly string[] }>>>;
+  roles(): Promise<
+    Result<Array<{ role: string; permissions: readonly string[] }>>
+  >;
   updateMember(input: MemberUpdateInput): Promise<Result<OrganizationMember>>;
   invite(input: InvitationInput): Promise<Result<Invitation>>;
   invitations(): Promise<Result<Invitation[]>>;
   revokeInvitation(id: string): Promise<Result<{ id: string }>>;
+  copyInvitationToken(token: string): Promise<Result<{ copied: true }>>;
 }

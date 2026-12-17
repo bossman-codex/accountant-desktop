@@ -27,17 +27,17 @@ way round:
 
 ## 2. Principles that bind every screen
 
-| Rule | Detail |
-|---|---|
-| Money | Right-aligned, tabular figures, two decimals on screen (API keeps four), thousands separators, negative as `(1,234.00)`, currency code in the column header not in every cell. |
-| Dates | ISO in data, locale short date on screen (`15 Sep 2026`). |
-| Period | One working period in the top bar (from–to dates, with shortcuts to the company's accounting periods). Registers and reports default to it. |
-| Density | 28–30px rows, compact headers, no cards around tables, no empty decorative space. |
-| Status | Draft (grey), Posted (green), Part paid (blue), Paid (green), Voided (grey, struck). |
-| Keyboard | Tab moves through form controls; Enter inside a line-item form adds the line; Arrow/Home/End move the selection in a table and Enter opens the selected row. |
-| Drill-down | Double-click / Enter on any row opens the next level. Every balance links to the ledger rows that make it up. |
-| Errors | Per row, under the row, in the API's authored words. A failed row never blocks the rows that succeeded. |
-| Nothing invented | No tax rate, account, or statutory rule is created by the UI. Tax on a line is only ever a verified tax option from the API. |
+| Rule             | Detail                                                                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Money            | Right-aligned, tabular figures, two decimals on screen (API keeps four), thousands separators, negative as `(1,234.00)`, currency code in the column header not in every cell. |
+| Dates            | ISO in data, locale short date on screen (`15 Sep 2026`).                                                                                                                      |
+| Period           | One working period in the top bar (from–to dates, with shortcuts to the company's accounting periods). Registers and reports default to it.                                    |
+| Density          | 28–30px rows, compact headers, no cards around tables, no empty decorative space.                                                                                              |
+| Status           | Draft (grey), Posted (green), Part paid (blue), Paid (green), Voided (grey, struck).                                                                                           |
+| Keyboard         | Tab moves through form controls; Enter inside a line-item form adds the line; Arrow/Home/End move the selection in a table and Enter opens the selected row.                   |
+| Drill-down       | Double-click / Enter on any row opens the next level. Every balance links to the ledger rows that make it up.                                                                  |
+| Errors           | Per row, under the row, in the API's authored words. A failed row never blocks the rows that succeeded.                                                                        |
+| Nothing invented | No tax rate, account, or statutory rule is created by the UI. Tax on a line is only ever a verified tax option from the API.                                                   |
 
 ## 3. Navigation
 
@@ -79,15 +79,15 @@ reachable. Version/environment move to the user menu.
 One screen, all live, all drillable. Data comes from existing reports for the
 working period.
 
-| Tile / panel | Source | Drills to |
-|---|---|---|
-| Cash & bank (sum of bank/cash ledger balances as at period end) | `GET /reports/trial-balance` filtered to bank ledger accounts from `GET /bank-accounts` | General ledger for that account |
-| Receivables outstanding · overdue | `GET /reports/accounts-receivable-ageing` | Receivables ageing |
-| Payables outstanding · overdue | `GET /reports/accounts-payable-ageing` | Payables ageing |
-| Revenue · expenses · net profit for the period | `GET /reports/profit-loss` | Profit & loss |
-| Needs attention: draft invoices, draft bills, draft journals (counts) | `GET /invoices?status=draft`, `/bills?status=draft`, `/journals?status=draft` | The register filtered to drafts |
-| Trial balance check (balanced / out by X) | trial balance totals | Trial balance |
-| Recent posted journals (last 10) | `GET /journals?status=posted` | Journal detail |
+| Tile / panel                                                          | Source                                                                                  | Drills to                       |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------- |
+| Cash & bank (sum of bank/cash ledger balances as at period end)       | `GET /reports/trial-balance` filtered to bank ledger accounts from `GET /bank-accounts` | General ledger for that account |
+| Receivables outstanding · overdue                                     | `GET /reports/accounts-receivable-ageing`                                               | Receivables ageing              |
+| Payables outstanding · overdue                                        | `GET /reports/accounts-payable-ageing`                                                  | Payables ageing                 |
+| Revenue · expenses · net profit for the period                        | `GET /reports/profit-loss`                                                              | Profit & loss                   |
+| Needs attention: draft invoices, draft bills, draft journals (counts) | `GET /invoices?status=draft`, `/bills?status=draft`, `/journals?status=draft`           | The register filtered to drafts |
+| Trial balance check (balanced / out by X)                             | trial balance totals                                                                    | Trial balance                   |
+| Recent posted journals (last 10)                                      | `GET /journals?status=posted`                                                           | Journal detail                  |
 
 ## 5. Registers (entry)
 
@@ -199,13 +199,13 @@ All reports use the working period, have a compact parameter bar, standard
 formatting, drill-down, and `Print` (browser print stylesheet). Excel/PDF export
 is listed in §9 as an API/desktop follow-up.
 
-| Report | Layout | Drill |
-|---|---|---|
-| Trial balance | Code · Account · Debit · Credit, totals, balanced indicator | Account ledger |
-| Profit & loss | Revenue section, Expense section, net profit | Account ledger |
-| Balance sheet | Assets / Liabilities / Equity sections, current earnings line shown separately until closing policy is confirmed | Account ledger |
-| Receivables / payables ageing | Party rows with Current · 1–30 · 31–60 · 61–90 · 90+ · Total; reconciliation to the control account | Party statement |
-| Tax liabilities | Tax account rows with attributed amount, ledger balance, difference | Account ledger |
+| Report                        | Layout                                                                                                           | Drill           |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------- |
+| Trial balance                 | Code · Account · Debit · Credit, totals, balanced indicator                                                      | Account ledger  |
+| Profit & loss                 | Revenue section, Expense section, net profit                                                                     | Account ledger  |
+| Balance sheet                 | Assets / Liabilities / Equity sections, current earnings line shown separately until closing policy is confirmed | Account ledger  |
+| Receivables / payables ageing | Party rows with Current · 1–30 · 31–60 · 61–90 · 90+ · Total; reconciliation to the control account              | Party statement |
+| Tax liabilities               | Tax account rows with attributed amount, ledger balance, difference                                              | Account ledger  |
 
 The API's `reviewReasons` are shown as a quiet notice under the report title,
 never as a modal.
@@ -225,12 +225,12 @@ transactions are entered.
 
 Added in this phase (accountant-api):
 
-| Endpoint | Purpose |
-|---|---|
-| `POST /journals/batch` | Create many manual journal drafts; per-row results. |
-| `POST /invoices/batch`, `POST /bills/batch` | Create many invoice/bill drafts; per-row results. |
-| `POST /journals/post-batch`, `POST /invoices/post-batch`, `POST /bills/post-batch` | Post many drafts; each in its own transaction; per-row results. |
-| `POST /journals/:id/void`, `POST /invoices/:id/void`, `POST /bills/:id/void` | Void a draft (status `voided`, audited). Posted entries still require reversal. |
+| Endpoint                                                                           | Purpose                                                                         |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `POST /journals/batch`                                                             | Create many manual journal drafts; per-row results.                             |
+| `POST /invoices/batch`, `POST /bills/batch`                                        | Create many invoice/bill drafts; per-row results.                               |
+| `POST /journals/post-batch`, `POST /invoices/post-batch`, `POST /bills/post-batch` | Post many drafts; each in its own transaction; per-row results.                 |
+| `POST /journals/:id/void`, `POST /invoices/:id/void`, `POST /bills/:id/void`       | Void a draft (status `voided`, audited). Posted entries still require reversal. |
 
 Still required (not built in this phase):
 

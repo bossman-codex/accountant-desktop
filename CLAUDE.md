@@ -4,41 +4,41 @@ Standing instructions for any work in this repository. They outrank a task's
 convenience: if a task seems to require breaking one, do the rest of the task
 and report the question to the project owner.
 
-## 1. Sidebar navigation is product-owner controlled
+## 1. Top navigation is product-owner controlled
 
-The application's sidebar information architecture is stable and approved
+The application's top-navigation information architecture is stable and approved
 (`src/renderer/app/navigation.ts`, documented in `docs/navigation.md`).
 
 When implementing or redesigning an individual page, module, feature, form,
 report, table or workflow, **do not**:
 
-- add sidebar items
-- remove sidebar items
-- rename sidebar items
-- reorder sidebar items
+- add navigation items
+- remove navigation items
+- rename navigation items
+- reorder navigation items
 - move items between sections
-- change sidebar grouping
-- redesign sidebar navigation behaviour
-- change sidebar width or layout
-- change sidebar visual design
+- change navigation grouping
+- redesign top-navigation behaviour
+- move the primary navigation back to a permanent sidebar
+- change top-navigation visual design
 
-unless the project owner explicitly requests a sidebar or navigation change in
+unless the project owner explicitly requests a shell or navigation change in
 that task.
 
 - A page redesign does **not** imply permission to redesign navigation.
 - A new backend capability does **not** imply permission to add it to the
-  sidebar.
-- A new route does **not** imply permission to add it to the sidebar.
+  top navigation.
+- A new route does **not** imply permission to add it to the top navigation.
 - A visual reference supplied for one page does **not** authorise adopting that
   reference's navigation.
 
-If a feature needs navigation but the task does not authorise sidebar changes:
-implement the feature without changing the approved sidebar, and report the
+If a feature needs navigation but the task does not authorise navigation changes:
+implement the feature without changing the approved top navigation, and report the
 navigation question to the project owner.
 
 ## 2. The global shell is approved and locked
 
-The approved global shell is the **sidebar**, the **top bar** and the
+The approved global shell is the **top navigation**, the **context bar** and the
 **workspace background and layout**. Individual page redesigns stay inside the
 main workspace. Do not redesign the shell unless explicitly requested.
 
@@ -51,17 +51,17 @@ authorises changes to the global shell.**
 ## 4. Routes and navigation are separate
 
 Adding or changing a route is technically separate from changing navigation.
-Never expose a route in the sidebar automatically; sidebar exposure requires
+Never expose a route in the top navigation automatically; navigation exposure requires
 explicit product-owner approval. Create, edit and detail routes
-(`#/sales/<id>`, a new-invoice form, …) are never sidebar items: the sidebar
+(`#/sales/<id>`, a new-invoice form, …) are never top-navigation items: the navigation
 lists **workspaces**, and those routes live underneath them.
 
 ## 5. Never invent product surface
 
 Do not create placeholder pages, fake financial figures, sample rows or
 "coming soon" screens to satisfy a navigation entry, a design reference or a
-layout. A destination whose screen does not exist is marked
-`available: false` in the navigation config and rendered quietly; nothing else
+layout. A destination whose screen does not exist may be marked
+`available: false` in the navigation config and is omitted from navigation; nothing else
 is fabricated. Figures come from the accounting service or are shown as
 unavailable.
 
@@ -95,7 +95,7 @@ service on :3000. Report only what was actually run.
 The current approved desktop (pages, navigation, structure, labels, columns,
 workflow and visual design) is the product contract. Backend and integration
 tasks make the API support the approved UI; they do not redesign approved pages
-to expose backend implementation details. Sidebar and global shell changes
+to expose backend implementation details. Top-navigation and global shell changes
 still require explicit project-owner authorisation (rules 1–3).
 
 ## 11. A successful API response does not prove accounting correctness

@@ -5,14 +5,14 @@ API running at `http://127.0.0.1:3000/api/v1` (`/health` → `{"status":"ok"}`).
 
 ## Commands
 
-| Command             | Result                                                   |
-| ------------------- | -------------------------------------------------------- |
-| `npm run typecheck` | Passed (main + renderer projects).                       |
-| `npm run build`     | Passed; `dist/main`, `dist/preload`, `dist/renderer`.    |
-| `npm test`          | 5 files, 27 tests passed.                                |
-| `npm run smoke:electron` | Passed at 1366×768, 1440×900, 1920×1080 (3 consecutive full runs). |
-| `node scripts/smoke-electron.cjs --size=800x560 --size=1024x700` | Passed. |
-| `DESKTOP_API_BASE_URL=http://127.0.0.1:3999/api/v1 node scripts/smoke-electron.cjs --size=1366x768 --expect=unavailable` | Passed (unavailable state, shell intact). |
+| Command                                                                                                                  | Result                                                             |
+| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `npm run typecheck`                                                                                                      | Passed (main + renderer projects).                                 |
+| `npm run build`                                                                                                          | Passed; `dist/main`, `dist/preload`, `dist/renderer`.              |
+| `npm test`                                                                                                               | 5 files, 27 tests passed.                                          |
+| `npm run smoke:electron`                                                                                                 | Passed at 1366×768, 1440×900, 1920×1080 (3 consecutive full runs). |
+| `node scripts/smoke-electron.cjs --size=800x560 --size=1024x700`                                                         | Passed.                                                            |
+| `DESKTOP_API_BASE_URL=http://127.0.0.1:3999/api/v1 node scripts/smoke-electron.cjs --size=1366x768 --expect=unavailable` | Passed (unavailable state, shell intact).                          |
 
 ## Tests (`tests/`)
 
@@ -73,14 +73,14 @@ never called by the Lab.
 
 ## Commands
 
-| Command             | Result                                                            |
-| ------------------- | ----------------------------------------------------------------- |
-| `npm run typecheck` | Passed.                                                           |
-| `npm test`          | 11 files, 67 tests passed (27 Phase 1 + 40 Phase 2).              |
-| `npm run build`     | Passed (`dist/renderer` ≈ 283 kB JS, 26 kB CSS).                  |
-| `npm run tour:lab`  | Passed: full interaction tour at 1366×768; record workspace at 1440×900 and 1920×1080; zero console errors. |
-| `node scripts/lab-tour-electron.cjs --size=900x640 --size=1024x700` | Passed (full tour at 900×640). |
-| `npm run smoke:electron --expect=connected` | Passed: Phase 1 shell intact, bridge still exactly two methods, CSP still refuses renderer fetch. |
+| Command                                                             | Result                                                                                                      |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `npm run typecheck`                                                 | Passed.                                                                                                     |
+| `npm test`                                                          | 11 files, 67 tests passed (27 Phase 1 + 40 Phase 2).                                                        |
+| `npm run build`                                                     | Passed (`dist/renderer` ≈ 283 kB JS, 26 kB CSS).                                                            |
+| `npm run tour:lab`                                                  | Passed: full interaction tour at 1366×768; record workspace at 1440×900 and 1920×1080; zero console errors. |
+| `node scripts/lab-tour-electron.cjs --size=900x640 --size=1024x700` | Passed (full tour at 900×640).                                                                              |
+| `npm run smoke:electron --expect=connected`                         | Passed: Phase 1 shell intact, bridge still exactly two methods, CSP still refuses renderer fetch.           |
 
 ## Phase 2 tests (`tests/`)
 
@@ -158,13 +158,13 @@ started purely through environment variables (`scripts/phase3-test-api.cjs`).
 
 ## Commands
 
-| Command             | Result                                                             |
-| ------------------- | ------------------------------------------------------------------ |
-| `npm run typecheck` | Passed.                                                            |
-| `npm test`          | 14 files, 106 tests passed (67 from Phases 1–2, 39 new).           |
-| `npm run build`     | Passed (`dist/renderer` ≈ 311 kB JS, 29 kB CSS).                   |
+| Command                                     | Result                                                                                                                                                                                           |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run typecheck`                         | Passed.                                                                                                                                                                                          |
+| `npm test`                                  | 14 files, 106 tests passed (67 from Phases 1–2, 39 new).                                                                                                                                         |
+| `npm run build`                             | Passed (`dist/renderer` ≈ 311 kB JS, 29 kB CSS).                                                                                                                                                 |
 | `npm run smoke:electron --expect=connected` | Passed at 1366×768, 1440×900, 1920×1080: identity screen (no stored session), bridge = startup/health/identity with the fixed method set, CSP still refuses renderer fetch, no console problems. |
-| `npm run tour:identity` | Passed: all nine scenarios below, plus the full Phase 2 Lab tour inside the authenticated shell. |
+| `npm run tour:identity`                     | Passed: all nine scenarios below, plus the full Phase 2 Lab tour inside the authenticated shell.                                                                                                 |
 
 ## Phase 3 tests (`tests/`)
 
@@ -255,14 +255,14 @@ under `../accountant-api` was changed.
 
 ## Commands
 
-| Command             | Result                                                             |
-| ------------------- | ------------------------------------------------------------------ |
-| `npm run typecheck` | Passed.                                                            |
-| `npm test`          | 16 files, 137 tests passed (106 from Phases 1–3 adjusted for the new routes/bridge, 30 new, 1 new boundary assertion). |
-| `npm run build`     | Passed (`dist/renderer` ≈ 354 kB JS, 31 kB CSS).                   |
-| `npm run smoke:electron` | Passed at 1366×768, 1440×900, 1920×1080 against the live API: bridge = startup/health/identity + five master-data namespaces, permitted module links only, four inert previews, CSP still refuses renderer fetch, no overflow. |
-| `npm run tour:master-data` | Passed: seven scenarios below. |
-| `npm run tour:identity`, `npm run tour:lab` | Passed unchanged (Phase 2 and 3 regressions). |
+| Command                                     | Result                                                                                                                                                                                                                         |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run typecheck`                         | Passed.                                                                                                                                                                                                                        |
+| `npm test`                                  | 16 files, 137 tests passed (106 from Phases 1–3 adjusted for the new routes/bridge, 30 new, 1 new boundary assertion).                                                                                                         |
+| `npm run build`                             | Passed (`dist/renderer` ≈ 354 kB JS, 31 kB CSS).                                                                                                                                                                               |
+| `npm run smoke:electron`                    | Passed at 1366×768, 1440×900, 1920×1080 against the live API: bridge = startup/health/identity + five master-data namespaces, permitted module links only, four inert previews, CSP still refuses renderer fetch, no overflow. |
+| `npm run tour:master-data`                  | Passed: seven scenarios below.                                                                                                                                                                                                 |
+| `npm run tour:identity`, `npm run tour:lab` | Passed unchanged (Phase 2 and 3 regressions).                                                                                                                                                                                  |
 
 ## Phase 4 tests (`tests/`)
 
@@ -333,16 +333,16 @@ Tables for browsing and reviewing, structured forms for creating and editing
 
 ## Commands
 
-| Command | Result |
-| --- | --- |
-| `npm run typecheck` | Passed. |
-| `npm test` | 19 files, 163 tests passed. |
-| `npm run build` | Passed (`dist/renderer` ≈ 457 kB JS, 33 kB CSS). |
-| `npm run smoke:electron` | Passed at 1366×768, 1440×900, 1920×1080 against the live API: bridge = startup/health/identity + master data + ledger + payroll, no inert sidebar entries, CSP still refuses renderer fetch, no overflow. |
-| `npm run tour:forms` | Passed: four scenarios below. |
-| `npm run tour:lab` | Passed at three sizes: the Lab's table → record → form tour. |
-| `npm run tour:master-data` | Passed: seven scenarios (customers, suppliers, chart + banks, periods, organization isolation, permissions, sizes). |
-| `npm run tour:identity` | Passed: nine scenarios (fresh install, restart, expiry, logout, invitations, organizations, outage, sizes, Lab). |
+| Command                    | Result                                                                                                                                                                                                    |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run typecheck`        | Passed.                                                                                                                                                                                                   |
+| `npm test`                 | 19 files, 163 tests passed.                                                                                                                                                                               |
+| `npm run build`            | Passed (`dist/renderer` ≈ 457 kB JS, 33 kB CSS).                                                                                                                                                          |
+| `npm run smoke:electron`   | Passed at 1366×768, 1440×900, 1920×1080 against the live API: bridge = startup/health/identity + master data + ledger + payroll, no inert sidebar entries, CSP still refuses renderer fetch, no overflow. |
+| `npm run tour:forms`       | Passed: four scenarios below.                                                                                                                                                                             |
+| `npm run tour:lab`         | Passed at three sizes: the Lab's table → record → form tour.                                                                                                                                              |
+| `npm run tour:master-data` | Passed: seven scenarios (customers, suppliers, chart + banks, periods, organization isolation, permissions, sizes).                                                                                       |
+| `npm run tour:identity`    | Passed: nine scenarios (fresh install, restart, expiry, logout, invitations, organizations, outage, sizes, Lab).                                                                                          |
 
 ## Tests
 
@@ -444,13 +444,13 @@ changed.
 
 ## Commands
 
-| Command | Result |
-| --- | --- |
-| `npm run typecheck` | Passed. |
-| `npm test` | 20 files, 174 tests passed (11 new Home tests). |
-| `npm run build` | Passed (`dist/renderer` ≈ 463 kB JS, 38 kB CSS). |
-| `npm run shots:home` | Passed at 1440×900, 1920×1080 and 1366×768: no horizontal overflow of the document or workspace, no console problems, screenshots written. |
-| `npm run smoke:electron` (against :3001) | Passed at three sizes: bridge surface unchanged, CSP still refuses renderer fetch, identity screen intact. |
+| Command                                  | Result                                                                                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run typecheck`                      | Passed.                                                                                                                                    |
+| `npm test`                               | 20 files, 174 tests passed (11 new Home tests).                                                                                            |
+| `npm run build`                          | Passed (`dist/renderer` ≈ 463 kB JS, 38 kB CSS).                                                                                           |
+| `npm run shots:home`                     | Passed at 1440×900, 1920×1080 and 1366×768: no horizontal overflow of the document or workspace, no console problems, screenshots written. |
+| `npm run smoke:electron` (against :3001) | Passed at three sizes: bridge surface unchanged, CSP still refuses renderer fetch, identity screen intact.                                 |
 
 ## Home tests (`tests/home.test.tsx`)
 
@@ -458,7 +458,7 @@ Product identity, real company and user in the bar, one current destination in
 the rail, build context in the rail footer, the working period still in the
 bar; every summary figure rendered from the report the service returned and
 linked to its own screen; reserved space with no figure while a report loads;
-"Unavailable" plus *Try again* when a report fails, and no zero substituted;
+"Unavailable" plus _Try again_ when a report fails, and no zero substituted;
 an explanation instead of figures without `reports.view`; the recently-posted
 preview with its View all link and its empty state; bank balances taken from
 the trial balance; draft counts opening their registers; the period result
@@ -492,16 +492,16 @@ database and API on :3001; no file under `../accountant-api` was changed.
 
 ## Commands
 
-| Command | Result |
-| --- | --- |
-| `npm run typecheck` | Passed. |
-| `npm test` | 20 files, 190 tests passed (16 navigation tests). |
-| `npm run build` | Passed. |
-| `npm run tour:navigation` | Passed: the scenarios below, at 1440×900, then 1366×768 and 1920×1080. |
-| `npm run tour:forms` | Passed (4 scenarios) — entry forms unaffected. |
+| Command                    | Result                                                                                                                     |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `npm run typecheck`        | Passed.                                                                                                                    |
+| `npm test`                 | 20 files, 190 tests passed (16 navigation tests).                                                                          |
+| `npm run build`            | Passed.                                                                                                                    |
+| `npm run tour:navigation`  | Passed: the scenarios below, at 1440×900, then 1366×768 and 1920×1080.                                                     |
+| `npm run tour:forms`       | Passed (4 scenarios) — entry forms unaffected.                                                                             |
 | `npm run tour:master-data` | Passed (7 scenarios), now reaching Customers, Suppliers, Bank Accounts and Accounting Periods through the rail's sections. |
-| `npm run tour:identity` | Passed (9 scenarios) — sign-in, session, organizations, outage, Lab. |
-| `npm run smoke:electron` | Passed at three sizes against :3001. |
+| `npm run tour:identity`    | Passed (9 scenarios) — sign-in, session, organizations, outage, Lab.                                                       |
+| `npm run smoke:electron`   | Passed at three sizes against :3001.                                                                                       |
 
 ## Navigation tests (`tests/navigation.test.tsx`)
 
@@ -947,3 +947,28 @@ and Electron AI acceptance remain outstanding.
 - Electron acceptance: Sales 33, External receipts 34, Purchases 33, Direct
   expense 41, Cross-module reconciliation 50, Verified Nigerian VAT 36 — all
   passing.
+
+## Live updates and save conflicts (2026-12-17)
+
+What changed: saves of customers, suppliers, products and services, accounts,
+branches, employees and the company profile carry the version the edit started
+from; a save the API refuses as outdated (409 `VERSION_CONFLICT`) shows
+"Someone else changed this … after you opened it" with a **Reload** button.
+The main process follows the active company's live-update stream
+(`src/api/live-updates.ts`) and pushes checked notices on one new fixed
+channel, `live:change`; every open screen refetches quietly when one arrives.
+Editors work from a copy taken when they open (`useEditSnapshot`), so a
+refresh never overwrites typing and the save always carries the version the
+person started from. No API file was changed.
+
+Run, against the disposable API on :3001 (migrations 036 and 037 applied):
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` | Clean. |
+| `npx vitest run` | 28 files, 284 tests pass (new: stream client, screen refresh and conflict flow, IPC version checks; the boundary test now names both push channels). |
+| `npm run build` | Clean. |
+| `npm run tour:live-updates` (new) | Passed: a rename made in a second session reached the open customer record through the stream with the edit dialog open; the typed phone and the original name stayed in the dialog; the save was refused and nothing was written; Reload showed the rename; the retried save stored both changes at version + 2. |
+| `npm run smoke:electron` | Passed at three sizes; the bridge surface now includes `liveUpdates`. |
+| `node scripts/reconciliation-tour-electron.cjs` | Passed with live updates active. |
+| `npm run tour:master-data` | **Fails before reaching anything changed here**: it looks for the retired sidebar (`button.nav-item--section`); the app uses `TopNavigation`. Needs the tour updated. |

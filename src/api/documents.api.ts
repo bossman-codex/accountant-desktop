@@ -13,7 +13,8 @@ const data = (value: unknown): Record<string, unknown> => {
   if (typeof value !== "object" || value === null || !("data" in value))
     throw new Error("Invalid response");
   const payload = (value as { data: unknown }).data;
-  if (typeof payload !== "object" || payload === null) throw new Error("Invalid response");
+  if (typeof payload !== "object" || payload === null)
+    throw new Error("Invalid response");
   return payload as Record<string, unknown>;
 };
 
@@ -21,8 +22,12 @@ const data = (value: unknown): Record<string, unknown> => {
 function parseDocument(value: unknown): CustomerDocument {
   const payload = data(value);
   const kind = payload.kind;
-  if (kind !== "invoice" && kind !== "receipt") throw new Error("Invalid document");
-  if (typeof payload.number !== "string" || typeof payload.fileName !== "string")
+  if (kind !== "invoice" && kind !== "receipt")
+    throw new Error("Invalid document");
+  if (
+    typeof payload.number !== "string" ||
+    typeof payload.fileName !== "string"
+  )
     throw new Error("Invalid document");
   if (typeof payload.company !== "object" || payload.company === null)
     throw new Error("Invalid document");
@@ -52,7 +57,10 @@ export function documentsApi(client: ApiClient, scope: OrganizationScope) {
         (value) => {
           const payload = data(value);
           if (payload.status !== "sent") throw new Error("Invalid send result");
-          return { status: "sent" as const, to: String(payload.to ?? message.to) };
+          return {
+            status: "sent" as const,
+            to: String(payload.to ?? message.to),
+          };
         },
         {
           method: "POST",

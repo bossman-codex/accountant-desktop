@@ -10,22 +10,22 @@ software: information-dense, long-session friendly, not a marketing site.
 System font stack (`Segoe UI Variable Text`, `Segoe UI`, `system-ui`, …); no
 downloaded fonts. Base body size is 13px.
 
-| Token                | Use                          | Value            |
-| -------------------- | ---------------------------- | ---------------- |
-| `--text-app-title`   | Top bar application name     | 600 14px         |
-| `--text-page-title`  | Workspace page header        | 600 17px         |
-| `--text-display`     | Home title                   | 600 27px         |
-| `--text-metric`      | Summary card figures         | 600 26px         |
-| `--text-card-title`  | Card headings                | 600 15.5px       |
-| `--text-eyebrow`     | Uppercase context labels     | 600 10.5px       |
-| `--text-section`     | Section headings             | 600 13px         |
-| `--text-body`        | Body copy                    | 400 13px / 1.45  |
-| `--text-secondary`   | Supporting text              | 400 12px         |
-| `--text-table`       | Future table cells           | 400 12.5px       |
-| `--text-label`       | Labels, badges               | 500 12px         |
-| `--text-meta`        | Compact metadata             | 400 11px         |
-| `--text-nav`         | Sidebar items                | 500 13px         |
-| `--text-control`     | Buttons                      | 500 12.5px       |
+| Token               | Use                      | Value           |
+| ------------------- | ------------------------ | --------------- |
+| `--text-app-title`  | Top bar application name | 600 14px        |
+| `--text-page-title` | Workspace page header    | 600 17px        |
+| `--text-display`    | Home title               | 600 27px        |
+| `--text-metric`     | Summary card figures     | 600 26px        |
+| `--text-card-title` | Card headings            | 600 15.5px      |
+| `--text-eyebrow`    | Uppercase context labels | 600 10.5px      |
+| `--text-section`    | Section headings         | 600 13px        |
+| `--text-body`       | Body copy                | 400 13px / 1.45 |
+| `--text-secondary`  | Supporting text          | 400 12px        |
+| `--text-table`      | Future table cells       | 400 12.5px      |
+| `--text-label`      | Labels, badges           | 500 12px        |
+| `--text-meta`       | Compact metadata         | 400 11px        |
+| `--text-nav`        | Sidebar items            | 500 13px        |
+| `--text-control`    | Buttons                  | 500 12.5px      |
 
 `--font-mono` (Cascadia Mono / Consolas) with tabular numerals is used for
 addresses, versions and times via the `.mono` utility.
@@ -41,17 +41,17 @@ card padding; overview table rows are 44px, register rows stay 30px.
 
 ## Colour
 
-| Group      | Tokens                                                                    |
-| ---------- | ------------------------------------------------------------------------- |
-| Surfaces   | `--color-app-bg` #eef0ed, `--color-workspace-bg` #f6f7f5, `--color-surface` #fff, `--color-surface-muted` #f2f4f1 |
-| Sidebar    | `--color-sidebar-bg` #fff, border #e3e7e2, text #34423c, muted #7c8a83, hover #f1f4f0, active `--color-primary` with white text |
-| Text       | `--color-text` #1c2622, `--color-text-secondary` #5b6862, `--color-text-muted` #66716c |
-| Borders    | `--color-border` #e3e7e2, `--color-border-strong` #c8d0ca                 |
-| Elevation  | `--shadow-card` (1px hairline lift for cards), `--shadow-elevated` (dialogs, menus) |
-| Focus      | `--color-focus` #2563eb (light surfaces), `--color-focus-on-dark` #9ec5ff |
-| Actions    | `--color-primary` #24573f (+hover/active), `--color-danger` #b42318       |
-| Semantics  | `--color-success` #1f7a45, `--color-warning` #b54708, `--color-info` #175cd3 |
-| Badges     | `--color-badge-{neutral,success,warning,danger,info}-{bg,text}`           |
+| Group     | Tokens                                                                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Surfaces  | `--color-app-bg` #eef0ed, `--color-workspace-bg` #f6f7f5, `--color-surface` #fff, `--color-surface-muted` #f2f4f1               |
+| Sidebar   | `--color-sidebar-bg` #fff, border #e3e7e2, text #34423c, muted #7c8a83, hover #f1f4f0, active `--color-primary` with white text |
+| Text      | `--color-text` #1c2622, `--color-text-secondary` #5b6862, `--color-text-muted` #66716c                                          |
+| Borders   | `--color-border` #e3e7e2, `--color-border-strong` #c8d0ca                                                                       |
+| Elevation | `--shadow-card` (1px hairline lift for cards), `--shadow-elevated` (dialogs, menus)                                             |
+| Focus     | `--color-focus` #2563eb (light surfaces), `--color-focus-on-dark` #9ec5ff                                                       |
+| Actions   | `--color-primary` #24573f (+hover/active), `--color-danger` #b42318                                                             |
+| Semantics | `--color-success` #1f7a45, `--color-warning` #b54708, `--color-info` #175cd3                                                    |
+| Badges    | `--color-badge-{neutral,success,warning,danger,info}-{bg,text}`                                                                 |
 
 The green of the previous desktop was kept as a direction but desaturated and
 darkened into a neutral accounting palette. Following the approved reference

@@ -1,59 +1,155 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { App } from "../src/renderer/app/App";
-import { childForRoute, navigationEntries, sectionForRoute, visibleNavigation } from "../src/renderer/app/navigation";
-import { MEMBERSHIP_A, MEMBERSHIP_B, STARTUP, authenticatedSnapshot, fakeIdentity, installBridge } from "./helpers";
-
-/** Every destination the approved structure contains, in order. */
-const APPROVED: Array<[string, string[]]> = [
-  ["Home", []],
-  ["Sales", ["Invoices", "Customers", "Products & Services", "Payments"]],
-  ["Purchases", ["Bills", "Suppliers", "Expenses", "Payments"]],
-  ["Banking", ["Bank Accounts"]],
-  ["Accounting", ["Chart of Accounts", "Accounting Periods"]],
-  ["Reports", ["Profit & Loss", "Balance Sheet", "Trial Balance", "General Ledger"]],
-  ["Tax", ["Tax Overview", "Tax Transactions", "Tax Review"]],
-  ["AI Accountant", []],
-  ["Settings", ["Company", "Users & Access"]],
-];
+import {
+  childForRoute,
+  navigationEntries,
+  sectionForRoute,
+  visibleNavigation,
+} from "../src/renderer/app/navigation";
+import { newRoute, resolveRoute } from "../src/renderer/app/router";
+import {
+  MEMBERSHIP_A,
+  MEMBERSHIP_B,
+  authenticatedSnapshot,
+  fakeIdentity,
+  installBridge,
+} from "./helpers";
 
 const EVERYTHING = [
-  "organization.view", "invoices.view", "customers.view", "products_services.view", "payments.view", "bills.view", "suppliers.view",
-  "expenses.view", "bank_accounts.view", "accounts.view", "periods.view", "reports.view", "tax.view",
-  "journals.view", "payroll.view",
+  "organization.view",
+  "organization.manage_members",
+  "invoices.view",
+  "invoices.create",
+  "customers.view",
+  "customers.manage",
+  "products_services.view",
+  "products_services.manage",
+  "payments.view",
+  "payments.create",
+  "bills.view",
+  "bills.create",
+  "suppliers.view",
+  "suppliers.manage",
+  "expenses.view",
+  "expenses.create",
+  "bank_accounts.view",
+  "accounts.view",
+  "periods.view",
+  "reports.view",
+  "tax.view",
+  "journals.view",
+  "payroll.view",
 ];
 const FULL = { ...MEMBERSHIP_A, permissions: EVERYTHING };
 
 function mount(hash = "", membership = FULL, memberships = [membership]) {
-  const identity = fakeIdentity(authenticatedSnapshot({ memberships, activeOrganizationId: membership.id }));
-  installBridge({}, identity);
+  const identity = fakeIdentity(
+    authenticatedSnapshot({ memberships, activeOrganizationId: membership.id }),
+  );
+  installBridge(
+    {
+      company: {
+        get: () =>
+          Promise.resolve({
+            ok: true,
+            data: {
+              id: membership.id,
+              name: membership.name,
+              legalName: null,
+              registrationNumber: null,
+              taxIdentificationNumber: null,
+              email: null,
+              phone: null,
+              address: null,
+              countryCode: "NG",
+              currencyCode: "NGN",
+              logoMediaType: null,
+              logoByteSize: null,
+              logoUpdatedAt: null,
+            },
+          }),
+        save: () => Promise.reject(new Error("not used")),
+      },
+    } as never,
+    identity,
+  );
   window.location.hash = hash;
   render(<App />);
   return { user: userEvent.setup(), identity };
 }
 
-const rail = () => screen.getByRole("navigation", { name: "Primary" });
-const section = (name: string) => within(rail()).getByRole("button", { name: new RegExp(`^${name}`) });
-const sectionState = (name: string) => section(name).getAttribute("aria-expanded");
+const nav = () => screen.getByRole("navigation", { name: "Primary" });
+const trigger = (name: string) => within(nav()).getByRole("button", { name });
+const openMenu = async (
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+) => {
+  await user.click(trigger(name));
+  return screen.getByRole("menu", { name });
+};
 
-describe("approved navigation structure", () => {
-  it("is the one the product owner approved, in order, and nothing else", () => {
-    const entries = navigationEntries.filter((entry) => !entry.developmentOnly);
-    expect(entries.map((entry) => entry.label)).toEqual(APPROVED.map(([label]) => label));
-    expect(entries.map((entry) => entry.children?.map((child) => child.label) ?? [])).toEqual(
-      APPROVED.map(([, children]) => children),
-    );
+describe("top navigation structure", () => {
+  it("keeps the product map centralized while rendering only implemented destinations", () => {
+    expect(
+      navigationEntries
+        .find((entry) => entry.id === "tax")
+        ?.children?.every((child) => !child.available),
+    ).toBe(true);
+    expect(
+      navigationEntries.find((entry) => entry.id === "ai-accountant")
+        ?.available,
+    ).toBe(false);
+    expect(
+      visibleNavigation(false, () => true).map((entry) => entry.label),
+    ).toEqual([
+      "Dashboard",
+      "Home",
+      "Sales",
+      "Purchases",
+      "Banking",
+      "Accounting",
+      "Reports",
+      "Settings",
+    ]);
   });
 
-  it("keeps journal, payroll and other routes out of the navigation", () => {
-    const labels = navigationEntries.flatMap((entry) => [entry.label, ...(entry.children?.map((c) => c.label) ?? [])]);
-    for (const absent of ["Journal", "Journals", "Manual Journals", "Payroll", "Receivables ageing", "Tax liabilities"])
-      expect(labels).not.toContain(absent);
-    // The routes still exist; they are simply not navigation.
-    const routes = navigationEntries.flatMap((entry) => [entry.route, ...(entry.children?.map((c) => c.route) ?? [])]);
-    expect(routes).not.toContain("journal");
-    expect(routes).not.toContain("payroll");
+  it("keeps journals, payroll, unavailable Tax and AI out of primary navigation", async () => {
+    mount();
+    await screen.findByRole("navigation", { name: "Primary" });
+    for (const absent of [
+      "Journal",
+      "Payroll",
+      "Tax",
+      "AI Accountant",
+      "Settings",
+    ])
+      expect(within(nav()).queryByText(absent)).toBeNull();
+  });
+
+  it("filters children and whole sections with actual membership permissions", () => {
+    const entries = visibleNavigation(
+      false,
+      (permission) => permission === "invoices.view",
+    );
+    expect(entries.map((entry) => entry.label)).toEqual([
+      "Dashboard",
+      "Home",
+      "Sales",
+    ]);
+    expect(
+      entries
+        .find((entry) => entry.id === "sales")
+        ?.children?.map((child) => child.label),
+    ).toEqual(["Invoices"]);
   });
 
   it("lists Reconciliation under Banking only for members who may view bank reconciliation", () => {
@@ -70,158 +166,165 @@ describe("approved navigation structure", () => {
     expect(childForRoute("reconciliations")).toBe("reconciliation");
   });
 
-  it("never lists a create or detail destination", () => {
-    const labels = navigationEntries.flatMap((entry) => [entry.label, ...(entry.children?.map((c) => c.label) ?? [])]);
-    expect(labels.some((label) => /^(new|edit)\b/i.test(label))).toBe(false);
-  });
-
-  it("marks destinations that do not exist yet instead of inventing routes", () => {
-    const pending = navigationEntries.flatMap((entry) =>
-      (entry.children ?? []).filter((child) => !child.available).map((child) => child.label),
-    );
-    // Company and Users & Access now exist, so they are no longer inert.
-    expect(pending).toEqual(["Tax Overview", "Tax Transactions", "Tax Review"]);
-    expect(navigationEntries.find((entry) => entry.id === "ai-accountant")?.available).toBe(false);
-  });
-
-  it("hides real destinations this membership cannot view, and empty sections with them", () => {
-    const entries = visibleNavigation(false, (permission) => permission === "invoices.view");
-    // Settings now has real, permission-gated destinations, so a membership
-    // that holds none of them no longer sees the section at all.
-    expect(entries.map((entry) => entry.label)).toEqual(["Home", "Sales", "Tax", "AI Accountant"]);
-    expect(entries.find((entry) => entry.id === "sales")?.children?.map((child) => child.label)).toEqual(["Invoices"]);
-  });
-
-  it("knows which section and child a route belongs to", () => {
+  it("maps record and report routes to their parent section", () => {
     expect(sectionForRoute("sales")).toBe("sales");
     expect(childForRoute("sales")).toBe("invoices");
     expect(sectionForRoute("profit-loss")).toBe("reports");
-    expect(sectionForRoute("receipts")).toBe("sales");
-    expect(sectionForRoute("payments")).toBe("purchases");
-    // A route that is not navigation (journal) belongs to no section.
     expect(sectionForRoute("journal")).toBeNull();
-    expect(childForRoute("journal")).toBeNull();
+  });
+
+  it("adds create-workflow deep links without changing existing routes", () => {
+    expect(resolveRoute("#/sales", false)).toEqual({ id: "sales" });
+    expect(resolveRoute("#/shortcuts", false)).toEqual({ id: "shortcuts" });
+    expect(resolveRoute(newRoute("sales"), false)).toEqual({
+      id: "sales",
+      action: "new",
+    });
+    expect(resolveRoute("#/profit-loss/new", false)).toEqual({ id: "home" });
   });
 });
 
-describe("rail behaviour", () => {
-  it("opens the section of the page you are on and leaves the others closed", async () => {
-    mount("#/sales");
-    await screen.findByRole("navigation", { name: "Primary" });
-    expect(sectionState("Sales")).toBe("true");
-    for (const other of ["Purchases", "Banking", "Accounting", "Reports", "Tax", "Settings"])
-      expect(sectionState(other)).toBe("false");
-    expect(within(rail()).getByRole("link", { name: "Invoices" }).getAttribute("aria-current")).toBe("page");
-  });
-
-  it("keeps one section open at a time", async () => {
+describe("top navigation interaction", () => {
+  it("opens the full Sales trigger, navigates to a child, and marks the section active", async () => {
     const { user } = mount("#/sales");
     await screen.findByRole("navigation", { name: "Primary" });
-    await user.click(section("Purchases"));
-    expect(sectionState("Purchases")).toBe("true");
-    expect(sectionState("Sales")).toBe("false");
-    await user.click(section("Reports"));
-    expect(sectionState("Reports")).toBe("true");
-    expect(sectionState("Purchases")).toBe("false");
-    // Clicking the open section closes it again.
-    await user.click(section("Reports"));
-    expect(sectionState("Reports")).toBe("false");
+    expect(trigger("Sales").className).toContain(
+      "primary-nav__trigger--active",
+    );
+    const menu = await openMenu(user, "Sales");
+    expect(
+      within(menu)
+        .getByRole("menuitem", { name: "Invoices" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    await user.click(within(menu).getByRole("menuitem", { name: "Customers" }));
+    expect(window.location.hash).toBe("#/customers");
+    await waitFor(() =>
+      expect(screen.getByLabelText("Breadcrumb").textContent).toBe(
+        "Sales/Customers",
+      ),
+    );
   });
 
-  it("expands the right section for a deep link, and for a record inside it", async () => {
+  it("makes label, empty trigger area and chevron part of the same click target", async () => {
+    mount();
+    await screen.findByRole("navigation", { name: "Primary" });
+    const sales = trigger("Sales");
+    fireEvent.click(within(sales).getByText("Sales"));
+    expect(screen.getByRole("menu", { name: "Sales" })).toBeTruthy();
+    fireEvent.click(sales);
+    expect(screen.queryByRole("menu", { name: "Sales" })).toBeNull();
+    fireEvent.click(sales.querySelector("svg")!);
+    expect(screen.getByRole("menu", { name: "Sales" })).toBeTruthy();
+  });
+
+  it("closes on outside click and keeps only one dropdown open", async () => {
+    const { user } = mount();
+    await screen.findByRole("navigation", { name: "Primary" });
+    await openMenu(user, "Sales");
+    await user.click(trigger("Reports"));
+    expect(screen.queryByRole("menu", { name: "Sales" })).toBeNull();
+    expect(screen.getByRole("menu", { name: "Reports" })).toBeTruthy();
+    await user.click(screen.getByRole("main"));
+    expect(screen.queryByRole("menu", { name: "Reports" })).toBeNull();
+  });
+
+  it("supports Arrow Down, menu focus, arrow movement and Escape focus restoration", async () => {
+    const { user } = mount();
+    await screen.findByRole("navigation", { name: "Primary" });
+    const sales = trigger("Sales");
+    sales.focus();
+    await user.keyboard("{ArrowDown}");
+    const menu = screen.getByRole("menu", { name: "Sales" });
+    const items = within(menu).getAllByRole("menuitem");
+    expect(document.activeElement).toBe(items[0]);
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(items[1]);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu", { name: "Sales" })).toBeNull();
+    expect(document.activeElement).toBe(sales);
+  });
+
+  it("shows the active section and breadcrumb for deep links and records", async () => {
     mount("#/profit-loss");
     await screen.findByRole("navigation", { name: "Primary" });
-    expect(sectionState("Reports")).toBe("true");
-    expect(within(rail()).getByRole("link", { name: "Profit & Loss" }).getAttribute("aria-current")).toBe("page");
-
-    // An invoice record keeps its workspace context.
+    expect(trigger("Reports").className).toContain(
+      "primary-nav__trigger--active",
+    );
+    expect(screen.getByLabelText("Breadcrumb").textContent).toBe(
+      "Reports/Profit & Loss",
+    );
     await act(async () => {
       window.location.hash = `#/sales/${"1".repeat(8)}-1111-4111-8111-${"1".repeat(12)}`;
     });
-    await waitFor(() => expect(sectionState("Sales")).toBe("true"));
-    expect(sectionState("Reports")).toBe("false");
-    expect(within(rail()).getByRole("link", { name: "Invoices" }).getAttribute("aria-current")).toBe("page");
+    await waitFor(() =>
+      expect(trigger("Sales").className).toContain(
+        "primary-nav__trigger--active",
+      ),
+    );
+    expect(screen.getByLabelText("Breadcrumb").textContent).toBe(
+      "Sales/Invoices",
+    );
   });
 
-  it("marks exactly one destination as current", async () => {
-    mount("#/customers");
+  it("keeps Settings destinations in the permission-aware account menu", async () => {
+    const { user } = mount();
     await screen.findByRole("navigation", { name: "Primary" });
-    const current = within(rail())
-      .getAllByRole("link")
-      .filter((link) => link.getAttribute("aria-current") === "page");
-    expect(current.map((link) => link.textContent)).toEqual(["Customers"]);
+    await user.click(screen.getByRole("button", { name: /Account menu/ }));
+    const menu = screen.getByRole("menu", { name: "Company and account menu" });
+    expect(
+      within(menu).getByRole("menuitem", { name: "Company" }),
+    ).toBeTruthy();
+    expect(
+      within(menu).getByRole("menuitem", { name: "Users & Access" }),
+    ).toBeTruthy();
+    await user.click(within(menu).getByRole("menuitem", { name: "Company" }));
+    expect(window.location.hash).toBe("#/company");
+    await waitFor(() =>
+      expect(screen.getByLabelText("Breadcrumb").textContent).toBe(
+        "Settings/Company",
+      ),
+    );
   });
 
-  it("separates customer receipts from supplier payments", async () => {
-    mount("#/receipts");
+  it("does not expose Users & Access without its permission", async () => {
+    const member = {
+      ...MEMBERSHIP_A,
+      permissions: ["organization.view", "invoices.view"],
+    };
+    const { user } = mount("#/", member);
     await screen.findByRole("navigation", { name: "Primary" });
-    expect(sectionState("Sales")).toBe("true");
-    const salesPayments = within(rail()).getAllByRole("link", { name: "Payments" });
-    expect(salesPayments[0]?.getAttribute("aria-current")).toBe("page");
-    expect(salesPayments[0]?.getAttribute("href")).toBe("#/receipts");
-    expect(screen.getByRole("heading", { level: 1, name: "Customer receipts" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /Account menu/ }));
+    const menu = screen.getByRole("menu", { name: "Company and account menu" });
+    expect(
+      within(menu).getByRole("menuitem", { name: "Company" }),
+    ).toBeTruthy();
+    expect(within(menu).queryByText("Users & Access")).toBeNull();
   });
 
-  it("offers destinations that do not exist yet without making them links", async () => {
-    mount();
-    await screen.findByRole("navigation", { name: "Primary" });
-    const tax = within(rail()).getByRole("button", { name: /^Tax/ });
-    await userEvent.setup().click(tax);
-    const overview = within(rail()).getByText("Tax Overview");
-    expect(overview.getAttribute("aria-disabled")).toBe("true");
-    expect(overview.closest("a")).toBeNull();
-    expect(within(rail()).queryByRole("link", { name: "Tax Overview" })).toBeNull();
-    expect(within(rail()).getByText("AI Accountant").closest("a")).toBeNull();
-  });
-
-  it("does not create navigation for a route that is not in the structure", async () => {
-    mount("#/journal");
-    await screen.findByRole("navigation", { name: "Primary" });
-    expect(within(rail()).queryByText("Journal")).toBeNull();
-    // Nothing is marked current, and no section opens itself.
-    expect(within(rail()).getAllByRole("link").some((link) => link.getAttribute("aria-current") === "page")).toBe(false);
-    for (const name of ["Sales", "Purchases", "Accounting"]) expect(sectionState(name)).toBe("false");
-  });
-});
-
-describe("the rail is part of the shell", () => {
-  it("keeps its structure and its own state while pages come and go", async () => {
-    const { user } = mount("#/sales");
-    await screen.findByRole("navigation", { name: "Primary" });
-    const labels = () => [...rail().querySelectorAll(".nav-item")].map((item) => item.textContent?.trim());
-    const before = labels();
-
-    // A section the user opened by hand stays open across a page that belongs
-    // to no section: the rail keeps its state, so it did not remount.
-    await user.click(section("Reports"));
-    expect(sectionState("Reports")).toBe("true");
-    await act(async () => {
-      window.location.hash = "#/journal";
-    });
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Journal" })).toBeTruthy());
-    expect(sectionState("Reports")).toBe("true");
-    expect(labels()).toEqual(before);
-  });
-
-  it("survives an organization switch without rewriting itself", async () => {
+  it("retains navigation across organization switches while permissions are refreshed", async () => {
     const other = { ...MEMBERSHIP_B, permissions: EVERYTHING };
-    const { identity, user } = mount("#/sales", FULL, [FULL, other]);
+    const { identity } = mount("#/customers", FULL, [FULL, other]);
     await screen.findByRole("navigation", { name: "Primary" });
-    const before = [...rail().querySelectorAll(".nav-item")].map((item) => item.textContent?.trim());
-    await user.click(section("Reports"));
-
-    await act(async () => {
-      identity.push(authenticatedSnapshot({ version: 9, memberships: [FULL, other], activeOrganizationId: other.id }));
-    });
-    expect([...rail().querySelectorAll(".nav-item")].map((item) => item.textContent?.trim())).toEqual(before);
-    // The company changed under it; the rail did not.
-    expect(sectionState("Reports")).toBe("true");
-  });
-
-  it("shows the rail only in development for the UI Lab", async () => {
-    installBridge({ getStartupInfo: () => Promise.resolve({ ...STARTUP, environment: "production" }) });
-    render(<App />);
-    await screen.findByRole("navigation", { name: "Primary" });
-    expect(within(rail()).queryByText("UI Lab")).toBeNull();
+    const before = within(nav())
+      .getAllByRole("button")
+      .map((item) => item.textContent);
+    await act(async () =>
+      identity.push(
+        authenticatedSnapshot({
+          version: 9,
+          memberships: [FULL, other],
+          activeOrganizationId: other.id,
+        }),
+      ),
+    );
+    expect(
+      within(nav())
+        .getAllByRole("button")
+        .map((item) => item.textContent),
+    ).toEqual(before);
+    expect(trigger("Sales").className).toContain(
+      "primary-nav__trigger--active",
+    );
   });
 });

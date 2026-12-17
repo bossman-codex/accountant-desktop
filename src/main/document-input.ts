@@ -27,7 +27,10 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 
 function documentRef(value: unknown): DocumentRef | null {
   if (!isObject(value)) return null;
-  const id = typeof value.id === "string" && UUID.test(value.id) ? value.id.toLowerCase() : null;
+  const id =
+    typeof value.id === "string" && UUID.test(value.id)
+      ? value.id.toLowerCase()
+      : null;
   if (!id) return null;
   if (value.kind === "invoice") return { kind: "invoice", id };
   if (value.kind === "receipt") return { kind: "receipt", id };
@@ -46,6 +49,7 @@ export function parseSendDocument(value: unknown): Result<SendDocumentInput> {
   const subject = typeof value.subject === "string" ? value.subject.trim() : "";
   const message = typeof value.message === "string" ? value.message : "";
   if (!ref || !EMAIL.test(to) || to.length > 254) return invalid();
-  if (!subject || subject.length > 300 || message.length > 5000) return invalid();
+  if (!subject || subject.length > 300 || message.length > 5000)
+    return invalid();
   return { ok: true, data: { document: ref, to, subject, message } };
 }

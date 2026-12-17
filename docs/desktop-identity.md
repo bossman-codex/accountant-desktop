@@ -7,14 +7,14 @@ module, settings screen or admin tooling was added.
 
 ## API contracts used (accountant-api, unmodified)
 
-| Route | Auth | Desktop use |
-| --- | --- | --- |
-| `GET /auth/bootstrap-status` | none | `{available, state, requiresSetupCode}` decides whether Create Company Account is offered and whether a setup code is asked for. |
-| `POST /auth/bootstrap` | none (loopback only on the API) | Create Company Account: `email, password, firstName, lastName?, organizationName, countryCode, currencyCode, setupToken?`. Returns `{initialized:true}`; it does **not** sign in. |
-| `POST /auth/login` | none | Sign In: `email, password` → opaque 43-char token, safe user, `expiresAt`, memberships (each with its `permissions`). |
-| `GET /auth/session` | Bearer | Startup validation, organization switch refresh, invitation refresh. |
-| `POST /auth/logout` | Bearer | Sign out (server-side revocation). |
-| `POST /auth/invitations/accept` | optional Bearer | Accept invitation: `token`, plus `firstName, lastName?, password` for a new user; an existing user must be signed in as the invited email. |
+| Route                           | Auth                            | Desktop use                                                                                                                                                                       |
+| ------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /auth/bootstrap-status`    | none                            | `{available, state, requiresSetupCode}` decides whether Create Company Account is offered and whether a setup code is asked for.                                                  |
+| `POST /auth/bootstrap`          | none (loopback only on the API) | Create Company Account: `email, password, firstName, lastName?, organizationName, countryCode, currencyCode, setupToken?`. Returns `{initialized:true}`; it does **not** sign in. |
+| `POST /auth/login`              | none                            | Sign In: `email, password` → opaque 43-char token, safe user, `expiresAt`, memberships (each with its `permissions`).                                                             |
+| `GET /auth/session`             | Bearer                          | Startup validation, organization switch refresh, invitation refresh.                                                                                                              |
+| `POST /auth/logout`             | Bearer                          | Sign out (server-side revocation).                                                                                                                                                |
+| `POST /auth/invitations/accept` | optional Bearer                 | Accept invitation: `token`, plus `firstName, lastName?, password` for a new user; an existing user must be signed in as the invited email.                                        |
 
 Headers are added centrally: `Authorization: Bearer <token>` and
 `X-Organization-Id: <active organization>` (`src/api/client.ts` +
@@ -58,10 +58,10 @@ module previews) exists in the DOM before authentication.
 
 `IdentityScreen` reflects `bootstrap-status` directly:
 
-| API state | Sections shown |
-| --- | --- |
-| `available: true` (SINGLE_PC uninitialized, or PRIVATE/CLOUD `provisioned`) | Sign in · Create company account · Accept invitation |
-| `available: false`, `initialized` | Sign in · Accept invitation |
+| API state                                                                      | Sections shown                                                                |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `available: true` (SINGLE_PC uninitialized, or PRIVATE/CLOUD `provisioned`)    | Sign in · Create company account · Accept invitation                          |
+| `available: false`, `initialized`                                              | Sign in · Accept invitation                                                   |
 | `available: false`, `unprovisioned`, `requiresSetupCode: true` (PRIVATE/CLOUD) | Sign in · Accept invitation + note "not yet provisioned for first-time setup" |
 
 Bootstrap status is re-fetched after sign-out and after any cleared session;
@@ -69,12 +69,14 @@ it is never derived from session state, so an initialized instance can never
 reopen setup because sessions are zero.
 
 ### Sign in
+
 Email + password, Enter submits, pending state disables the form and prevents
 duplicate submits, inline validation focuses the first invalid field, show/hide
 password toggle (`aria-pressed`), API's generic wording on failure ("The email
 or password is incorrect.") with the email kept and the password cleared.
 
 ### Create company account
+
 Company details (name, country picker → currency code prefilled), owner
 details (first/last name, email), security (password ≥ 12 characters shown
 before submit, confirmation, setup code only when `requiresSetupCode`). On
@@ -83,6 +85,7 @@ notice "Company created. Sign in with the owner email and password." The
 section disappears once the API reports `initialized`.
 
 ### Accept invitation
+
 Invitation code (43 characters) plus, for a new user, name and password. API
 outcomes map to product wording: invalid/revoked, already used, expired,
 identity required, sign-in-first (existing user), membership exists. Existing

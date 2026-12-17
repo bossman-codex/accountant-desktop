@@ -35,11 +35,11 @@ refused (no rounding is invented).
 
 `output_tax`. For a 1,000.00 taxable supply:
 
-| Account | Debit | Credit |
-|---|---|---|
-| Trade receivables | 1,075.0000 | |
-| Consulting revenue (the value of the supply) | | 1,000.0000 |
-| VAT payable (the organization's own account) | | 75.0000 |
+| Account                                      | Debit      | Credit     |
+| -------------------------------------------- | ---------- | ---------- |
+| Trade receivables                            | 1,075.0000 |            |
+| Consulting revenue (the value of the supply) |            | 1,000.0000 |
+| VAT payable (the organization's own account) |            | 75.0000    |
 
 Total debits equal total credits. The tax is a liability, never revenue, and
 the customer's receipt settles the gross 1,075.00 without recomputing tax.

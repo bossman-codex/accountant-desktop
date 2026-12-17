@@ -1,4 +1,8 @@
-import { useEffect, useState } from "react";
+import {
+  isVersionConflict,
+  VersionConflictNotice,
+} from "../master-data/version-conflict";
+import { useEffect, useRef, useState } from "react";
 import type { Company } from "../../shared/master-data.types";
 import { useIdentity } from "../app/identity";
 import { Button } from "../components/Button";
@@ -61,11 +65,44 @@ export function CompanyWorkspace() {
   );
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // The saved record the draft started from; its version goes with the save.
+  const [base, setBase] = useState<Company | null>(null);
+  // Someone else saved since `base` while there were unsaved edits here.
+  const [changedElsewhere, setChangedElsewhere] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const latest = useRef({ draft, base, waiting });
+  latest.current = { draft, base, waiting };
 
-  // The form follows the authoritative record until the user starts editing it.
+  const adopt = (company: Company) => {
+    setBase(company);
+    setDraft(toDraft(company));
+    setChangedElsewhere(false);
+    setWaiting(false);
+  };
+
+  // The form follows the saved record (including other people's saves, which
+  // arrive as live updates) until the user starts editing it. With unsaved
+  // edits, a newer saved version is announced instead of overwriting them.
   useEffect(() => {
-    if (query.data) setDraft(toDraft(query.data));
+    const company = query.data;
+    if (!company) return;
+    const { draft, base, waiting } = latest.current;
+    const clean =
+      !base ||
+      !draft ||
+      JSON.stringify(toDraft(base)) === JSON.stringify(draft);
+    const newer = !!base && company.version !== base.version;
+    if (clean || (waiting && newer)) adopt(company);
+    else if (newer) setChangedElsewhere(true);
   }, [query.data]);
+
+  const reload = () => {
+    if (query.data && query.data.version !== base?.version) adopt(query.data);
+    else {
+      setWaiting(true);
+      query.refresh();
+    }
+  };
 
   if (query.status !== "ready" || !draft)
     return (
@@ -87,8 +124,8 @@ export function CompanyWorkspace() {
     setFailure(null);
   };
 
-  const dirty = query.data
-    ? JSON.stringify(toDraft(query.data)) !== JSON.stringify(draft)
+  const dirty = base
+    ? JSON.stringify(toDraft(base)) !== JSON.stringify(draft)
     : false;
 
   const save = async () => {
@@ -113,9 +150,16 @@ export function CompanyWorkspace() {
       phone: value(draft.phone),
       address: value(draft.address),
       invoiceBranchDisplay: draft.invoiceBranchDisplay,
+      version: base?.version,
     });
     setSaving(false);
+    if (!result.ok && isVersionConflict(result.error)) {
+      setChangedElsewhere(true);
+      query.refresh();
+      return;
+    }
     if (!result.ok) return setFailure(describeMasterDataError(result.error));
+    adopt(result.data);
     toasts.confirm(
       "Company details saved",
       "They appear on documents your customers receive.",
@@ -155,6 +199,13 @@ export function CompanyWorkspace() {
           >
             Ask an owner or administrator to update the company's details.
           </InlineNotice>
+        ) : null}
+        {changedElsewhere ? (
+          <VersionConflictNotice
+            noun="company's details"
+            waiting={waiting}
+            onReload={reload}
+          />
         ) : null}
         {failure ? <InlineNotice tone="danger" title={failure} /> : null}
 

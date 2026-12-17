@@ -1,3 +1,8 @@
+import {
+  isVersionConflict,
+  useEditSnapshot,
+  VersionConflictNotice,
+} from "../../master-data/version-conflict";
 import { useEffect, useMemo, useState } from "react";
 import type {
   Employee,
@@ -36,15 +41,23 @@ export function EmployeeForm({
   employee,
   onClose,
   onSaved,
+  onRefresh,
 }: {
   open: boolean;
-  /** Present when editing an existing person. */
+  /** Present when editing an existing person; the person as currently shown. */
   employee?: Employee | null;
   onClose: () => void;
   onSaved: () => void;
+  /** Refetch quietly (after a save was refused as outdated). */
+  onRefresh?: () => void;
 }) {
   const desktop = useDesktop();
   const editing = Boolean(employee);
+  // The person as they were when the dialog opened; live refreshes of the
+  // list behind the dialog never overwrite what is being typed.
+  const snapshot = useEditSnapshot(open, employee ?? undefined, onRefresh);
+  const start =
+    snapshot.base?.id === employee?.id ? snapshot.base : (employee ?? undefined);
   const [employeeNumber, setEmployeeNumber] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -61,6 +74,7 @@ export function EmployeeForm({
 
   useEffect(() => {
     if (!open) return;
+    const employee = start;
     setEmployeeNumber(employee?.employeeNumber ?? "");
     setFirstName(employee?.firstName ?? "");
     setLastName(employee?.lastName ?? "");
@@ -71,7 +85,7 @@ export function EmployeeForm({
     setStatus(employee?.employmentStatus ?? "active");
     setErrors({});
     setFailure(null);
-  }, [open, employee]);
+  }, [open, start]);
 
   const submit = () => {
     const next: Record<string, string> = {};
@@ -101,12 +115,14 @@ export function EmployeeForm({
       const result = employee
         ? await desktop.payroll.employees.update({
             id: employee.id,
-            changes: common,
+            changes: { ...common, version: snapshot.version },
           })
         : await desktop.payroll.employees.create({
             employeeNumber: employeeNumber.trim(),
             ...common,
           } satisfies EmployeeInput);
+      if (!result.ok && employee && isVersionConflict(result.error))
+        return snapshot.markConflict();
       if (!result.ok) return setFailure(describeMasterDataError(result.error));
       onSaved();
     });
@@ -122,7 +138,15 @@ export function EmployeeForm({
       dismissible
     >
       <div className="dialog-form">
-        {failure ? <InlineNotice tone="danger" title={failure} /> : null}
+        {snapshot.conflict ? (
+          <VersionConflictNotice
+            noun="employee"
+            waiting={snapshot.waiting}
+            onReload={snapshot.reload}
+          />
+        ) : failure ? (
+          <InlineNotice tone="danger" title={failure} />
+        ) : null}
         <FormSection title="Person">
           <FormRow columns={2}>
             <TextInput

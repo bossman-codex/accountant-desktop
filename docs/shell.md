@@ -39,7 +39,7 @@ only real state:
 - **Middle** — the working period every register, ledger and report defaults
   to: the company's accounting periods plus the two date fields, grouped in
   one compact control.
-- **Right** — the connection badge *only when something is wrong*, then the
+- **Right** — the connection badge _only when something is wrong_, then the
   signed-in user as an initials avatar plus their real name, opening the
   account menu (identity, Accept invitation…, Sign out).
 
@@ -80,13 +80,13 @@ naming the company, real actions on the right, four summary cards and a
 The badge reflects `useApiConnection`, which calls the fixed `checkHealth()`
 bridge method once on mount and again on Retry / Check connection.
 
-| Status          | Badge text                      | Tone    |
-| --------------- | ------------------------------- | ------- |
-| `checking`      | Checking connection…            | neutral |
-| `connected`     | Connected                       | success |
-| `unavailable`   | Accounting service unavailable  | warning |
-| `configuration` | API configuration needed        | warning |
-| `error`         | Connection error                | danger  |
+| Status          | Badge text                     | Tone    |
+| --------------- | ------------------------------ | ------- |
+| `checking`      | Checking connection…           | neutral |
+| `connected`     | Connected                      | success |
+| `unavailable`   | Accounting service unavailable | warning |
+| `configuration` | API configuration needed       | warning |
+| `error`         | Connection error               | danger  |
 
 Status text always accompanies colour. Network and timeout failures map to
 fixed sentences; configuration failures show the authored configuration

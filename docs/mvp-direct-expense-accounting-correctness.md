@@ -11,25 +11,25 @@ or statutory figure.
 
 ## Bill or direct expense
 
-| | Bill | Direct expense |
-|---|---|---|
-| What happened | a supplier charged the business | the business already paid |
-| Accounting | Dr expense / **Cr payable** when recorded, then Dr payable / Cr bank when paid | **Dr expense / Cr bank, in one event** |
-| Leaves behind | an amount owed, settled later | nothing owed |
-| Records created | bill, then payment + allocation | one expense record |
-| Status | `posted` → `partially_paid` → `paid` | `paid` on creation |
+|                 | Bill                                                                           | Direct expense                         |
+| --------------- | ------------------------------------------------------------------------------ | -------------------------------------- |
+| What happened   | a supplier charged the business                                                | the business already paid              |
+| Accounting      | Dr expense / **Cr payable** when recorded, then Dr payable / Cr bank when paid | **Dr expense / Cr bank, in one event** |
+| Leaves behind   | an amount owed, settled later                                                  | nothing owed                           |
+| Records created | bill, then payment + allocation                                                | one expense record                     |
+| Status          | `posted` → `partially_paid` → `paid`                                           | `paid` on creation                     |
 
 A direct expense never enters the bill/AP lifecycle: no bill, no payable, no
 allocation and no supplier payment are created, even when a payee is named.
 
 ## Account mappings the scenario actually used
 
-| Role | Account used | Where it came from |
-|---|---|---|
-| Expense | `6100 Internet and connectivity` | the account chosen on the expense |
-| Paid from | `1010 Fictional bank` | `bank_accounts.ledger_account_id` of the selected account |
-| Cash variant | `1050 Cash on hand` | a bank-account record whose ledger account is the cash account |
-| Payable control | `2000 Trade payables` | configured, and deliberately **untouched** |
+| Role            | Account used                     | Where it came from                                             |
+| --------------- | -------------------------------- | -------------------------------------------------------------- |
+| Expense         | `6100 Internet and connectivity` | the account chosen on the expense                              |
+| Paid from       | `1010 Fictional bank`            | `bank_accounts.ledger_account_id` of the selected account      |
+| Cash variant    | `1050 Cash on hand`              | a bank-account record whose ledger account is the cash account |
+| Payable control | `2000 Trade payables`            | configured, and deliberately **untouched**                     |
 
 Nothing is hardcoded in application code.
 
@@ -80,12 +80,12 @@ Nothing is hardcoded in application code.
 
 ## Checkpoints
 
-| Checkpoint | Expense 6100 | Bank 1010 | Payable 2000 | Trial balance |
-|---|---|---|---|---|
-| A — baseline | — | — | — | balanced |
-| B — 50,000.00 recorded | **+50,000.0000** | **−50,000.0000** | **0.0000** | balanced |
-| C — reports | P&L expense +50,000.0000, net profit −50,000.0000; balance sheet assets −50,000.0000, liabilities 0.0000 | | | balanced, difference 0.0000 |
-| D — reload and restart | persisted, with method, paid-from and reference | | | |
+| Checkpoint             | Expense 6100                                                                                             | Bank 1010        | Payable 2000 | Trial balance               |
+| ---------------------- | -------------------------------------------------------------------------------------------------------- | ---------------- | ------------ | --------------------------- |
+| A — baseline           | —                                                                                                        | —                | —            | balanced                    |
+| B — 50,000.00 recorded | **+50,000.0000**                                                                                         | **−50,000.0000** | **0.0000**   | balanced                    |
+| C — reports            | P&L expense +50,000.0000, net profit −50,000.0000; balance sheet assets −50,000.0000, liabilities 0.0000 |                  |              | balanced, difference 0.0000 |
+| D — reload and restart | persisted, with method, paid-from and reference                                                          |                  |              |                             |
 
 The general ledger holds exactly two rows for the expense, under one entry
 number, both carrying the expense as their source.

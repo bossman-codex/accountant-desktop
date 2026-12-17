@@ -227,7 +227,12 @@ function EmployeesTab({ switcher }: { switcher: ReactNode }) {
       />
       <EmployeeForm
         open={open || editing !== null}
-        employee={editing}
+        employee={
+          editing
+            ? (employees.find((row) => row.id === editing.id) ?? editing)
+            : null
+        }
+        onRefresh={list.refresh}
         onClose={() => {
           setOpen(false);
           setEditing(null);

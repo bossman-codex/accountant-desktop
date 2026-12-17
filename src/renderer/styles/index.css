@@ -42,3 +42,11 @@
 @import "./form.css" layer(components);
 @import "./document.css" layer(components);
 @import "./products-services.css" layer(components);
+
+/* MenuButton's compact control-height utility otherwise overrides the shell
+   component layer and prevents primary-nav triggers from stretching with links. */
+@layer utilities {
+  .primary-nav__trigger {
+    height: 100%;
+  }
+}

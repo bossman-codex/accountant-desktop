@@ -33,30 +33,63 @@ const fail = (): never => {
   throw new Invalid();
 };
 const obj = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : fail();
-const uuid = (value: unknown): string => (typeof value === "string" && UUID.test(value) ? value.toLowerCase() : fail());
-const date = (value: unknown): string => (typeof value === "string" && DATE.test(value) ? value : fail());
-const money = (value: unknown): string => (typeof value === "string" && MONEY.test(value) ? value : fail());
+  typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : fail();
+const uuid = (value: unknown): string =>
+  typeof value === "string" && UUID.test(value) ? value.toLowerCase() : fail();
+const date = (value: unknown): string =>
+  typeof value === "string" && DATE.test(value) ? value : fail();
+const money = (value: unknown): string =>
+  typeof value === "string" && MONEY.test(value) ? value : fail();
 const text = (value: unknown, max: number): string =>
-  typeof value === "string" && value.trim().length >= 1 && value.trim().length <= max ? value.trim() : fail();
-const optionalText = (value: unknown, max: number): string | null | undefined => {
+  typeof value === "string" &&
+  value.trim().length >= 1 &&
+  value.trim().length <= max
+    ? value.trim()
+    : fail();
+const optionalText = (
+  value: unknown,
+  max: number,
+): string | null | undefined => {
   if (value === undefined) return undefined;
   if (value === null || value === "") return null;
-  return typeof value === "string" && value.trim().length <= max ? value.trim() || null : fail();
+  return typeof value === "string" && value.trim().length <= max
+    ? value.trim() || null
+    : fail();
 };
-const optional = <T>(value: unknown, parse: (value: unknown) => T): T | undefined =>
-  value === undefined ? undefined : parse(value);
-const int = (min: number, max: number) => (value: unknown): number =>
-  Number.isInteger(value) && (value as number) >= min && (value as number) <= max ? (value as number) : fail();
-const oneOf = <T extends string>(values: readonly T[]) => (value: unknown): T =>
-  values.includes(value as T) ? (value as T) : fail();
-const list = <T>(value: unknown, parse: (value: unknown) => T, min = 1, max = MAX_ROWS): T[] =>
-  Array.isArray(value) && value.length >= min && value.length <= max ? value.map(parse) : fail();
+const optional = <T>(
+  value: unknown,
+  parse: (value: unknown) => T,
+): T | undefined => (value === undefined ? undefined : parse(value));
+const int =
+  (min: number, max: number) =>
+  (value: unknown): number =>
+    Number.isInteger(value) &&
+    (value as number) >= min &&
+    (value as number) <= max
+      ? (value as number)
+      : fail();
+const oneOf =
+  <T extends string>(values: readonly T[]) =>
+  (value: unknown): T =>
+    values.includes(value as T) ? (value as T) : fail();
+const list = <T>(
+  value: unknown,
+  parse: (value: unknown) => T,
+  min = 1,
+  max = MAX_ROWS,
+): T[] =>
+  Array.isArray(value) && value.length >= min && value.length <= max
+    ? value.map(parse)
+    : fail();
 const kind = oneOf<TradeKind>(["invoice", "bill"]);
 
 /** Drops undefined keys so the API's strict schemas see only supplied fields. */
 function compact<T extends Record<string, unknown>>(value: T): T {
-  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
+  return Object.fromEntries(
+    Object.entries(value).filter(([, v]) => v !== undefined),
+  ) as T;
 }
 
 function guard<T>(parse: () => T): Result<T> {
@@ -68,7 +101,8 @@ function guard<T>(parse: () => T): Result<T> {
   }
 }
 
-export const parseLedgerId = (value: unknown): Result<string> => guard(() => uuid(value));
+export const parseLedgerId = (value: unknown): Result<string> =>
+  guard(() => uuid(value));
 
 export const parseIdList = (value: unknown): Result<string[]> =>
   guard(() => {
@@ -77,10 +111,13 @@ export const parseIdList = (value: unknown): Result<string[]> =>
     return ids;
   });
 
-export const parseJournalListQuery = (value: unknown): Result<JournalListQuery> =>
+export const parseJournalListQuery = (
+  value: unknown,
+): Result<JournalListQuery> =>
   guard(() => {
     const v = obj(value);
     return compact({
+      branchId: optional(v.branchId, uuid),
       status: optional(v.status, oneOf(JOURNAL_STATUSES)),
       sourceType: optional(v.sourceType, (s) => text(s, 50)),
       fromDate: optional(v.fromDate, date),
@@ -91,11 +128,14 @@ export const parseJournalListQuery = (value: unknown): Result<JournalListQuery> 
     });
   });
 
-export const parseVoucherBatch = (value: unknown): Result<JournalVoucherInput[]> =>
+export const parseVoucherBatch = (
+  value: unknown,
+): Result<JournalVoucherInput[]> =>
   guard(() =>
     list(value, (row) => {
       const v = obj(row);
       return compact({
+        branchId: optional(v.branchId, uuid),
         transactionDate: date(v.transactionDate),
         postingDate: date(v.postingDate),
         description: text(v.description, 2000),
@@ -106,7 +146,12 @@ export const parseVoucherBatch = (value: unknown): Result<JournalVoucherInput[]>
             const l = obj(line);
             const debit = money(l.debit);
             const credit = money(l.credit);
-            return compact({ accountId: uuid(l.accountId), debit, credit, description: optionalText(l.description, 2000) });
+            return compact({
+              accountId: uuid(l.accountId),
+              debit,
+              credit,
+              description: optionalText(l.description, 2000),
+            });
           },
           2,
           500,
@@ -115,19 +160,28 @@ export const parseVoucherBatch = (value: unknown): Result<JournalVoucherInput[]>
     }),
   );
 
-export const parseJournalReverse = (value: unknown): Result<{ id: string; postingDate: string; reason: string }> =>
+export const parseJournalReverse = (
+  value: unknown,
+): Result<{ id: string; postingDate: string; reason: string }> =>
   guard(() => {
     const v = obj(value);
-    return { id: uuid(v.id), postingDate: date(v.postingDate), reason: text(v.reason, 2000) };
+    return {
+      id: uuid(v.id),
+      postingDate: date(v.postingDate),
+      reason: text(v.reason, 2000),
+    };
   });
 
-export const parseTradeList = (value: unknown): Result<{ kind: TradeKind; query: TradeListQuery }> =>
+export const parseTradeList = (
+  value: unknown,
+): Result<{ kind: TradeKind; query: TradeListQuery }> =>
   guard(() => {
     const v = obj(value);
     const q = obj(v.query);
     return {
       kind: kind(v.kind),
       query: compact({
+        branchId: optional(q.branchId, uuid),
         status: optional(q.status, oneOf(TRADE_STATUSES)),
         partyId: optional(q.partyId, uuid),
         search: optional(q.search, (s) => text(s, 200)),
@@ -139,20 +193,26 @@ export const parseTradeList = (value: unknown): Result<{ kind: TradeKind; query:
     };
   });
 
-export const parseTradeRef = (value: unknown): Result<{ kind: TradeKind; id: string }> =>
+export const parseTradeRef = (
+  value: unknown,
+): Result<{ kind: TradeKind; id: string }> =>
   guard(() => {
     const v = obj(value);
     return { kind: kind(v.kind), id: uuid(v.id) };
   });
 
-export const parseTradeIds = (value: unknown): Result<{ kind: TradeKind; ids: string[] }> =>
+export const parseTradeIds = (
+  value: unknown,
+): Result<{ kind: TradeKind; ids: string[] }> =>
   guard(() => {
     const v = obj(value);
     const ids = parseIdList(v.ids);
     return ids.ok ? { kind: kind(v.kind), ids: ids.data } : fail();
   });
 
-export const parseTradeBatch = (value: unknown): Result<{ kind: TradeKind; documents: TradeDocumentInput[] }> =>
+export const parseTradeBatch = (
+  value: unknown,
+): Result<{ kind: TradeKind; documents: TradeDocumentInput[] }> =>
   guard(() => {
     const v = obj(value);
     return {
@@ -163,6 +223,7 @@ export const parseTradeBatch = (value: unknown): Result<{ kind: TradeKind; docum
         const dueDate = date(d.dueDate);
         if (dueDate < documentDate) fail();
         return compact({
+          branchId: optional(d.branchId, uuid),
           partyId: uuid(d.partyId),
           documentDate,
           dueDate,
@@ -174,20 +235,35 @@ export const parseTradeBatch = (value: unknown): Result<{ kind: TradeKind; docum
               const l = obj(line);
               return compact({
                 description: text(l.description, 2000),
-                quantity: typeof l.quantity === "string" && QUANTITY.test(l.quantity) && /[1-9]/.test(l.quantity) ? l.quantity : fail(),
+                quantity:
+                  typeof l.quantity === "string" &&
+                  QUANTITY.test(l.quantity) &&
+                  /[1-9]/.test(l.quantity)
+                    ? l.quantity
+                    : fail(),
                 unitPrice: money(l.unitPrice),
-                productServiceId: l.productServiceId === undefined ? undefined : uuid(l.productServiceId),
+                productServiceId:
+                  l.productServiceId === undefined
+                    ? undefined
+                    : uuid(l.productServiceId),
                 // Absent for a sales invoice; the service resolves it.
-                accountId: l.accountId === undefined ? undefined : uuid(l.accountId),
+                accountId:
+                  l.accountId === undefined ? undefined : uuid(l.accountId),
                 discountPercent:
                   l.discountPercent === undefined || l.discountPercent === ""
                     ? undefined
-                    : typeof l.discountPercent === "string" && /^\d{1,3}(\.\d{1,4})?$/.test(l.discountPercent)
+                    : typeof l.discountPercent === "string" &&
+                        /^\d{1,3}(\.\d{1,4})?$/.test(l.discountPercent)
                       ? l.discountPercent
                       : fail(),
                 discountAmount:
-                  l.discountAmount === undefined || l.discountAmount === "" ? undefined : money(l.discountAmount),
-                taxOptionId: l.taxOptionId === null || l.taxOptionId === undefined ? undefined : uuid(l.taxOptionId),
+                  l.discountAmount === undefined || l.discountAmount === ""
+                    ? undefined
+                    : money(l.discountAmount),
+                taxOptionId:
+                  l.taxOptionId === null || l.taxOptionId === undefined
+                    ? undefined
+                    : uuid(l.taxOptionId),
               });
             },
             1,
@@ -198,13 +274,21 @@ export const parseTradeBatch = (value: unknown): Result<{ kind: TradeKind; docum
     };
   });
 
-export const parseOpenDocuments = (value: unknown): Result<{ kind: TradeKind; partyId: string }> =>
+export const parseOpenDocuments = (
+  value: unknown,
+): Result<{ kind: TradeKind; partyId: string; branchId?: string }> =>
   guard(() => {
     const v = obj(value);
-    return { kind: kind(v.kind), partyId: uuid(v.partyId) };
+    return compact({
+      kind: kind(v.kind),
+      partyId: uuid(v.partyId),
+      branchId: optional(v.branchId, uuid),
+    });
   });
 
-export const parseTaxOptionsQuery = (value: unknown): Result<{ kind: TradeKind; onDate: string }> =>
+export const parseTaxOptionsQuery = (
+  value: unknown,
+): Result<{ kind: TradeKind; onDate: string }> =>
   guard(() => {
     const v = obj(value);
     return { kind: kind(v.kind), onDate: date(v.onDate) };
@@ -212,11 +296,23 @@ export const parseTaxOptionsQuery = (value: unknown): Result<{ kind: TradeKind; 
 
 export const parsePaymentList = (
   value: unknown,
-): Result<{ paymentType?: PaymentKind; partyId?: string; fromDate?: string; toDate?: string; limit?: number; offset?: number }> =>
+): Result<{
+  paymentType?: PaymentKind;
+  branchId?: string;
+  partyId?: string;
+  fromDate?: string;
+  toDate?: string;
+  limit?: number;
+  offset?: number;
+}> =>
   guard(() => {
     const v = obj(value);
     return compact({
-      paymentType: optional(v.paymentType, oneOf<PaymentKind>(["customer_receipt", "supplier_payment"])),
+      paymentType: optional(
+        v.paymentType,
+        oneOf<PaymentKind>(["customer_receipt", "supplier_payment"]),
+      ),
+      branchId: optional(v.branchId, uuid),
       partyId: optional(v.partyId, uuid),
       fromDate: optional(v.fromDate, date),
       toDate: optional(v.toDate, date),
@@ -232,22 +328,41 @@ export const parsePaymentInput = (value: unknown): Result<PaymentInput> =>
       const a = obj(row);
       return { documentId: uuid(a.documentId), amount: money(a.amount) };
     });
-    if (new Set(allocations.map((a) => a.documentId)).size !== allocations.length) fail();
+    if (
+      new Set(allocations.map((a) => a.documentId)).size !== allocations.length
+    )
+      fail();
     return compact({
-      kind: oneOf<PaymentKind>(["customer_receipt", "supplier_payment"])(v.kind),
+      kind: oneOf<PaymentKind>(["customer_receipt", "supplier_payment"])(
+        v.kind,
+      ),
+      branchId: optional(v.branchId, uuid),
       partyId: uuid(v.partyId),
       paymentDate: date(v.paymentDate),
       bankAccountId: uuid(v.bankAccountId),
       reference: optionalText(v.reference, 200),
-      paymentMethod: optional(v.paymentMethod, oneOf<PaymentMethod>(PAYMENT_METHODS)),
+      paymentMethod: optional(
+        v.paymentMethod,
+        oneOf<PaymentMethod>(PAYMENT_METHODS),
+      ),
       allocations,
     });
   });
 
-export const parseExpenseList = (value: unknown): Result<{ fromDate?: string; toDate?: string; search?: string; limit?: number; offset?: number }> =>
+export const parseExpenseList = (
+  value: unknown,
+): Result<{
+  branchId?: string;
+  fromDate?: string;
+  toDate?: string;
+  search?: string;
+  limit?: number;
+  offset?: number;
+}> =>
   guard(() => {
     const v = obj(value);
     return compact({
+      branchId: optional(v.branchId, uuid),
       fromDate: optional(v.fromDate, date),
       toDate: optional(v.toDate, date),
       search: optional(v.search, (s) => text(s, 200)),
@@ -261,19 +376,29 @@ export const parseExpenseInput = (value: unknown): Result<ExpenseInput> =>
     const v = obj(value);
     return compact({
       expenseDate: date(v.expenseDate),
-      supplierId: v.supplierId === null || v.supplierId === undefined || v.supplierId === "" ? null : uuid(v.supplierId),
+      branchId: optional(v.branchId, uuid),
+      supplierId:
+        v.supplierId === null ||
+        v.supplierId === undefined ||
+        v.supplierId === ""
+          ? null
+          : uuid(v.supplierId),
       expenseAccountId: uuid(v.expenseAccountId),
       bankAccountId: uuid(v.bankAccountId),
       amount: money(v.amount),
       description: text(v.description, 2000),
       reference: optionalText(v.reference, 200),
-      paymentMethod: optional(v.paymentMethod, oneOf<PaymentMethod>(PAYMENT_METHODS)),
+      paymentMethod: optional(
+        v.paymentMethod,
+        oneOf<PaymentMethod>(PAYMENT_METHODS),
+      ),
     });
   });
 
 export const parseReportRequest = (value: unknown): Result<ReportRequest> =>
   guard((): ReportRequest => {
     const v = obj(value);
+    const branchId = optional(v.branchId, uuid);
     const range = () => {
       const fromDate = date(v.fromDate);
       const toDate = date(v.toDate);
@@ -282,17 +407,29 @@ export const parseReportRequest = (value: unknown): Result<ReportRequest> =>
     };
     switch (v.report) {
       case "trial-balance":
-        return compact({ report: "trial-balance" as const, asOfDate: date(v.asOfDate), includeZeroBalances: optional(v.includeZeroBalances, (b) => (typeof b === "boolean" ? b : fail())) });
+        return compact({
+          report: "trial-balance" as const,
+          branchId,
+          asOfDate: date(v.asOfDate),
+          includeZeroBalances: optional(v.includeZeroBalances, (b) =>
+            typeof b === "boolean" ? b : fail(),
+          ),
+        });
       case "balance-sheet":
       case "tax-liabilities":
       case "receivables-ageing":
       case "payables-ageing":
-        return { report: v.report, asOfDate: date(v.asOfDate) };
+        return compact({
+          report: v.report,
+          branchId,
+          asOfDate: date(v.asOfDate),
+        }) as ReportRequest;
       case "profit-loss":
-        return { report: "profit-loss", ...range() };
+        return compact({ report: "profit-loss", branchId, ...range() });
       case "general-ledger":
         return compact({
           report: "general-ledger" as const,
+          branchId,
           ...range(),
           accountId: optional(v.accountId, uuid),
           limit: optional(v.limit, int(1, 500)),
@@ -300,7 +437,12 @@ export const parseReportRequest = (value: unknown): Result<ReportRequest> =>
         });
       case "customer-statement":
       case "supplier-statement":
-        return { report: v.report, partyId: uuid(v.partyId), ...range() };
+        return compact({
+          report: v.report,
+          branchId,
+          partyId: uuid(v.partyId),
+          ...range(),
+        }) as ReportRequest;
       default:
         return fail();
     }

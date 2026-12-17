@@ -15,7 +15,9 @@ const invalid = <T>(): Result<T> => ({ ok: false, error: INPUT_INVALID });
 const PRICE = /^\d{1,16}(?:\.\d{1,4})?$/;
 
 const text = (value: unknown, max: number) =>
-  typeof value === "string" && value.trim().length > 0 && value.trim().length <= max
+  typeof value === "string" &&
+  value.trim().length > 0 &&
+  value.trim().length <= max
     ? value.trim()
     : null;
 const description = (value: unknown): string | null | undefined | false => {
@@ -26,23 +28,35 @@ const description = (value: unknown): string | null | undefined | false => {
     : false;
 };
 
-export function parseProductServiceList(value: unknown): Result<ProductServiceListQuery> {
+export function parseProductServiceList(
+  value: unknown,
+): Result<ProductServiceListQuery> {
   if (!isObject(value)) return invalid();
-  const search = value.search === undefined ? undefined : text(value.search, 200);
-  const type = value.type === undefined
-    ? undefined
-    : PRODUCT_SERVICE_TYPES.includes(value.type as never)
-      ? (value.type as ProductServiceListQuery["type"])
-      : null;
+  const search =
+    value.search === undefined ? undefined : text(value.search, 200);
+  const type =
+    value.type === undefined
+      ? undefined
+      : PRODUCT_SERVICE_TYPES.includes(value.type as never)
+        ? (value.type as ProductServiceListQuery["type"])
+        : null;
   const isActive = value.isActive;
   const limit = value.limit;
   const offset = value.offset;
   if (
-    search === null || type === null ||
+    search === null ||
+    type === null ||
     (isActive !== undefined && typeof isActive !== "boolean") ||
-    (limit !== undefined && (!Number.isInteger(limit) || (limit as number) < 1 || (limit as number) > 200)) ||
-    (offset !== undefined && (!Number.isInteger(offset) || (offset as number) < 0 || (offset as number) > 1_000_000))
-  ) return invalid();
+    (limit !== undefined &&
+      (!Number.isInteger(limit) ||
+        (limit as number) < 1 ||
+        (limit as number) > 200)) ||
+    (offset !== undefined &&
+      (!Number.isInteger(offset) ||
+        (offset as number) < 0 ||
+        (offset as number) > 1_000_000))
+  )
+    return invalid();
   return {
     ok: true,
     data: {
@@ -55,18 +69,28 @@ export function parseProductServiceList(value: unknown): Result<ProductServiceLi
   };
 }
 
-export function parseProductServiceCreate(value: unknown): Result<ProductServiceCreateInput> {
+export function parseProductServiceCreate(
+  value: unknown,
+): Result<ProductServiceCreateInput> {
   if (!isObject(value)) return invalid();
   const name = text(value.name, 200);
   const type = PRODUCT_SERVICE_TYPES.includes(value.type as never)
     ? (value.type as ProductServiceCreateInput["type"])
     : null;
   const desc = description(value.description);
-  const price = typeof value.defaultSellingPrice === "string" && PRICE.test(value.defaultSellingPrice.trim())
-    ? value.defaultSellingPrice.trim()
-    : null;
+  const price =
+    typeof value.defaultSellingPrice === "string" &&
+    PRICE.test(value.defaultSellingPrice.trim())
+      ? value.defaultSellingPrice.trim()
+      : null;
   const active = value.isActive;
-  if (!name || !type || desc === false || !price || (active !== undefined && typeof active !== "boolean"))
+  if (
+    !name ||
+    !type ||
+    desc === false ||
+    !price ||
+    (active !== undefined && typeof active !== "boolean")
+  )
     return invalid();
   return {
     ok: true,
@@ -88,22 +112,29 @@ export function parseProductServiceUpdate(
   if (!parsedId.ok) return invalid();
   const raw = value.changes;
   const name = raw.name === undefined ? undefined : text(raw.name, 200);
-  const type = raw.type === undefined
-    ? undefined
-    : PRODUCT_SERVICE_TYPES.includes(raw.type as never)
-      ? (raw.type as ProductServiceUpdateInput["type"])
-      : null;
+  const type =
+    raw.type === undefined
+      ? undefined
+      : PRODUCT_SERVICE_TYPES.includes(raw.type as never)
+        ? (raw.type as ProductServiceUpdateInput["type"])
+        : null;
   const desc = description(raw.description);
-  const price = raw.defaultSellingPrice === undefined
-    ? undefined
-    : typeof raw.defaultSellingPrice === "string" && PRICE.test(raw.defaultSellingPrice.trim())
-      ? raw.defaultSellingPrice.trim()
-      : null;
+  const price =
+    raw.defaultSellingPrice === undefined
+      ? undefined
+      : typeof raw.defaultSellingPrice === "string" &&
+          PRICE.test(raw.defaultSellingPrice.trim())
+        ? raw.defaultSellingPrice.trim()
+        : null;
   const active = raw.isActive;
   if (
-    name === null || type === null || desc === false || price === null ||
+    name === null ||
+    type === null ||
+    desc === false ||
+    price === null ||
     (active !== undefined && typeof active !== "boolean")
-  ) return invalid();
+  )
+    return invalid();
   const changes: ProductServiceUpdateInput = {
     ...(name !== undefined ? { name } : {}),
     ...(type !== undefined ? { type } : {}),
@@ -112,28 +143,54 @@ export function parseProductServiceUpdate(
     ...(active !== undefined ? { isActive: active } : {}),
   };
   if (!Object.keys(changes).length) return invalid();
+  // The version this edit started from; only alongside a real change.
+  if (raw.version !== undefined) {
+    if (!Number.isInteger(raw.version) || (raw.version as number) < 1)
+      return invalid();
+    changes.version = raw.version as number;
+  }
   return { ok: true, data: { id: parsedId.data, changes } };
 }
 
-export function parseProductServiceImport(value: unknown): Result<ProductServiceImportRow[]> {
-  if (!Array.isArray(value) || value.length < 1 || value.length > 500) return invalid();
+export function parseProductServiceImport(
+  value: unknown,
+): Result<ProductServiceImportRow[]> {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 500)
+    return invalid();
   const rows: ProductServiceImportRow[] = [];
   for (const raw of value) {
     if (!isObject(raw)) return invalid();
     const keys = Object.keys(raw);
-    if (keys.some((key) => !["name", "type", "description", "defaultSellingPrice", "status"].includes(key)))
+    if (
+      keys.some(
+        (key) =>
+          ![
+            "name",
+            "type",
+            "description",
+            "defaultSellingPrice",
+            "status",
+          ].includes(key),
+      )
+    )
       return invalid();
     if (
-      typeof raw.name !== "string" || typeof raw.type !== "string" ||
+      typeof raw.name !== "string" ||
+      typeof raw.type !== "string" ||
       typeof raw.defaultSellingPrice !== "string" ||
-      (raw.description !== undefined && raw.description !== null && typeof raw.description !== "string") ||
+      (raw.description !== undefined &&
+        raw.description !== null &&
+        typeof raw.description !== "string") ||
       (raw.status !== undefined && typeof raw.status !== "string")
-    ) return invalid();
+    )
+      return invalid();
     rows.push({
       name: raw.name,
       type: raw.type,
       defaultSellingPrice: raw.defaultSellingPrice,
-      ...(raw.description !== undefined ? { description: raw.description } : {}),
+      ...(raw.description !== undefined
+        ? { description: raw.description }
+        : {}),
       ...(raw.status !== undefined ? { status: raw.status } : {}),
     });
   }

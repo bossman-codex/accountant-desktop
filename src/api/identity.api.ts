@@ -30,7 +30,8 @@ const nullableString = (value: unknown): value is string | null =>
   value === null || typeof value === "string";
 
 function data(value: unknown): unknown {
-  if (!isObject(value) || !("data" in value)) throw new Error("Missing data envelope");
+  if (!isObject(value) || !("data" in value))
+    throw new Error("Missing data envelope");
   return value.data;
 }
 
@@ -68,12 +69,21 @@ function parseMembership(value: unknown): Membership {
     currencyCode: value.currencyCode,
     role: value.role,
     permissions: Object.freeze([...(value.permissions as string[])]),
+    branchAccessMode:
+      value.branchAccessMode === "specific" ? "specific" : "all",
+    branchIds: Object.freeze(
+      Array.isArray(value.branchIds) ? value.branchIds.filter(isString) : [],
+    ),
   };
 }
 
 function parseSession(value: unknown): SessionData {
   const payload = data(value);
-  if (!isObject(payload) || !isString(payload.expiresAt) || !Array.isArray(payload.organizations))
+  if (
+    !isObject(payload) ||
+    !isString(payload.expiresAt) ||
+    !Array.isArray(payload.organizations)
+  )
     throw new Error("Invalid session");
   return {
     user: parseUser(payload.user),
@@ -88,7 +98,9 @@ export function parseBootstrapStatus(value: unknown): BootstrapStatus {
     !isObject(payload) ||
     typeof payload.available !== "boolean" ||
     typeof payload.requiresSetupCode !== "boolean" ||
-    !["unprovisioned", "provisioned", "initialized"].includes(String(payload.state))
+    !["unprovisioned", "provisioned", "initialized"].includes(
+      String(payload.state),
+    )
   )
     throw new Error("Invalid bootstrap status");
   return {
@@ -100,7 +112,9 @@ export function parseBootstrapStatus(value: unknown): BootstrapStatus {
 
 /** GET /auth/bootstrap-status (public). */
 export const bootstrapStatus = (client: ApiClient) =>
-  client.request("/auth/bootstrap-status", parseBootstrapStatus, { auth: "none" });
+  client.request("/auth/bootstrap-status", parseBootstrapStatus, {
+    auth: "none",
+  });
 
 /** POST /auth/login (public). The token is for the main process only. */
 export const login = (client: ApiClient, input: SignInInput) =>
@@ -108,10 +122,15 @@ export const login = (client: ApiClient, input: SignInInput) =>
     "/auth/login",
     (value): LoginData => {
       const payload = data(value);
-      if (!isObject(payload) || !isString(payload.token)) throw new Error("Invalid login");
+      if (!isObject(payload) || !isString(payload.token))
+        throw new Error("Invalid login");
       return { ...parseSession(value), token: payload.token };
     },
-    { method: "POST", body: { email: input.email, password: input.password }, auth: "none" },
+    {
+      method: "POST",
+      body: { email: input.email, password: input.password },
+      auth: "none",
+    },
   );
 
 /** GET /auth/session (session-bound). */
@@ -124,7 +143,8 @@ export const logout = (client: ApiClient) =>
     "/auth/logout",
     (value) => {
       const payload = data(value);
-      if (!isObject(payload) || payload.loggedOut !== true) throw new Error("Invalid logout");
+      if (!isObject(payload) || payload.loggedOut !== true)
+        throw new Error("Invalid logout");
       return { loggedOut: true as const };
     },
     { method: "POST", auth: "session" },
@@ -136,7 +156,8 @@ export const bootstrap = (client: ApiClient, input: CreateCompanyInput) =>
     "/auth/bootstrap",
     (value) => {
       const payload = data(value);
-      if (!isObject(payload) || payload.initialized !== true) throw new Error("Invalid bootstrap");
+      if (!isObject(payload) || payload.initialized !== true)
+        throw new Error("Invalid bootstrap");
       return { initialized: true as const };
     },
     {
@@ -160,12 +181,16 @@ export const bootstrap = (client: ApiClient, input: CreateCompanyInput) =>
  * API requires the invited existing user to be signed in) but a 401 here is
  * an ordinary outcome, not a session invalidation.
  */
-export const acceptInvitation = (client: ApiClient, input: AcceptInvitationInput) =>
+export const acceptInvitation = (
+  client: ApiClient,
+  input: AcceptInvitationInput,
+) =>
   client.request(
     "/auth/invitations/accept",
     (value) => {
       const payload = data(value);
-      if (!isObject(payload) || payload.accepted !== true) throw new Error("Invalid acceptance");
+      if (!isObject(payload) || payload.accepted !== true)
+        throw new Error("Invalid acceptance");
       return { accepted: true as const };
     },
     {

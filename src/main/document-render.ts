@@ -16,7 +16,15 @@ import type { CustomerDocument } from "../shared/document.types";
 
 const escape = (value: string) =>
   value.replace(/[&<>"']/g, (c) =>
-    c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === '"' ? "&quot;" : "&#39;",
+    c === "&"
+      ? "&amp;"
+      : c === "<"
+        ? "&lt;"
+        : c === ">"
+          ? "&gt;"
+          : c === '"'
+            ? "&quot;"
+            : "&#39;",
   );
 
 /** Multi-line business text (an address) stays on its own lines. */
@@ -105,11 +113,21 @@ function companyBlock(document: CustomerDocument): string {
 }
 
 const field = (label: string, value: string) =>
-  value ? `<div class="block"><div class="label">${label}</div><div class="meta-value">${value}</div></div>` : "";
+  value
+    ? `<div class="block"><div class="label">${label}</div><div class="meta-value">${value}</div></div>`
+    : "";
 
-function invoiceBody(d: Extract<CustomerDocument, { kind: "invoice" }>): string {
+function invoiceBody(
+  d: Extract<CustomerDocument, { kind: "invoice" }>,
+): string {
   const taxed = d.lines.some((line) => line.taxLabel);
+  const branchMeta = d.branch
+    ? [d.branch.address, d.branch.email, d.branch.phone].filter(
+        (value): value is string => Boolean(value),
+      )
+    : [];
   return `
+  ${d.branch ? `<div class="block" style="margin-bottom:14px"><div class="label">Issued by branch</div><div class="party-name">${escape(d.branch.name)}</div>${branchMeta.map((value) => `<div class="party-value">${value === d.branch?.address ? lines(value) : escape(value)}</div>`).join("")}</div>` : ""}
   <div class="blocks">
     <div class="block">
       <div class="label">Billed to</div>
@@ -154,7 +172,9 @@ function invoiceBody(d: Extract<CustomerDocument, { kind: "invoice" }>): string 
   ${d.isDraft ? '<div class="draft">DRAFT</div>' : ""}`;
 }
 
-function receiptBody(d: Extract<CustomerDocument, { kind: "receipt" }>): string {
+function receiptBody(
+  d: Extract<CustomerDocument, { kind: "receipt" }>,
+): string {
   return `
   <div class="blocks">
     <div class="block">
@@ -231,7 +251,8 @@ async function withRendered<T>(
   });
   try {
     await window.loadURL(
-      "data:text/html;charset=utf-8," + encodeURIComponent(documentHtml(document)),
+      "data:text/html;charset=utf-8," +
+        encodeURIComponent(documentHtml(document)),
     );
     return await work(window);
   } finally {
@@ -251,13 +272,16 @@ export async function renderPdf(document: CustomerDocument): Promise<Buffer> {
 }
 
 /** Opens the operating system's print dialog for this document alone. */
-export async function printDocument(document: CustomerDocument): Promise<boolean> {
+export async function printDocument(
+  document: CustomerDocument,
+): Promise<boolean> {
   return withRendered(
     document,
     (window) =>
       new Promise<boolean>((resolve) => {
-        window.webContents.print({ silent: false, printBackground: true }, (success) =>
-          resolve(success),
+        window.webContents.print(
+          { silent: false, printBackground: true },
+          (success) => resolve(success),
         );
       }),
   );

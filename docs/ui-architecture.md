@@ -34,34 +34,34 @@ select / open             save (or save & post)        contextual actions
 
 Examples in this application:
 
-| Module | Table | Create / edit | Record |
-|---|---|---|---|
-| Customers, Suppliers | Work list with search, status filter, paging | Dialog form (sections: information, contact) | Read-only detail with Edit / Deactivate |
-| Chart of accounts | Dense table with balances and drill-down | Dialog form (account, classification) | Read-only detail with parent and sub-accounts |
-| Bank accounts, Accounting periods | Table | Dialog form | Read-only detail |
-| Journal | Register table with draft ticks | Full-width form: details + line-item form + line table + debit/credit totals | Posted entry with its lines |
-| Sales, Purchases | Register table | Full-width form: document details + line-item form + line table + net total | Document with lines, payments applied |
-| Receipts & payments | Register table | Form: payment details + allocation form + allocations table | Journal it posted |
-| Expenses | Register table | Form: expense details + where it posts | Journal it posted |
-| Payroll | Tables for people, components, pay setup, runs | Dialog forms per record; runs use their own dialog | Run results as a statement |
-| Reports, general ledger | Statements | — | Drill-down to the ledger or document |
+| Module                            | Table                                          | Create / edit                                                                | Record                                        |
+| --------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------- |
+| Customers, Suppliers              | Work list with search, status filter, paging   | Dialog form (sections: information, contact)                                 | Read-only detail with Edit / Deactivate       |
+| Chart of accounts                 | Dense table with balances and drill-down       | Dialog form (account, classification)                                        | Read-only detail with parent and sub-accounts |
+| Bank accounts, Accounting periods | Table                                          | Dialog form                                                                  | Read-only detail                              |
+| Journal                           | Register table with draft ticks                | Full-width form: details + line-item form + line table + debit/credit totals | Posted entry with its lines                   |
+| Sales, Purchases                  | Register table                                 | Full-width form: document details + line-item form + line table + net total  | Document with lines, payments applied         |
+| Receipts & payments               | Register table                                 | Form: payment details + allocation form + allocations table                  | Journal it posted                             |
+| Expenses                          | Register table                                 | Form: expense details + where it posts                                       | Journal it posted                             |
+| Payroll                           | Tables for people, components, pay setup, runs | Dialog forms per record; runs use their own dialog                           | Run results as a statement                    |
+| Reports, general ledger           | Statements                                     | —                                                                            | Drill-down to the ledger or document          |
 
 ## The form toolkit
 
 `src/renderer/ui/form/`
 
-| Piece | What it is |
-|---|---|
-| `FormPage` | A create/edit form that takes over the workspace: back link, title, body, actions. |
-| `FormSection` | A titled group of related fields, separated by a rule — not a decorative card. |
-| `FormRow` | One row of fields (1–4 columns at desktop widths, stacking on narrow windows). Bounded widths: a date field never stretches across the window. |
-| `FormActions` | Cancel / primary action, with an optional summary on the left. |
-| `TotalsPanel` | Subtotal / tax / total style label-value pairs under a line table. |
-| `LineItemForm` | The structured form that adds one line, or updates the line being edited. Enter inside it adds the line. |
-| `LineItemTable` | The compact review table of the lines added so far, with explicit Edit and Remove row actions. |
-| `useSubmitGuard` | One request per save, however often the button is clicked. |
-| `useUnsavedGuard` | Asks before navigation that would discard meaningful edits. |
-| `useDecimalField` | State for a MoneyInput / DecimalInput: exact decimal text, never a JavaScript number. |
+| Piece             | What it is                                                                                                                                     |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FormPage`        | A create/edit form that takes over the workspace: back link, title, body, actions.                                                             |
+| `FormSection`     | A titled group of related fields, separated by a rule — not a decorative card.                                                                 |
+| `FormRow`         | One row of fields (1–4 columns at desktop widths, stacking on narrow windows). Bounded widths: a date field never stretches across the window. |
+| `FormActions`     | Cancel / primary action, with an optional summary on the left.                                                                                 |
+| `TotalsPanel`     | Subtotal / tax / total style label-value pairs under a line table.                                                                             |
+| `LineItemForm`    | The structured form that adds one line, or updates the line being edited. Enter inside it adds the line.                                       |
+| `LineItemTable`   | The compact review table of the lines added so far, with explicit Edit and Remove row actions.                                                 |
+| `useSubmitGuard`  | One request per save, however often the button is clicked.                                                                                     |
+| `useUnsavedGuard` | Asks before navigation that would discard meaningful edits.                                                                                    |
+| `useDecimalField` | State for a MoneyInput / DecimalInput: exact decimal text, never a JavaScript number.                                                          |
 
 The Phase 2 field controls are unchanged and still the only way to enter data:
 `TextInput`, `TextArea`, `SelectInput`, `DateInput`, `DecimalInput`,
@@ -79,8 +79,8 @@ Tax         [ Standard ▼ ]    Net 1,000.00
 ```
 
 - **Add** puts the line into the table and clears the form for the next line.
-- **Edit** loads that line back into the form, which then shows *Cancel edit*
-  and *Update item*. No cell in the table is ever editable.
+- **Edit** loads that line back into the form, which then shows _Cancel edit_
+  and _Update item_. No cell in the table is ever editable.
 - **Remove** takes the line out through an explicit row action.
 - Line keys are local and internal; nothing in the table shows an id.
 - Nothing is sent to the accounting service per line: the parent document is
@@ -117,7 +117,7 @@ Create a customer invoice. Save it as a draft to finish later, or issue it now.
   surface, and it sticks while the items list grows.
 - **One action hierarchy.** Cancel, Save draft and Issue invoice live together
   at the top right; the summary carries figures only and never repeats them.
-  *Issue* is the existing posting operation behind plain language, so it asks
+  _Issue_ is the existing posting operation behind plain language, so it asks
   for confirmation first — an issued document cannot be edited. If the service
   refuses to issue, the document still exists as a draft and the reason is
   shown on the document itself.

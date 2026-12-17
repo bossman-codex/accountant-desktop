@@ -43,11 +43,20 @@ const INITIAL: IdentitySnapshot = {
 function noticeForInvalidSession(code: string): IdentityNotice {
   switch (code) {
     case "AUTH_SESSION_EXPIRED":
-      return { kind: "session-expired", message: "Your session has expired. Sign in again to continue." };
+      return {
+        kind: "session-expired",
+        message: "Your session has expired. Sign in again to continue.",
+      };
     case "AUTH_SESSION_REVOKED":
-      return { kind: "session-revoked", message: "Your session was ended. Sign in again to continue." };
+      return {
+        kind: "session-revoked",
+        message: "Your session was ended. Sign in again to continue.",
+      };
     case "USER_INACTIVE":
-      return { kind: "user-inactive", message: "This account is inactive. Contact an administrator." };
+      return {
+        kind: "user-inactive",
+        message: "This account is inactive. Contact an administrator.",
+      };
     default:
       return { kind: "session-invalid", message: "Sign in to continue." };
   }
@@ -94,7 +103,9 @@ export class IdentityManager {
     return {
       headers: () => {
         if (!this.token) return {};
-        const headers: Record<string, string> = { authorization: `Bearer ${this.token}` };
+        const headers: Record<string, string> = {
+          authorization: `Bearer ${this.token}`,
+        };
         if (this.snapshot.activeOrganizationId)
           headers["x-organization-id"] = this.snapshot.activeOrganizationId;
         return headers;
@@ -133,10 +144,15 @@ export class IdentityManager {
     const generation = ++this.generation;
     try {
       const data = await login(this.client, input);
-      if (generation !== this.generation) return { ok: true, data: this.snapshot };
+      if (generation !== this.generation)
+        return { ok: true, data: this.snapshot };
       this.token = data.token;
       this.deps.store.write(data.token);
-      this.applySession(data, this.deps.preferences.read().activeOrganizationId ?? null, null);
+      this.applySession(
+        data,
+        this.deps.preferences.read().activeOrganizationId ?? null,
+        null,
+      );
       return { ok: true, data: this.snapshot };
     } catch (error) {
       return failure(error);
@@ -145,7 +161,10 @@ export class IdentityManager {
 
   async signOut(): Promise<Result<IdentitySnapshot>> {
     const generation = ++this.generation;
-    let notice: IdentityNotice = { kind: "signed-out", message: "You have signed out." };
+    let notice: IdentityNotice = {
+      kind: "signed-out",
+      message: "You have signed out.",
+    };
     if (this.token) {
       try {
         await logout(this.client);
@@ -159,13 +178,16 @@ export class IdentityManager {
         // A 401 here means the session was already gone; the hook has cleared it.
       }
     }
-    if (generation !== this.generation) return { ok: true, data: this.snapshot };
+    if (generation !== this.generation)
+      return { ok: true, data: this.snapshot };
     this.clearSession(notice);
     void this.loadBootstrap();
     return { ok: true, data: this.snapshot };
   }
 
-  async selectOrganization(organizationId: string): Promise<Result<IdentitySnapshot>> {
+  async selectOrganization(
+    organizationId: string,
+  ): Promise<Result<IdentitySnapshot>> {
     if (this.snapshot.status !== "authenticated")
       return failure(
         new ApiClientError({
@@ -176,7 +198,11 @@ export class IdentityManager {
           isNetworkError: false,
         }),
       );
-    if (!this.snapshot.memberships.some((membership) => membership.id === organizationId))
+    if (
+      !this.snapshot.memberships.some(
+        (membership) => membership.id === organizationId,
+      )
+    )
       return failure(
         new ApiClientError({
           code: "ORGANIZATION_ACCESS_DENIED",
@@ -193,22 +219,27 @@ export class IdentityManager {
     this.publish({ activeOrganizationId: organizationId, notice: null });
     try {
       const session = await currentSession(this.client);
-      if (generation !== this.generation) return { ok: true, data: this.snapshot };
+      if (generation !== this.generation)
+        return { ok: true, data: this.snapshot };
       this.applySession(session, organizationId, null);
     } catch (error) {
       // Network failure keeps the last known memberships; 401 is handled centrally.
-      if (!(error instanceof ApiClientError) || !error.error.isNetworkError) return failure(error);
+      if (!(error instanceof ApiClientError) || !error.error.isNetworkError)
+        return failure(error);
     }
     return { ok: true, data: this.snapshot };
   }
 
-  async createCompany(input: CreateCompanyInput): Promise<Result<{ initialized: true }>> {
+  async createCompany(
+    input: CreateCompanyInput,
+  ): Promise<Result<{ initialized: true }>> {
     try {
       const data = await bootstrapRequest(this.client, input);
       this.publish({
         notice: {
           kind: "company-created",
-          message: "Company created. Sign in with the owner email and password.",
+          message:
+            "Company created. Sign in with the owner email and password.",
         },
       });
       await this.loadBootstrap();
@@ -218,7 +249,9 @@ export class IdentityManager {
     }
   }
 
-  async acceptInvitation(input: AcceptInvitationInput): Promise<Result<{ accepted: true }>> {
+  async acceptInvitation(
+    input: AcceptInvitationInput,
+  ): Promise<Result<{ accepted: true }>> {
     try {
       const data = await acceptInvitationRequest(this.client, input);
       if (this.snapshot.status === "authenticated") {
@@ -227,7 +260,11 @@ export class IdentityManager {
         try {
           const session = await currentSession(this.client);
           if (generation === this.generation)
-            this.applySession(session, this.snapshot.activeOrganizationId, null);
+            this.applySession(
+              session,
+              this.snapshot.activeOrganizationId,
+              null,
+            );
         } catch {
           // Membership list refresh is best-effort; a later refresh picks it up.
         }
@@ -253,7 +290,11 @@ export class IdentityManager {
     try {
       const session = await currentSession(this.client);
       if (generation !== this.generation) return this.snapshot;
-      this.applySession(session, this.deps.preferences.read().activeOrganizationId ?? null, null);
+      this.applySession(
+        session,
+        this.deps.preferences.read().activeOrganizationId ?? null,
+        null,
+      );
     } catch (error) {
       if (generation !== this.generation) return this.snapshot;
       if (error instanceof ApiClientError && error.error.status === 401) {
@@ -321,8 +362,14 @@ export class IdentityManager {
       memberships,
     );
     let nextNotice = notice;
-    if (previous && active !== previous && this.snapshot.status === "authenticated") {
-      const lost = this.snapshot.memberships.find((m) => m.id === previous)?.name ?? "that company";
+    if (
+      previous &&
+      active !== previous &&
+      this.snapshot.status === "authenticated"
+    ) {
+      const lost =
+        this.snapshot.memberships.find((m) => m.id === previous)?.name ??
+        "that company";
       const replacement = memberships.find((m) => m.id === active)?.name;
       nextNotice = {
         kind: "organization-lost",
@@ -345,7 +392,11 @@ export class IdentityManager {
   }
 
   private publish(changes: Partial<Omit<IdentitySnapshot, "version">>): void {
-    this.snapshot = { ...this.snapshot, ...changes, version: this.snapshot.version + 1 };
+    this.snapshot = {
+      ...this.snapshot,
+      ...changes,
+      version: this.snapshot.version + 1,
+    };
     this.deps.emit(this.snapshot);
   }
 }
@@ -360,6 +411,10 @@ export function resolveActiveOrganization(
   memberships: readonly Membership[],
 ): string | null {
   for (const candidate of candidates)
-    if (candidate && memberships.some((membership) => membership.id === candidate)) return candidate;
+    if (
+      candidate &&
+      memberships.some((membership) => membership.id === candidate)
+    )
+      return candidate;
   return memberships[0]?.id ?? null;
 }

@@ -8,13 +8,13 @@ no raw internal identifier is visible or typeable anywhere.
 
 ## Scope
 
-| Module             | Route            | List → record | Create | Edit                            | Permission (view / manage)           |
-| ------------------ | ---------------- | ------------- | ------ | ------------------------------- | ------------------------------------ |
-| Customers          | `#/customers`    | Yes           | Yes    | Yes (name, contact, tax id, status) | `customers.view` / `customers.manage` |
-| Suppliers          | `#/suppliers`    | Yes           | Yes    | Yes (as customers)              | `suppliers.view` / `suppliers.manage` |
-| Chart of accounts  | `#/accounts`     | Yes           | Yes    | No — the API has no account update | `accounts.view` / `accounts.manage` |
-| Bank accounts      | `#/bank-accounts`| Yes           | Yes    | No — the API has no bank-account update | `bank_accounts.view` / `bank_accounts.manage` |
-| Accounting periods | `#/periods`      | Yes           | Yes    | No — status belongs to period close (later) | `periods.view` / `periods.manage` |
+| Module             | Route             | List → record | Create | Edit                                        | Permission (view / manage)                    |
+| ------------------ | ----------------- | ------------- | ------ | ------------------------------------------- | --------------------------------------------- |
+| Customers          | `#/customers`     | Yes           | Yes    | Yes (name, contact, tax id, status)         | `customers.view` / `customers.manage`         |
+| Suppliers          | `#/suppliers`     | Yes           | Yes    | Yes (as customers)                          | `suppliers.view` / `suppliers.manage`         |
+| Chart of accounts  | `#/accounts`      | Yes           | Yes    | No — the API has no account update          | `accounts.view` / `accounts.manage`           |
+| Bank accounts      | `#/bank-accounts` | Yes           | Yes    | No — the API has no bank-account update     | `bank_accounts.view` / `bank_accounts.manage` |
+| Accounting periods | `#/periods`       | Yes           | Yes    | No — status belongs to period close (later) | `periods.view` / `periods.manage`             |
 
 Where the API offers no update route the record says so in its header meta
 ("… fixed once created") rather than offering a dead button. Customers and

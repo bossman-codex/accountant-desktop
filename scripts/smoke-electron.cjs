@@ -32,9 +32,12 @@ function parseArgs(argv) {
 async function connect(child, getLogs) {
   let endpoint;
   for (let n = 0; n < 150; n++) {
-    endpoint = /DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)\//.exec(getLogs());
+    endpoint = /DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)\//.exec(
+      getLogs(),
+    );
     if (endpoint) break;
-    if (child.exitCode !== null) throw new Error("Electron exited:\n" + getLogs());
+    if (child.exitCode !== null)
+      throw new Error("Electron exited:\n" + getLogs());
     await pause(100);
   }
   assert(endpoint, "DevTools endpoint unavailable:\n" + getLogs());
@@ -43,7 +46,9 @@ async function connect(child, getLogs) {
     const targets = await (
       await fetch("http://127.0.0.1:" + endpoint[1] + "/json/list")
     ).json();
-    target = targets.find((t) => t.type === "page" && t.url.startsWith("file:"));
+    target = targets.find(
+      (t) => t.type === "page" && t.url.startsWith("file:"),
+    );
     if (target) break;
     await pause(100);
   }
@@ -101,7 +106,9 @@ function consoleProblems(events) {
         ? "exception: " + (e.params.exceptionDetails.text ?? "")
         : e.method === "Log.entryAdded"
           ? e.params.entry.level + ": " + e.params.entry.text
-          : e.params.type + ": " + e.params.args.map((a) => a.value ?? a.description).join(" "),
+          : e.params.type +
+            ": " +
+            e.params.args.map((a) => a.value ?? a.description).join(" "),
     );
 }
 
@@ -171,28 +178,70 @@ async function runOnce(size, expect) {
     let state;
     for (let n = 0; n < 150; n++) {
       state = await evaluate(DIAGNOSTICS);
-      if (state.connection && state.connection !== "checking" && !state.startup) break;
+      if (state.connection && state.connection !== "checking" && !state.startup)
+        break;
       await pause(100);
     }
     assert(state && state.connection, "Connection indicator never rendered");
-    assert.notEqual(state.connection, "checking", "Connection check never settled");
+    assert.notEqual(
+      state.connection,
+      "checking",
+      "Connection check never settled",
+    );
     if (expect) assert.equal(state.connection, expect, JSON.stringify(state));
     assert.equal(state.node, "undefined", "require leaked into renderer");
     assert.equal(state.process, "undefined", "process leaked into renderer");
     // The fixed bridge surface: startup, health, identity, the five master-data
-    // namespaces, the ledger and payroll. Nothing generic, nothing else.
+    // namespaces, the ledger, payroll, the fixed branch/approval/audit
+    // controls namespace, bank reconciliation and the live-update subscription.
+    // Nothing generic, nothing else.
     assert.deepEqual(state.bridge, [
-      "access", "accountingSettings", "accounts", "bankAccounts", "checkHealth", "company", "customers", "documents", "getStartupInfo", "identity",
-      "ledger", "payroll", "periods", "productServices", "reconciliation", "suppliers",
+      "access",
+      "accountingSettings",
+      "accounts",
+      "bankAccounts",
+      "checkHealth",
+      "company",
+      "controls",
+      "customers",
+      "documents",
+      "getStartupInfo",
+      "identity",
+      "ledger",
+      "liveUpdates",
+      "payroll",
+      "periods",
+      "productServices",
+      "reconciliation",
+      "suppliers",
     ]);
     assert.deepEqual(state.identity, [
-      "acceptInvitation", "bootstrapStatus", "createCompany", "getState", "refresh",
-      "selectOrganization", "signIn", "signOut", "subscribe",
+      "acceptInvitation",
+      "bootstrapStatus",
+      "createCompany",
+      "getState",
+      "refresh",
+      "selectOrganization",
+      "signIn",
+      "signOut",
+      "subscribe",
     ]);
-    assert.equal(state.documentOverflowX, false, "document overflows horizontally");
+    assert.equal(
+      state.documentOverflowX,
+      false,
+      "document overflows horizontally",
+    );
     if (state.authenticated) {
-      assert.equal(state.workspaceOverflowX, false, "workspace overflows horizontally");
-      assert.deepEqual(state.landmarks, { banner: true, navigation: true, main: true });
+      assert.equal(
+        state.workspaceOverflowX,
+        false,
+        "workspace overflows horizontally",
+      );
+      assert.deepEqual(state.landmarks, {
+        banner: true,
+        navigation: true,
+        main: true,
+      });
       assert.equal(state.heading, "Dashboard");
       assert.deepEqual(state.activeNav, ["Dashboard"]);
       // Every sidebar entry is a real destination the membership may view; the
@@ -200,18 +249,46 @@ async function runOnce(size, expect) {
       assert.equal(state.links[0], "#/");
       assert.equal(state.links[state.links.length - 1], "#/lab");
       assert.equal(state.links.length > 2, true, JSON.stringify(state.links));
-      assert.equal(new Set(state.links).size, state.links.length, "duplicate sidebar links");
-      assert.equal(state.inertNav.length, 0, `no inert module entries expected: ${JSON.stringify(state.inertNav)}`);
+      assert.equal(
+        new Set(state.links).size,
+        state.links.length,
+        "duplicate sidebar links",
+      );
+      assert.equal(
+        state.inertNav.length,
+        0,
+        `no inert module entries expected: ${JSON.stringify(state.inertNav)}`,
+      );
     } else {
       // No stored session: the focused identity surface, nothing of the shell.
-      assert.equal(state.identityScreen, "Accountant", "identity screen expected");
-      assert.equal(state.landmarks.banner, false, "no top bar before authentication");
-      assert.equal(state.landmarks.navigation, false, "no sidebar before authentication");
+      assert.equal(
+        state.identityScreen,
+        "Accountant",
+        "identity screen expected",
+      );
+      assert.equal(
+        state.landmarks.banner,
+        false,
+        "no top bar before authentication",
+      );
+      assert.equal(
+        state.landmarks.navigation,
+        false,
+        "no sidebar before authentication",
+      );
       assert.equal(state.tabs.includes("Sign in"), true);
-      assert.equal(state.inertNav.length, 0, "no module previews before authentication");
+      assert.equal(
+        state.inertNav.length,
+        0,
+        "no module previews before authentication",
+      );
     }
     const problems = consoleProblems(events);
-    assert.deepEqual(problems, [], "console problems: " + JSON.stringify(problems));
+    assert.deepEqual(
+      problems,
+      [],
+      "console problems: " + JSON.stringify(problems),
+    );
     // Intentional CSP probe after the console audit: renderer networking must be refused.
     const cspBlocked = await evaluate(
       "fetch('https://example.invalid/').then(() => false).catch(() => true)",
@@ -238,7 +315,10 @@ async function runOnce(size, expect) {
   const { sizes, expect } = parseArgs(process.argv.slice(2));
   const results = [];
   for (const size of sizes) results.push(await runOnce(size, expect));
-  fs.writeFileSync(".artifacts/smoke-results.json", JSON.stringify(results, null, 2));
+  fs.writeFileSync(
+    ".artifacts/smoke-results.json",
+    JSON.stringify(results, null, 2),
+  );
   for (const r of results)
     console.log(
       `${r.size}: viewport ${r.viewport.width}x${r.viewport.height}, connection=${r.connection}, ` +

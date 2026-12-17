@@ -1,3 +1,8 @@
+import {
+  isVersionConflict,
+  useEditSnapshot,
+  VersionConflictNotice,
+} from "../master-data/version-conflict";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type {
   BalanceSheetData,
@@ -564,9 +569,16 @@ function AccountDetail({ id }: { id: string }) {
     setMutationError(null);
     const result = await desktop.accounts.update({
       id: account.id,
-      changes: { isActive: !account.isActive },
+      changes: { isActive: !account.isActive, version: account.version },
     });
     setPending(false);
+    if (!result.ok && isVersionConflict(result.error)) {
+      setConfirming(false);
+      query.refresh();
+      return setMutationError(
+        "Someone else changed this account just now. Their changes are shown below; check them and try again.",
+      );
+    }
     if (!result.ok)
       return setMutationError(describeMasterDataError(result.error));
     setConfirming(false);
@@ -711,6 +723,7 @@ function AccountDetail({ id }: { id: string }) {
             account={account}
             accounts={chart.data?.items ?? []}
             initialClass={account.accountType}
+            onRefresh={query.refresh}
             onClose={() => setEditing(false)}
             onSaved={() => {
               setEditing(false);
@@ -765,6 +778,7 @@ function AccountDialog({
   accounts,
   onClose,
   onSaved,
+  onRefresh,
 }: {
   open: boolean;
   initialClass: AccountType;
@@ -772,6 +786,8 @@ function AccountDialog({
   accounts: readonly Account[];
   onClose: () => void;
   onSaved: (account: Account) => void;
+  /** Refetch the account quietly (after a save was refused as outdated). */
+  onRefresh?: () => void;
 }) {
   const desktop = useDesktop();
   const [name, setName] = useState("");
@@ -787,9 +803,14 @@ function AccountDialog({
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
   const nameRef = useRef<HTMLInputElement>(null);
+  // The account as it was when the dialog opened; live refreshes behind the
+  // dialog never overwrite what is being typed.
+  const snapshot = useEditSnapshot(open, account, onRefresh);
+  const start = snapshot.base;
 
   useEffect(() => {
     if (!open) return;
+    const account = start;
     const nextClass = account?.accountType ?? initialClass;
     setName(account?.name ?? "");
     setAccountClass(nextClass);
@@ -803,7 +824,7 @@ function AccountDialog({
     setMore(Boolean(account?.parentAccountId || account?.description));
     setErrors({});
     setFailure(null);
-  }, [open, account, initialClass]);
+  }, [open, start, initialClass]);
 
   const parentOptions: EntityOption[] = accounts
     .filter(
@@ -838,6 +859,7 @@ function AccountDialog({
             accountSubtype: category,
             parentAccountId: more ? parentId : null,
             description: more ? description.trim() || null : null,
+            version: snapshot.version,
           },
         })
       : await desktop.accounts.create({
@@ -850,6 +872,7 @@ function AccountDialog({
     inFlight.current = false;
     setPending(false);
     if (result.ok) return onSaved(result.data);
+    if (account && isVersionConflict(result.error)) return snapshot.markConflict();
     setFailure(describeMasterDataError(result.error));
   };
 
@@ -947,7 +970,15 @@ function AccountDialog({
             </FormRow>
           </FormSection>
         ) : null}
-        {failure ? <InlineNotice tone="danger" title={failure} /> : null}
+        {snapshot.conflict ? (
+          <VersionConflictNotice
+            noun="account"
+            waiting={snapshot.waiting}
+            onReload={snapshot.reload}
+          />
+        ) : failure ? (
+          <InlineNotice tone="danger" title={failure} />
+        ) : null}
         <FormActions>
           <Button onClick={onClose} disabled={pending}>
             Cancel

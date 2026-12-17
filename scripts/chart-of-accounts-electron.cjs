@@ -8,7 +8,10 @@ const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const { launch } = require("./lab-tour-electron.cjs");
 
-const apiModules = path.resolve(__dirname, "../../accountant-api/api/node_modules");
+const apiModules = path.resolve(
+  __dirname,
+  "../../accountant-api/api/node_modules",
+);
 const { Pool } = require(path.join(apiModules, "pg"));
 const argon2 = require(path.join(apiModules, "argon2"));
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -27,7 +30,9 @@ async function waitFor(app, expression, label, tries = 160) {
     if (await app.evaluate(expression)) return;
     await pause(100);
   }
-  throw new Error(`Timed out waiting for ${label}\n${(await app.evaluate("document.body.innerText")).slice(0, 1200)}`);
+  throw new Error(
+    `Timed out waiting for ${label}\n${(await app.evaluate("document.body.innerText")).slice(0, 1200)}`,
+  );
 }
 
 async function setField(app, labelText, value, scope = "document") {
@@ -62,7 +67,11 @@ async function switchCompany(app, companyName) {
   if ((await app.text(".topbar__company")) === companyName) return;
   await app.click("button.topbar__company-switch");
   await app.click("[role=menuitemradio]", companyName);
-  await waitFor(app, `document.querySelector('.topbar__company')?.textContent === ${JSON.stringify(companyName)}`, `company ${companyName}`);
+  await waitFor(
+    app,
+    `document.querySelector('.topbar__company')?.textContent === ${JSON.stringify(companyName)}`,
+    `company ${companyName}`,
+  );
 }
 
 async function prepare(pool) {
@@ -76,7 +85,10 @@ async function prepare(pool) {
        LIMIT 1`,
     )
   ).rows[0];
-  assert(organization, "The live accountant database has no organization to verify.");
+  assert(
+    organization,
+    "The live accountant database has no organization to verify.",
+  );
   const userId = randomUUID();
   await pool.query(
     "INSERT INTO users(id,email,first_name,last_name,password_hash,password_changed_at) VALUES($1,$2,'Chart','Verifier',$3,now())",
@@ -92,7 +104,10 @@ async function prepare(pool) {
       [`Chart isolation ${runId.slice(0, 8)}`],
     )
   ).rows[0];
-  await pool.query("INSERT INTO organization_privacy_settings(organization_id) VALUES($1)", [second.id]);
+  await pool.query(
+    "INSERT INTO organization_privacy_settings(organization_id) VALUES($1)",
+    [second.id],
+  );
   await pool.query(
     "INSERT INTO organization_members(organization_id,user_id,role) VALUES($1,$2,'admin')",
     [second.id, userId],
@@ -107,21 +122,44 @@ async function prepare(pool) {
 
 async function cleanupStale(pool) {
   const users = (
-    await pool.query("SELECT id FROM users WHERE email LIKE 'chart-verification-%@example.test'")
+    await pool.query(
+      "SELECT id FROM users WHERE email LIKE 'chart-verification-%@example.test'",
+    )
   ).rows.map((row) => row.id);
   const organizations = (
-    await pool.query("SELECT id FROM organizations WHERE name LIKE 'Chart isolation %'")
+    await pool.query(
+      "SELECT id FROM organizations WHERE name LIKE 'Chart isolation %'",
+    )
   ).rows.map((row) => row.id);
   if (organizations.length) {
-    await pool.query("DELETE FROM accounts WHERE organization_id=ANY($1::uuid[])", [organizations]);
-    await pool.query("DELETE FROM organization_members WHERE organization_id=ANY($1::uuid[])", [organizations]);
-    await pool.query("DELETE FROM organization_privacy_settings WHERE organization_id=ANY($1::uuid[])", [organizations]);
-    await pool.query("DELETE FROM organizations WHERE id=ANY($1::uuid[])", [organizations]);
+    await pool.query(
+      "DELETE FROM accounts WHERE organization_id=ANY($1::uuid[])",
+      [organizations],
+    );
+    await pool.query(
+      "DELETE FROM organization_members WHERE organization_id=ANY($1::uuid[])",
+      [organizations],
+    );
+    await pool.query(
+      "DELETE FROM organization_privacy_settings WHERE organization_id=ANY($1::uuid[])",
+      [organizations],
+    );
+    await pool.query("DELETE FROM organizations WHERE id=ANY($1::uuid[])", [
+      organizations,
+    ]);
   }
   if (users.length) {
-    await pool.query("DELETE FROM auth_sessions WHERE user_id=ANY($1::uuid[])", [users]);
-    await pool.query("DELETE FROM audit_logs WHERE user_id=ANY($1::uuid[])", [users]);
-    await pool.query("DELETE FROM organization_members WHERE user_id=ANY($1::uuid[])", [users]);
+    await pool.query(
+      "DELETE FROM auth_sessions WHERE user_id=ANY($1::uuid[])",
+      [users],
+    );
+    await pool.query("DELETE FROM audit_logs WHERE user_id=ANY($1::uuid[])", [
+      users,
+    ]);
+    await pool.query(
+      "DELETE FROM organization_members WHERE user_id=ANY($1::uuid[])",
+      [users],
+    );
     await pool.query("DELETE FROM users WHERE id=ANY($1::uuid[])", [users]);
   }
 }
@@ -132,7 +170,12 @@ async function verifyAtSize(size, context, first) {
   const app = await launch(size);
   try {
     const [width, height] = size.split("x").map(Number);
-    await app.call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+    await app.call("Emulation.setDeviceMetricsOverride", {
+      width,
+      height,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
     await waitFor(
       app,
       "document.readyState === 'complete' && (!!document.querySelector('[data-connection]') || !!document.querySelector('nav[aria-label=Primary]') || !!document.querySelector('#identity-title'))",
@@ -142,60 +185,157 @@ async function verifyAtSize(size, context, first) {
       await setField(app, "Email", email);
       await setField(app, "Password", password);
       await app.key("Enter");
-      await waitFor(app, "!!document.querySelector('nav[aria-label=Primary]')", "signed in");
+      await waitFor(
+        app,
+        "!!document.querySelector('nav[aria-label=Primary]')",
+        "signed in",
+      );
     } else {
-      await waitFor(app, "!!document.querySelector('nav[aria-label=Primary]')", "restored session");
+      await waitFor(
+        app,
+        "!!document.querySelector('nav[aria-label=Primary]')",
+        "restored session",
+      );
     }
     await switchCompany(app, context.organization.name);
     await app.evaluate("location.hash='#/accounts'");
-    await waitFor(app, "!!document.querySelector('table[role=grid]') && !document.querySelector('.loading')", "chart");
+    await waitFor(
+      app,
+      "!!document.querySelector('table[role=grid]') && !document.querySelector('.loading')",
+      "chart",
+    );
 
-    const tabs = await app.evaluate("[...document.querySelectorAll('[role=tab]')].map((tab) => tab.textContent.replace(/\\d+$/,'').trim())");
-    assert.deepEqual(tabs, ["Assets", "Liabilities", "Equity", "Revenue", "Expenses"]);
-    assert.equal(await app.evaluate("[...document.querySelectorAll('th')].some((th) => th.textContent.trim() === 'Code')"), false);
-    assert.equal(await app.evaluate("document.body.innerText.includes('All accounts')"), false);
-    assert.deepEqual(await app.evaluate("[...document.querySelectorAll('thead th')].map((th) => th.textContent.trim())"), ["Account", "Type", "Balance"]);
+    const tabs = await app.evaluate(
+      "[...document.querySelectorAll('[role=tab]')].map((tab) => tab.textContent.replace(/\\d+$/,'').trim())",
+    );
+    assert.deepEqual(tabs, [
+      "Assets",
+      "Liabilities",
+      "Equity",
+      "Revenue",
+      "Expenses",
+    ]);
+    assert.equal(
+      await app.evaluate(
+        "[...document.querySelectorAll('th')].some((th) => th.textContent.trim() === 'Code')",
+      ),
+      false,
+    );
+    assert.equal(
+      await app.evaluate("document.body.innerText.includes('All accounts')"),
+      false,
+    );
+    assert.deepEqual(
+      await app.evaluate(
+        "[...document.querySelectorAll('thead th')].map((th) => th.textContent.trim())",
+      ),
+      ["Account", "Type", "Balance"],
+    );
 
     if (first) {
       await app.click("button", "New account");
-      await waitFor(app, "!!document.querySelector('[role=dialog]')", "new account");
-      assert.equal(await app.evaluate("[...document.querySelectorAll('[role=dialog] label')].some((label) => /code|normal balance/i.test(label.textContent))"), false);
+      await waitFor(
+        app,
+        "!!document.querySelector('[role=dialog]')",
+        "new account",
+      );
+      assert.equal(
+        await app.evaluate(
+          "[...document.querySelectorAll('[role=dialog] label')].some((label) => /code|normal balance/i.test(label.textContent))",
+        ),
+        false,
+      );
       await setField(app, "Account name", accountName, "[role=dialog]");
       await select(app, "Category", "asset");
       await select(app, "Type", "cash");
       await app.click("[role=dialog] button[type=submit]");
-      await waitFor(app, `document.querySelector('main h1')?.textContent === ${JSON.stringify(accountName)}`, "created account detail");
-      assert.equal(await app.evaluate("document.body.innerText.includes('Current ledger balance') && document.body.innerText.includes('Transactions')"), true);
-      assert.equal(await app.evaluate(`!!document.querySelector('table[aria-label^="Transactions for"]')`), true);
-      assert.equal(await app.evaluate("document.body.innerText.includes('AUTO-')"), false);
-      const created = await app.evaluate(`window.accountant.accounts.list({limit:500}).then((result) => result.ok ? result.data.items.find((item) => item.name === ${JSON.stringify(accountName)}) : null)`);
+      await waitFor(
+        app,
+        `document.querySelector('main h1')?.textContent === ${JSON.stringify(accountName)}`,
+        "created account detail",
+      );
+      assert.equal(
+        await app.evaluate(
+          "document.body.innerText.includes('Current ledger balance') && document.body.innerText.includes('Transactions')",
+        ),
+        true,
+      );
+      assert.equal(
+        await app.evaluate(
+          `!!document.querySelector('table[aria-label^="Transactions for"]')`,
+        ),
+        true,
+      );
+      assert.equal(
+        await app.evaluate("document.body.innerText.includes('AUTO-')"),
+        false,
+      );
+      const created = await app.evaluate(
+        `window.accountant.accounts.list({limit:500}).then((result) => result.ok ? result.data.items.find((item) => item.name === ${JSON.stringify(accountName)}) : null)`,
+      );
       assert(created?.id && created.code.startsWith("AUTO-"));
       context.accountId = created.id;
 
       await app.click("button", "Edit");
-      await waitFor(app, "!!document.querySelector('[role=dialog]')", "edit account");
+      await waitFor(
+        app,
+        "!!document.querySelector('[role=dialog]')",
+        "edit account",
+      );
       await setField(app, "Account name", accountEditedName, "[role=dialog]");
       await app.click("[role=dialog] button[type=submit]");
-      await waitFor(app, `document.querySelector('main h1')?.textContent === ${JSON.stringify(accountEditedName)}`, "edited account");
+      await waitFor(
+        app,
+        `document.querySelector('main h1')?.textContent === ${JSON.stringify(accountEditedName)}`,
+        "edited account",
+      );
       await app.click("button", "Deactivate");
-      await waitFor(app, "!!document.querySelector('[role=dialog]')", "deactivate confirmation");
+      await waitFor(
+        app,
+        "!!document.querySelector('[role=dialog]')",
+        "deactivate confirmation",
+      );
       await app.click("[role=dialog] button", "Deactivate");
-      await waitFor(app, "document.body.innerText.includes('Inactive')", "deactivated account");
+      await waitFor(
+        app,
+        "document.body.innerText.includes('Inactive')",
+        "deactivated account",
+      );
 
       await switchCompany(app, context.second.name);
       await app.evaluate("location.hash='#/accounts'");
-      await waitFor(app, `document.body.innerText.includes(${JSON.stringify(bAccountName)})`, "organization B chart");
-      assert.equal(await app.evaluate(`document.body.innerText.includes(${JSON.stringify(accountEditedName)})`), false);
+      await waitFor(
+        app,
+        `document.body.innerText.includes(${JSON.stringify(bAccountName)})`,
+        "organization B chart",
+      );
+      assert.equal(
+        await app.evaluate(
+          `document.body.innerText.includes(${JSON.stringify(accountEditedName)})`,
+        ),
+        false,
+      );
       await switchCompany(app, context.organization.name);
       await app.evaluate("location.hash='#/accounts'");
-      await waitFor(app, "!!document.querySelector('table[role=grid]')", "organization A chart restored");
-      assert.equal(await app.evaluate(`document.body.innerText.includes(${JSON.stringify(bAccountName)})`), false);
+      await waitFor(
+        app,
+        "!!document.querySelector('table[role=grid]')",
+        "organization A chart restored",
+      );
+      assert.equal(
+        await app.evaluate(
+          `document.body.innerText.includes(${JSON.stringify(bAccountName)})`,
+        ),
+        false,
+      );
     }
 
     const overflow = await app.overflow();
     assert.equal(overflow.document, false, `${size} document overflow`);
     assert.equal(overflow.workspace, false, `${size} workspace overflow`);
-    const effective = await app.evaluate("({width: innerWidth, height: innerHeight})");
+    const effective = await app.evaluate(
+      "({width: innerWidth, height: innerHeight})",
+    );
     assert.deepEqual(effective, { width, height });
     await app.shot(`chart-of-accounts-${size}`);
     assert.deepEqual(app.problems(), [], `console problems at ${size}`);
@@ -207,31 +347,55 @@ async function verifyAtSize(size, context, first) {
 
 async function cleanup(pool, context) {
   if (!context) return;
-  await pool.query("DELETE FROM auth_sessions WHERE user_id=$1", [context.userId]);
+  await pool.query("DELETE FROM auth_sessions WHERE user_id=$1", [
+    context.userId,
+  ]);
   if (context.accountId)
-    await pool.query("DELETE FROM accounts WHERE organization_id=$1 AND id=$2", [context.organization.id, context.accountId]);
-  await pool.query("DELETE FROM organization_members WHERE user_id=$1", [context.userId]);
-  await pool.query("DELETE FROM accounts WHERE organization_id=$1", [context.second.id]);
-  await pool.query("DELETE FROM organization_privacy_settings WHERE organization_id=$1", [context.second.id]);
-  await pool.query("DELETE FROM organizations WHERE id=$1", [context.second.id]);
+    await pool.query(
+      "DELETE FROM accounts WHERE organization_id=$1 AND id=$2",
+      [context.organization.id, context.accountId],
+    );
+  await pool.query("DELETE FROM organization_members WHERE user_id=$1", [
+    context.userId,
+  ]);
+  await pool.query("DELETE FROM accounts WHERE organization_id=$1", [
+    context.second.id,
+  ]);
+  await pool.query(
+    "DELETE FROM organization_privacy_settings WHERE organization_id=$1",
+    [context.second.id],
+  );
+  await pool.query("DELETE FROM organizations WHERE id=$1", [
+    context.second.id,
+  ]);
   await pool.query("DELETE FROM audit_logs WHERE user_id=$1", [context.userId]);
   await pool.query("DELETE FROM users WHERE id=$1", [context.userId]);
 }
 
 (async () => {
   assert(process.env.DATABASE_URL, "DATABASE_URL is required");
-  assert.equal((await fetch(API + "/health")).status, 200, "live API must be healthy");
+  assert.equal(
+    (await fetch(API + "/health")).status,
+    200,
+    "live API must be healthy",
+  );
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   let context;
   try {
     await cleanupStale(pool);
     context = await prepare(pool);
     const results = [];
-    for (const [index, size] of sizes.entries()) results.push(await verifyAtSize(size, context, index === 0));
+    for (const [index, size] of sizes.entries())
+      results.push(await verifyAtSize(size, context, index === 0));
     fs.mkdirSync(".artifacts", { recursive: true });
-    fs.writeFileSync(".artifacts/chart-of-accounts-electron.json", JSON.stringify(results, null, 2));
+    fs.writeFileSync(
+      ".artifacts/chart-of-accounts-electron.json",
+      JSON.stringify(results, null, 2),
+    );
     for (const result of results)
-      console.log(`${result.requested}: viewport ${result.viewport.width}x${result.viewport.height}, no overflow, live API/accountant DB`);
+      console.log(
+        `${result.requested}: viewport ${result.viewport.width}x${result.viewport.height}, no overflow, live API/accountant DB`,
+      );
   } finally {
     await cleanup(pool, context);
     await pool.end();

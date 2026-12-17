@@ -17,27 +17,27 @@ only be opened by double-click or by selecting the row and pressing Enter.
 A user clicks a row, the row highlights, nothing happens, and the interface reads
 as a static list. This single wiring choice accounts for most of the complaint.
 
-Compounding it, `.table__row` sets `cursor: default`, so a row that *is* openable
+Compounding it, `.table__row` sets `cursor: default`, so a row that _is_ openable
 gives no affordance that it can be.
 
 ## Visual and density findings
 
-| Finding | Evidence | Why it matters |
-|---|---|---|
-| Rows are 30px | `styles/ui.css`, `.table__cell { height: 30px }` | Below the 44–48px the brief asks for; cramped for daily scanning, and leaves no room for row actions |
-| Selected rows are green | `.table__row--selected { background: var(--color-badge-success-bg) }` | Green is the product's *success/paid* colour. A merely selected row therefore reads as a settled one — a semantic collision in a financial table |
-| Header is 30px and muted | `.table__header` | Column headers compete with data instead of framing it |
-| No row actions anywhere | no caller passes an actions column | Every action requires opening the record first, so common work (issue a draft, record a payment) takes two navigations |
+| Finding                  | Evidence                                                              | Why it matters                                                                                                                                   |
+| ------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Rows are 30px            | `styles/ui.css`, `.table__cell { height: 30px }`                      | Below the 44–48px the brief asks for; cramped for daily scanning, and leaves no room for row actions                                             |
+| Selected rows are green  | `.table__row--selected { background: var(--color-badge-success-bg) }` | Green is the product's _success/paid_ colour. A merely selected row therefore reads as a settled one — a semantic collision in a financial table |
+| Header is 30px and muted | `.table__header`                                                      | Column headers compete with data instead of framing it                                                                                           |
+| No row actions anywhere  | no caller passes an actions column                                    | Every action requires opening the record first, so common work (issue a draft, record a payment) takes two navigations                           |
 
 ## Feedback findings
 
-| Finding | Evidence | Why it matters |
-|---|---|---|
-| No success feedback system exists | no toast, snackbar or equivalent anywhere in `src/` | Saving a draft, issuing an invoice, recording a payment or saving settings completes silently. The user cannot tell a slow save from a finished one |
-| Empty table always says "Nothing to show" | `RegisterPage` passes a fixed `EmptyState title="Nothing to show"` | `EmptyState` already supports an `action`, and no caller uses it. A new company sees a dead end instead of a way in |
-| No data and no search results are identical | same `empty` string for both | A user who mistypes a search believes their records are gone |
-| No active-filter feedback | `register__status` shows a record count only | Records "disappear" with no indication that a status filter or working period caused it, and nothing to clear |
-| Loading replaces structure | `DataTable` renders a `LoadingState` row instead of the rows | The table collapses and the layout jumps on every reload |
+| Finding                                     | Evidence                                                           | Why it matters                                                                                                                                      |
+| ------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No success feedback system exists           | no toast, snackbar or equivalent anywhere in `src/`                | Saving a draft, issuing an invoice, recording a payment or saving settings completes silently. The user cannot tell a slow save from a finished one |
+| Empty table always says "Nothing to show"   | `RegisterPage` passes a fixed `EmptyState title="Nothing to show"` | `EmptyState` already supports an `action`, and no caller uses it. A new company sees a dead end instead of a way in                                 |
+| No data and no search results are identical | same `empty` string for both                                       | A user who mistypes a search believes their records are gone                                                                                        |
+| No active-filter feedback                   | `register__status` shows a record count only                       | Records "disappear" with no indication that a status filter or working period caused it, and nothing to clear                                       |
+| Loading replaces structure                  | `DataTable` renders a `LoadingState` row instead of the rows       | The table collapses and the layout jumps on every reload                                                                                            |
 
 ## What is already good and should be preserved
 
@@ -84,7 +84,7 @@ because they all render through `DataTable`.
 ## Density and colour
 
 - Row height 30px → **44px**; header 30px → 36px, so the header frames the data.
-- Selected rows no longer use the success colour. Green means *paid or settled*
+- Selected rows no longer use the success colour. Green means _paid or settled_
   in this product, so a merely selected invoice read as a settled one. Selection
   is now a neutral tint plus the existing primary rail.
 
@@ -95,10 +95,10 @@ because they all render through `DataTable`.
 
 - **nothing recorded yet** — names the register and offers the primary action, so
   a new company has a way in;
-- **nothing matches a search** — quotes the term back and offers *Clear search*;
-- **nothing matches the filters** — offers *Clear filters*.
+- **nothing matches a search** — quotes the term back and offers _Clear search_;
+- **nothing matches the filters** — offers _Clear filters_.
 
-The status line says how many records were *found* when narrowed, and carries a
+The status line says how many records were _found_ when narrowed, and carries a
 clear control, so records never disappear without a visible, reversible reason.
 Wired for invoices and bills; the same props are available to every other
 register.

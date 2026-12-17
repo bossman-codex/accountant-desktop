@@ -5,7 +5,11 @@
 import type { Result } from "./ipc.types";
 import type { DecimalString, IsoDate, Paged } from "./ledger.types";
 
-export const EMPLOYMENT_STATUSES = ["active", "inactive", "terminated"] as const;
+export const EMPLOYMENT_STATUSES = [
+  "active",
+  "inactive",
+  "terminated",
+] as const;
 export type EmploymentStatus = (typeof EMPLOYMENT_STATUSES)[number];
 
 export interface Employee {
@@ -19,6 +23,8 @@ export interface Employee {
   hireDate: IsoDate;
   terminationDate: IsoDate | null;
   currencyCode: string | null;
+  /** Rises by one on every save. Sent back with an update so a save made from an outdated copy is refused (VERSION_CONFLICT). Absent from APIs without record versions. */
+  version?: number;
 }
 
 export interface EmployeeListQuery {
@@ -47,9 +53,16 @@ export interface EmployeeChanges {
   hireDate?: IsoDate;
   terminationDate?: IsoDate | null;
   employmentStatus?: EmploymentStatus;
+  /** The version this edit started from; see the record's version. */
+  version?: number;
 }
 
-export const COMPONENT_TYPES = ["earning", "deduction", "employer_contribution", "employee_contribution"] as const;
+export const COMPONENT_TYPES = [
+  "earning",
+  "deduction",
+  "employer_contribution",
+  "employee_contribution",
+] as const;
 export type ComponentType = (typeof COMPONENT_TYPES)[number];
 
 export interface PayrollComponent {
@@ -146,8 +159,16 @@ export interface PayrollEmployeeResult {
   netPay: DecimalString | null;
   requiresReview: boolean;
   reviewReasons: string[];
-  lines: Array<{ code: string; name: string; type: string; amount: DecimalString; explanation?: string }>;
-  context: { employee: { employeeNumber: string; firstName: string; lastName: string } };
+  lines: Array<{
+    code: string;
+    name: string;
+    type: string;
+    amount: DecimalString;
+    explanation?: string;
+  }>;
+  context: {
+    employee: { employeeNumber: string; firstName: string; lastName: string };
+  };
 }
 
 export interface PayrollRunDetail {
@@ -191,7 +212,12 @@ export interface Payslip {
   periodEnd: IsoDate;
   paymentDate: IsoDate;
   status: string;
-  employee: { id: string; employeeNumber: string; firstName: string; lastName: string };
+  employee: {
+    id: string;
+    employeeNumber: string;
+    firstName: string;
+    lastName: string;
+  };
   grossEarnings: DecimalString;
   employeeDeductions: DecimalString;
   employeeContributions: DecimalString;
@@ -200,31 +226,66 @@ export interface Payslip {
   netPay: DecimalString | null;
   requiresReview: boolean;
   reviewReasons: string[];
-  lines: Array<{ code: string; name: string; type: string; amount: DecimalString }>;
+  lines: Array<{
+    code: string;
+    name: string;
+    type: string;
+    amount: DecimalString;
+  }>;
 }
 
 export interface PayrollApi {
   employees: {
     list(query: EmployeeListQuery): Promise<Result<Paged<Employee>>>;
     create(input: EmployeeInput): Promise<Result<Employee>>;
-    update(input: { id: string; changes: EmployeeChanges }): Promise<Result<Employee>>;
+    update(input: {
+      id: string;
+      changes: EmployeeChanges;
+    }): Promise<Result<Employee>>;
   };
   components: {
-    list(query: { onDate?: IsoDate; limit?: number; offset?: number }): Promise<Result<Paged<PayrollComponent>>>;
+    list(query: {
+      onDate?: IsoDate;
+      limit?: number;
+      offset?: number;
+    }): Promise<Result<Paged<PayrollComponent>>>;
     create(input: PayrollComponentInput): Promise<Result<{ id: string }>>;
   };
   assignments: {
-    list(query: { employeeId?: string; onDate?: IsoDate; limit?: number; offset?: number }): Promise<Result<Paged<PayrollAssignment>>>;
+    list(query: {
+      employeeId?: string;
+      onDate?: IsoDate;
+      limit?: number;
+      offset?: number;
+    }): Promise<Result<Paged<PayrollAssignment>>>;
     create(input: PayrollAssignmentInput): Promise<Result<{ id: string }>>;
-    end(input: { id: string; effectiveTo: IsoDate }): Promise<Result<{ id: string }>>;
+    end(input: {
+      id: string;
+      effectiveTo: IsoDate;
+    }): Promise<Result<{ id: string }>>;
   };
   runs: {
-    list(query: { status?: PayrollRunStatus; fromDate?: IsoDate; toDate?: IsoDate; limit?: number; offset?: number }): Promise<Result<Paged<PayrollRunSummary>>>;
+    list(query: {
+      status?: PayrollRunStatus;
+      fromDate?: IsoDate;
+      toDate?: IsoDate;
+      limit?: number;
+      offset?: number;
+    }): Promise<Result<Paged<PayrollRunSummary>>>;
     get(id: string): Promise<Result<PayrollRunDetail>>;
     create(input: PayrollRunInput): Promise<Result<{ id: string }>>;
     calculate(id: string): Promise<Result<{ id: string; status: string }>>;
-    approve(input: { id: string; reason: string }): Promise<Result<{ id: string; status: string }>>;
-    post(input: { id: string; postingDate: IsoDate }): Promise<Result<{ journalId: string }>>;
-    payslip(input: { runId: string; employeeId: string }): Promise<Result<Payslip>>;
+    approve(input: {
+      id: string;
+      reason: string;
+    }): Promise<Result<{ id: string; status: string }>>;
+    post(input: {
+      id: string;
+      postingDate: IsoDate;
+    }): Promise<Result<{ journalId: string }>>;
+    payslip(input: {
+      runId: string;
+      employeeId: string;
+    }): Promise<Result<Payslip>>;
   };
 }

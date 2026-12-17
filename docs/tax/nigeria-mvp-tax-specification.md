@@ -71,14 +71,14 @@ owner approval reference, and it is refused a second time.
 
 ## What is not implemented, and why
 
-| Not implemented | Reason | Classification |
-|---|---|---|
-| VAT on bills (input tax) | s.155 makes deduction depend on the purpose of the purchase and requires apportionment; neither fact exists in the data model | REQUIRES ACCOUNTANT CONFIRMATION |
-| VAT on direct expenses | no expense document type in the engine's applicability model, plus the input-tax question above | REQUIRES VERIFIED TAX SPECIFICATION |
-| Zero-rated / exempt treatments | classification of supplies cannot be determined deterministically here | REQUIRES VERIFIED TAX SPECIFICATION |
-| Withholding tax | not sourced; base, trigger, settlement and evidence semantics all undetermined | REQUIRES VERIFIED TAX SPECIFICATION |
-| Automatic applicability from registration status | the organization model holds no registration status or turnover | REQUIRES PROJECT OWNER CONFIRMATION |
-| Filing, remittance, deadlines | out of scope; nothing is claimed or shown | not implemented |
+| Not implemented                                  | Reason                                                                                                                        | Classification                      |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| VAT on bills (input tax)                         | s.155 makes deduction depend on the purpose of the purchase and requires apportionment; neither fact exists in the data model | REQUIRES ACCOUNTANT CONFIRMATION    |
+| VAT on direct expenses                           | no expense document type in the engine's applicability model, plus the input-tax question above                               | REQUIRES VERIFIED TAX SPECIFICATION |
+| Zero-rated / exempt treatments                   | classification of supplies cannot be determined deterministically here                                                        | REQUIRES VERIFIED TAX SPECIFICATION |
+| Withholding tax                                  | not sourced; base, trigger, settlement and evidence semantics all undetermined                                                | REQUIRES VERIFIED TAX SPECIFICATION |
+| Automatic applicability from registration status | the organization model holds no registration status or turnover                                                               | REQUIRES PROJECT OWNER CONFIRMATION |
+| Filing, remittance, deadlines                    | out of scope; nothing is claimed or shown                                                                                     | not implemented                     |
 
 ## Known gaps in the surrounding product
 

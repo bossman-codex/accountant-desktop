@@ -16,7 +16,13 @@ const MAX_COLUMNS = 50;
 function failure(code: string, message: string): Result<never> {
   return {
     ok: false,
-    error: { code, message, status: null, kind: "validation", isNetworkError: false },
+    error: {
+      code,
+      message,
+      status: null,
+      kind: "validation",
+      isNetworkError: false,
+    },
   };
 }
 
@@ -61,26 +67,39 @@ function formulaLike(value: string) {
 function asCellText(value: ExcelJS.CellValue): string {
   if (value === null || value === undefined) return "";
   if (typeof value === "string") return value;
-  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (typeof value === "number" || typeof value === "boolean")
+    return String(value);
   if (value instanceof Date) return value.toISOString();
   if ("formula" in value || "sharedFormula" in value)
     throw new Error("FORMULA_CELL");
-  if ("richText" in value) return value.richText.map((part) => part.text).join("");
+  if ("richText" in value)
+    return value.richText.map((part) => part.text).join("");
   if ("text" in value && typeof value.text === "string") return value.text;
   if ("error" in value) throw new Error("ERROR_CELL");
   throw new Error("UNSUPPORTED_CELL");
 }
 
-function toImport(fileName: string, matrix: string[][]): ParsedProductServiceImport {
-  while (matrix.length && matrix[matrix.length - 1]?.every((cell) => cell.trim() === "")) matrix.pop();
+function toImport(
+  fileName: string,
+  matrix: string[][],
+): ParsedProductServiceImport {
+  while (
+    matrix.length &&
+    matrix[matrix.length - 1]?.every((cell) => cell.trim() === "")
+  )
+    matrix.pop();
   if (!matrix.length) throw new Error("EMPTY_FILE");
   const rawHeaders = matrix[0] ?? [];
-  if (!rawHeaders.length || rawHeaders.length > MAX_COLUMNS) throw new Error("COLUMN_LIMIT");
+  if (!rawHeaders.length || rawHeaders.length > MAX_COLUMNS)
+    throw new Error("COLUMN_LIMIT");
   const headers = rawHeaders.map((header) => header.trim());
   if (headers.some((header) => !header)) throw new Error("EMPTY_HEADER");
   const normalized = headers.map((header) => header.toLowerCase());
-  if (new Set(normalized).size !== normalized.length) throw new Error("DUPLICATE_HEADER");
-  const dataRows = matrix.slice(1).filter((row) => row.some((cell) => cell.trim() !== ""));
+  if (new Set(normalized).size !== normalized.length)
+    throw new Error("DUPLICATE_HEADER");
+  const dataRows = matrix
+    .slice(1)
+    .filter((row) => row.some((cell) => cell.trim() !== ""));
   if (!dataRows.length) throw new Error("NO_DATA_ROWS");
   if (dataRows.length > MAX_ROWS) throw new Error("ROW_LIMIT");
   const rows = dataRows.map((values) => {
@@ -103,8 +122,13 @@ async function readXlsx(buffer: Buffer, fileName: string) {
   await workbook.xlsx.load(Uint8Array.from(buffer).buffer);
   const sheet = workbook.worksheets[0];
   if (!sheet) throw new Error("EMPTY_FILE");
-  if (sheet.actualRowCount > MAX_ROWS + 1 || sheet.actualColumnCount > MAX_COLUMNS)
-    throw new Error(sheet.actualRowCount > MAX_ROWS + 1 ? "ROW_LIMIT" : "COLUMN_LIMIT");
+  if (
+    sheet.actualRowCount > MAX_ROWS + 1 ||
+    sheet.actualColumnCount > MAX_COLUMNS
+  )
+    throw new Error(
+      sheet.actualRowCount > MAX_ROWS + 1 ? "ROW_LIMIT" : "COLUMN_LIMIT",
+    );
   const matrix: string[][] = [];
   sheet.eachRow({ includeEmpty: true }, (row) => {
     const values: string[] = [];
@@ -123,44 +147,70 @@ export async function parseProductServiceImportContents(
 ) {
   if (extension === ".xlsx" && (buffer[0] !== 0x50 || buffer[1] !== 0x4b))
     throw new Error("INVALID_XLSX");
-  if (extension === ".csv" && buffer.includes(0)) throw new Error("INVALID_CSV");
+  if (extension === ".csv" && buffer.includes(0))
+    throw new Error("INVALID_CSV");
   return extension === ".xlsx"
     ? readXlsx(buffer, fileName)
-    : toImport(fileName, csvRows(buffer.toString("utf8").replace(/^\uFEFF/, "")));
+    : toImport(
+        fileName,
+        csvRows(buffer.toString("utf8").replace(/^\uFEFF/, "")),
+      );
 }
 
 function safeMessage(code: string) {
   switch (code) {
-    case "FORMULA_CELL": return "Formula cells are not accepted. Replace formulas with their plain text or numeric values.";
-    case "ROW_LIMIT": return `Import files may contain no more than ${MAX_ROWS} data rows.`;
-    case "COLUMN_LIMIT": return `Import files may contain no more than ${MAX_COLUMNS} columns.`;
-    case "EMPTY_HEADER": return "Every import column must have a header.";
-    case "DUPLICATE_HEADER": return "Import column headers must be unique.";
-    case "NO_DATA_ROWS": return "The import file has headers but no data rows.";
-    case "EMPTY_FILE": return "The selected import file is empty.";
-    case "UNCLOSED_QUOTE": return "The CSV file contains an unclosed quoted value.";
-    case "ERROR_CELL": return "Spreadsheet error cells are not accepted.";
-    default: return "The selected file could not be read as a Products & Services import.";
+    case "FORMULA_CELL":
+      return "Formula cells are not accepted. Replace formulas with their plain text or numeric values.";
+    case "ROW_LIMIT":
+      return `Import files may contain no more than ${MAX_ROWS} data rows.`;
+    case "COLUMN_LIMIT":
+      return `Import files may contain no more than ${MAX_COLUMNS} columns.`;
+    case "EMPTY_HEADER":
+      return "Every import column must have a header.";
+    case "DUPLICATE_HEADER":
+      return "Import column headers must be unique.";
+    case "NO_DATA_ROWS":
+      return "The import file has headers but no data rows.";
+    case "EMPTY_FILE":
+      return "The selected import file is empty.";
+    case "UNCLOSED_QUOTE":
+      return "The CSV file contains an unclosed quoted value.";
+    case "ERROR_CELL":
+      return "Spreadsheet error cells are not accepted.";
+    default:
+      return "The selected file could not be read as a Products & Services import.";
   }
 }
 
-export async function chooseProductServiceImportFile(): Promise<Result<ParsedProductServiceImport | null>> {
+export async function chooseProductServiceImportFile(): Promise<
+  Result<ParsedProductServiceImport | null>
+> {
   try {
-    const testPath = !process.env.DESKTOP_PRODUCT_IMPORT_FILE ? null : process.env.DESKTOP_PRODUCT_IMPORT_FILE;
-    const selected = testPath && isAbsolute(testPath)
-      ? testPath
-      : (await dialog.showOpenDialog({
-          title: "Import Products & Services",
-          properties: ["openFile"],
-          filters: [{ name: "CSV or Excel workbook", extensions: ["csv", "xlsx"] }],
-        })).filePaths[0];
+    const testPath = !process.env.DESKTOP_PRODUCT_IMPORT_FILE
+      ? null
+      : process.env.DESKTOP_PRODUCT_IMPORT_FILE;
+    const selected =
+      testPath && isAbsolute(testPath)
+        ? testPath
+        : (
+            await dialog.showOpenDialog({
+              title: "Import Products & Services",
+              properties: ["openFile"],
+              filters: [
+                { name: "CSV or Excel workbook", extensions: ["csv", "xlsx"] },
+              ],
+            })
+          ).filePaths[0];
     if (!selected) return { ok: true, data: null };
     const extension = extname(selected).toLowerCase();
     if (extension !== ".csv" && extension !== ".xlsx")
       return failure("IMPORT_FILE_TYPE", "Choose a CSV or XLSX file.");
     const info = await stat(selected);
     if (info.size > MAX_BYTES)
-      return failure("IMPORT_FILE_TOO_LARGE", "Import files may be no larger than 5 MB.");
+      return failure(
+        "IMPORT_FILE_TOO_LARGE",
+        "Import files may be no larger than 5 MB.",
+      );
     const buffer = await readFile(selected);
     const parsed = await parseProductServiceImportContents(
       extension,
@@ -176,25 +226,37 @@ export async function chooseProductServiceImportFile(): Promise<Result<ParsedPro
 
 const csvCell = (value: string) => `"${value.replaceAll('"', '""')}"`;
 const TEMPLATE = [
-  PRODUCT_SERVICE_IMPORT_COLUMNS.map((column) => csvCell(column.label)).join(","),
+  PRODUCT_SERVICE_IMPORT_COLUMNS.map((column) => csvCell(column.label)).join(
+    ",",
+  ),
   ...PRODUCT_SERVICE_IMPORT_EXAMPLES.map((row) => row.map(csvCell).join(",")),
 ].join("\r\n");
 
-export async function saveProductServiceImportTemplate(): Promise<Result<{ saved: boolean; fileName: string }>> {
+export async function saveProductServiceImportTemplate(): Promise<
+  Result<{ saved: boolean; fileName: string }>
+> {
   const fileName = "products-services-import-template.csv";
   try {
-    const testPath = !process.env.DESKTOP_PRODUCT_TEMPLATE_PATH ? null : process.env.DESKTOP_PRODUCT_TEMPLATE_PATH;
-    const chosen = testPath && isAbsolute(testPath)
-      ? testPath
-      : (await dialog.showSaveDialog({
-          title: "Save import template",
-          defaultPath: fileName,
-          filters: [{ name: "CSV file", extensions: ["csv"] }],
-        })).filePath;
+    const testPath = !process.env.DESKTOP_PRODUCT_TEMPLATE_PATH
+      ? null
+      : process.env.DESKTOP_PRODUCT_TEMPLATE_PATH;
+    const chosen =
+      testPath && isAbsolute(testPath)
+        ? testPath
+        : (
+            await dialog.showSaveDialog({
+              title: "Save import template",
+              defaultPath: fileName,
+              filters: [{ name: "CSV file", extensions: ["csv"] }],
+            })
+          ).filePath;
     if (!chosen) return { ok: true, data: { saved: false, fileName } };
     await writeFile(chosen, TEMPLATE, { encoding: "utf8", flag: "w" });
     return { ok: true, data: { saved: true, fileName: basename(chosen) } };
   } catch {
-    return failure("IMPORT_TEMPLATE_SAVE_FAILED", "The import template could not be saved.");
+    return failure(
+      "IMPORT_TEMPLATE_SAVE_FAILED",
+      "The import template could not be saved.",
+    );
   }
 }

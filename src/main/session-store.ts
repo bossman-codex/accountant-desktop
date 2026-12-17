@@ -1,4 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 
 /** Subset of Electron's safeStorage used here, so tests can substitute one. */
@@ -44,10 +50,13 @@ export class SessionStore {
   }
 
   write(token: string): void {
-    if (!TOKEN_PATTERN.test(token)) throw new Error("Refusing to store a malformed session token.");
+    if (!TOKEN_PATTERN.test(token))
+      throw new Error("Refusing to store a malformed session token.");
     if (!this.persistent) return;
     mkdirSync(dirname(this.file), { recursive: true });
-    writeFileSync(this.file, this.encryption.encryptString(token), { mode: 0o600 });
+    writeFileSync(this.file, this.encryption.encryptString(token), {
+      mode: 0o600,
+    });
   }
 
   clear(): void {

@@ -12,13 +12,17 @@ const { launch } = require("./lab-tour-electron.cjs");
 const apiRoot = path.resolve(__dirname, "../../accountant-api/api");
 const { Pool } = require(path.join(apiRoot, "node_modules/pg"));
 const argon2 = require(path.join(apiRoot, "node_modules/argon2"));
-const { seedStarterChart } = require(path.join(apiRoot, "dist/src/modules/accounts/starter-chart.js"));
+const { seedStarterChart } = require(
+  path.join(apiRoot, "dist/src/modules/accounts/starter-chart.js"),
+);
 const API = "http://127.0.0.1:3000/api/v1";
 const runId = randomUUID();
 const companyName = `Default first ${runId.slice(0, 8)}`;
 const email = `default-chart-${runId}@example.test`;
 const password = "Fictional default chart verification password!";
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), "accountant-default-chart-"));
+const profile = fs.mkdtempSync(
+  path.join(os.tmpdir(), "accountant-default-chart-"),
+);
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function waitFor(app, expression, label, tries = 180) {
@@ -26,7 +30,9 @@ async function waitFor(app, expression, label, tries = 180) {
     if (await app.evaluate(expression)) return;
     await pause(100);
   }
-  throw new Error(`Timed out waiting for ${label}\n${(await app.evaluate("document.body.innerText")).slice(0, 1600)}`);
+  throw new Error(
+    `Timed out waiting for ${label}\n${(await app.evaluate("document.body.innerText")).slice(0, 1600)}`,
+  );
 }
 
 async function setField(app, labelText, value, scope = "document") {
@@ -70,8 +76,14 @@ async function prepare(pool) {
       "INSERT INTO organizations(id,name,country_code,currency_code) VALUES($1,$2,'NG','NGN')",
       [organizationId, companyName],
     );
-    await client.query("INSERT INTO organization_members(organization_id,user_id,role) VALUES($1,$2,'owner')", [organizationId, userId]);
-    await client.query("INSERT INTO organization_privacy_settings(organization_id) VALUES($1)", [organizationId]);
+    await client.query(
+      "INSERT INTO organization_members(organization_id,user_id,role) VALUES($1,$2,'owner')",
+      [organizationId, userId],
+    );
+    await client.query(
+      "INSERT INTO organization_privacy_settings(organization_id) VALUES($1)",
+      [organizationId],
+    );
     const seeded = await seedStarterChart(client, organizationId);
     assert.equal(seeded.status, "created");
     await client.query("COMMIT");
@@ -87,11 +99,26 @@ async function prepare(pool) {
 async function deleteOrganization(pool, organizationId, userId) {
   if (!organizationId) return;
   const tables = [
-    "payment_allocations", "payments", "expenses", "invoice_lines", "bill_lines",
-    "invoices", "bills", "journal_lines", "journal_entries", "bank_accounts",
-    "customers", "suppliers", "accounting_periods", "organization_accounting_settings",
-    "organization_chart_seed_versions", "accounts", "organization_privacy_settings",
-    "organization_invitations", "organization_members", "audit_logs",
+    "payment_allocations",
+    "payments",
+    "expenses",
+    "invoice_lines",
+    "bill_lines",
+    "invoices",
+    "bills",
+    "journal_lines",
+    "journal_entries",
+    "bank_accounts",
+    "customers",
+    "suppliers",
+    "accounting_periods",
+    "organization_accounting_settings",
+    "organization_chart_seed_versions",
+    "accounts",
+    "organization_privacy_settings",
+    "organization_invitations",
+    "organization_members",
+    "audit_logs",
   ];
   const client = await pool.connect();
   try {
@@ -101,10 +128,16 @@ async function deleteOrganization(pool, organizationId, userId) {
     // transaction and every delete is scoped to the generated organization/user.
     await client.query("SET LOCAL session_replication_role = replica");
     for (const table of tables)
-      await client.query(`DELETE FROM ${table} WHERE organization_id=$1`, [organizationId]);
-    await client.query("DELETE FROM organizations WHERE id=$1", [organizationId]);
+      await client.query(`DELETE FROM ${table} WHERE organization_id=$1`, [
+        organizationId,
+      ]);
+    await client.query("DELETE FROM organizations WHERE id=$1", [
+      organizationId,
+    ]);
     if (userId) {
-      await client.query("DELETE FROM auth_sessions WHERE user_id=$1", [userId]);
+      await client.query("DELETE FROM auth_sessions WHERE user_id=$1", [
+        userId,
+      ]);
       await client.query("DELETE FROM audit_logs WHERE user_id=$1", [userId]);
       await client.query("DELETE FROM users WHERE id=$1", [userId]);
     }
@@ -127,37 +160,57 @@ async function cleanupStale(pool) {
        WHERE o.name LIKE 'Default first %'`,
     )
   ).rows;
-  for (const row of rows) await deleteOrganization(pool, row.organization_id, row.user_id);
+  for (const row of rows)
+    await deleteOrganization(pool, row.organization_id, row.user_id);
 }
 
 async function openChart(app) {
   await app.evaluate("location.hash='#/accounts'");
-  await waitFor(app, "!!document.querySelector('table[role=grid]') && !document.querySelector('.loading')", "starter chart");
+  await waitFor(
+    app,
+    "!!document.querySelector('table[role=grid]') && !document.querySelector('.loading')",
+    "starter chart",
+  );
 }
 
 async function assertTab(app, tab, names) {
   await app.click("[role=tab]", tab);
   await waitFor(app, "!document.querySelector('.loading')", `${tab} accounts`);
   const text = await app.text("table[role=grid]");
-  for (const name of names) assert(text.includes(name), `${tab} should include ${name}`);
+  for (const name of names)
+    assert(text.includes(name), `${tab} should include ${name}`);
 }
 
 async function createCustom(app, tab, name, type) {
   await app.click("[role=tab]", tab);
   await app.click("button", "New account");
-  await waitFor(app, "!!document.querySelector('[role=dialog]')", `new ${tab} account`);
+  await waitFor(
+    app,
+    "!!document.querySelector('[role=dialog]')",
+    `new ${tab} account`,
+  );
   const expectedClass = tab === "Revenue" ? "revenue" : "expense";
   assert.equal(
-    await app.evaluate("[...document.querySelectorAll('[role=dialog] label')].find((label) => label.textContent.replace('*','').trim()==='Category')?.control?.value"),
+    await app.evaluate(
+      "[...document.querySelectorAll('[role=dialog] label')].find((label) => label.textContent.replace('*','').trim()==='Category')?.control?.value",
+    ),
     expectedClass,
   );
   await setField(app, "Account name", name, "[role=dialog]");
   await select(app, "Type", type);
   await app.click("[role=dialog] button[type=submit]");
-  await waitFor(app, `document.querySelector('main h1')?.textContent === ${JSON.stringify(name)}`, `${name} detail`);
+  await waitFor(
+    app,
+    `document.querySelector('main h1')?.textContent === ${JSON.stringify(name)}`,
+    `${name} detail`,
+  );
   await openChart(app);
   await app.click("[role=tab]", tab);
-  await waitFor(app, `document.body.innerText.includes(${JSON.stringify(name)})`, `${name} in ${tab}`);
+  await waitFor(
+    app,
+    `document.body.innerText.includes(${JSON.stringify(name)})`,
+    `${name} in ${tab}`,
+  );
 }
 
 async function transactThroughBridge(app) {
@@ -229,13 +282,21 @@ async function launchSignedIn(first) {
     await setField(app, "Password", password);
     await app.key("Enter");
   }
-  await waitFor(app, "!!document.querySelector('nav[aria-label=Primary]')", first ? "signed in" : "restored session");
+  await waitFor(
+    app,
+    "!!document.querySelector('nav[aria-label=Primary]')",
+    first ? "signed in" : "restored session",
+  );
   return app;
 }
 
 (async () => {
   assert(process.env.DATABASE_URL, "DATABASE_URL is required");
-  assert.equal((await fetch(`${API}/health`)).status, 200, "live API must be healthy");
+  assert.equal(
+    (await fetch(`${API}/health`)).status,
+    200,
+    "live API must be healthy",
+  );
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   let context;
   let app;
@@ -244,18 +305,71 @@ async function launchSignedIn(first) {
     context = await prepare(pool);
     app = await launchSignedIn(true);
     await openChart(app);
-    assert.equal(await app.evaluate("document.body.innerText.includes('Your Chart of Accounts is empty')"), false);
-    assert.equal(await app.evaluate("document.body.innerText.includes('1000')"), false);
-    await assertTab(app, "Assets", ["Cash", "Main Bank", "Accounts Receivable", "Inventory", "Prepaid Expenses", "Property & Equipment", "Accumulated Depreciation"]);
-    await assertTab(app, "Liabilities", ["Accounts Payable", "Tax Payable", "Accrued Expenses", "Loans Payable"]);
-    await assertTab(app, "Equity", ["Owner's Capital", "Retained Earnings", "Current Period Earnings"]);
-    await assertTab(app, "Revenue", ["Sales Revenue", "Service Revenue", "Other Income"]);
-    await assertTab(app, "Expenses", ["Cost of Goods Sold", "Rent", "Utilities", "Advertising & Marketing", "Professional Fees", "Transport", "Bank Charges", "Software Subscriptions", "Insurance"]);
-    await createCustom(app, "Revenue", `Consulting Revenue ${runId.slice(0, 4)}`, "service_revenue");
-    await createCustom(app, "Expenses", `Hosting ${runId.slice(0, 4)}`, "operating_expense");
+    assert.equal(
+      await app.evaluate(
+        "document.body.innerText.includes('Your Chart of Accounts is empty')",
+      ),
+      false,
+    );
+    assert.equal(
+      await app.evaluate("document.body.innerText.includes('1000')"),
+      false,
+    );
+    await assertTab(app, "Assets", [
+      "Cash",
+      "Main Bank",
+      "Accounts Receivable",
+      "Inventory",
+      "Prepaid Expenses",
+      "Property & Equipment",
+      "Accumulated Depreciation",
+    ]);
+    await assertTab(app, "Liabilities", [
+      "Accounts Payable",
+      "Tax Payable",
+      "Accrued Expenses",
+      "Loans Payable",
+    ]);
+    await assertTab(app, "Equity", [
+      "Owner's Capital",
+      "Retained Earnings",
+      "Current Period Earnings",
+    ]);
+    await assertTab(app, "Revenue", [
+      "Sales Revenue",
+      "Service Revenue",
+      "Other Income",
+    ]);
+    await assertTab(app, "Expenses", [
+      "Cost of Goods Sold",
+      "Rent",
+      "Utilities",
+      "Advertising & Marketing",
+      "Professional Fees",
+      "Transport",
+      "Bank Charges",
+      "Software Subscriptions",
+      "Insurance",
+    ]);
+    await createCustom(
+      app,
+      "Revenue",
+      `Consulting Revenue ${runId.slice(0, 4)}`,
+      "service_revenue",
+    );
+    await createCustom(
+      app,
+      "Expenses",
+      `Hosting ${runId.slice(0, 4)}`,
+      "operating_expense",
+    );
     const result = await transactThroughBridge(app);
     assert.equal(result.accountCount, 29);
-    assert.deepEqual(result.profitLoss, { revenue: "100.0000", expense: "50.0000", netProfit: "50.0000" });
+    assert.deepEqual(result.profitLoss, {
+      revenue: "100.0000",
+      expense: "50.0000",
+      netProfit: "50.0000",
+    });
     assert.equal(result.unclosedEarnings, "50.0000");
     assert.equal(result.trialBalanced, true);
     assert(result.ledgerRows >= 10);
@@ -264,11 +378,21 @@ async function launchSignedIn(first) {
     await app.close();
     app = await launchSignedIn(false);
     await openChart(app);
-    await assertTab(app, "Revenue", ["Sales Revenue", "Service Revenue", "Other Income", `Consulting Revenue ${runId.slice(0, 4)}`]);
+    await assertTab(app, "Revenue", [
+      "Sales Revenue",
+      "Service Revenue",
+      "Other Income",
+      `Consulting Revenue ${runId.slice(0, 4)}`,
+    ]);
     assert.deepEqual(app.problems(), []);
     fs.mkdirSync(".artifacts", { recursive: true });
-    fs.writeFileSync(".artifacts/default-chart-first-use.json", JSON.stringify(result, null, 2));
-    console.log("Default-first Electron acceptance passed against API :3000 and database accountant; restart persistence confirmed.");
+    fs.writeFileSync(
+      ".artifacts/default-chart-first-use.json",
+      JSON.stringify(result, null, 2),
+    );
+    console.log(
+      "Default-first Electron acceptance passed against API :3000 and database accountant; restart persistence confirmed.",
+    );
   } finally {
     if (app) await app.close().catch(() => {});
     await deleteOrganization(pool, context?.organizationId, context?.userId);

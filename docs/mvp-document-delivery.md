@@ -75,14 +75,14 @@ without sending anything to a real person; in production, sending refuses with
 `EMAIL_NOT_CONFIGURED` until a provider is configured through the environment.
 
 "Sent" means the provider accepted the message. The product never claims
-*delivered*, *read* or *opened*, because no provider reports those.
+_delivered_, _read_ or _opened_, because no provider reports those.
 
 ## Delivery changes nothing
 
 Print, download and send post nothing, allocate nothing, create no journal and
 change no status, balance, tax or report. A provider failure is reported as
-*"The document could not be emailed. Nothing in the books has changed, and you
-can try again."* — and the provider's own message, which may name an endpoint or
+_"The document could not be emailed. Nothing in the books has changed, and you
+can try again."_ — and the provider's own message, which may name an endpoint or
 a credential, is never shown.
 
 A draft invoice may be previewed, printed and downloaded, watermarked **DRAFT**,
@@ -106,7 +106,7 @@ alike. No credential and no document content is stored.
 
 Invoice detail carries **Print**, **Download PDF** and **Send** beside the
 state-appropriate primary action. A receipt is reached where its payment is
-already shown: the invoice's *Payments applied* table lists the receipt number
+already shown: the invoice's _Payments applied_ table lists the receipt number
 with the same three actions.
 
 ## Known limitations

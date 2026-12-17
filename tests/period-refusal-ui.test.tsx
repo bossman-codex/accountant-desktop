@@ -53,26 +53,34 @@ describe("accounting period refusal guidance", () => {
   it("recognises period refusals and leaves other failures alone", () => {
     expect(isPeriodRefusal(MISSING)).toBe(true);
     expect(isPeriodRefusal(CLOSED)).toBe(true);
-    expect(isPeriodRefusal({ code: "ACCOUNTING_SETTINGS_REQUIRED", message: "x" })).toBe(false);
+    expect(
+      isPeriodRefusal({ code: "ACCOUNTING_SETTINGS_REQUIRED", message: "x" }),
+    ).toBe(false);
     expect(isPeriodRefusal(null)).toBe(false);
   });
 
   it("explains a missing period, names the date, and offers the way to fix it", async () => {
     await show(MISSING, MANAGER);
     expect(screen.getByText(/cannot be issued yet/i)).toBeTruthy();
-    expect(screen.getByText(/no open accounting period covering its invoice date/i)).toBeTruthy();
+    expect(
+      screen.getByText(/no open accounting period covering its invoice date/i),
+    ).toBeTruthy();
     // The date is shown in business format, not ISO.
     // Business date formatting, not the ISO value the service sent.
     expect(screen.getByText(shortDate("2026-09-28"))).toBeTruthy();
     expect(document.body.textContent).not.toContain("2026-09-28");
-    expect(screen.getByRole("button", { name: "Go to accounting periods" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Go to accounting periods" }),
+    ).toBeTruthy();
     // There is no period to name, so none is claimed.
     expect(screen.queryByText("Period")).toBeNull();
   });
 
   it("distinguishes a closed period, and shows which one and what state it is in", async () => {
     await show(CLOSED, MANAGER);
-    expect(screen.getByText(/falls inside a closed accounting period/i)).toBeTruthy();
+    expect(
+      screen.getByText(/falls inside a closed accounting period/i),
+    ).toBeTruthy();
     expect(
       screen.getByText(
         `September 2026 (${shortDate("2026-09-01")} to ${shortDate("2026-09-30")})`,
@@ -80,7 +88,9 @@ describe("accounting period refusal guidance", () => {
     ).toBeTruthy();
     expect(screen.getByText("Closed")).toBeTruthy();
     // Different wording from the missing-period case: not the same generic error.
-    expect(screen.queryByText(/no open accounting period covering/i)).toBeNull();
+    expect(
+      screen.queryByText(/no open accounting period covering/i),
+    ).toBeNull();
   });
 
   it("never tells a user to open a period they have no permission to manage", async () => {
@@ -88,7 +98,9 @@ describe("accounting period refusal guidance", () => {
     expect(
       screen.getByText(/ask someone who can manage accounting periods/i),
     ).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Go to accounting periods" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Go to accounting periods" }),
+    ).toBeNull();
     // The one thing they can do themselves is still offered.
     expect(screen.getByText(/change the invoice date/i)).toBeTruthy();
   });

@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import { fileURLToPath } from "node:url";
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
@@ -13,7 +14,7 @@ export default defineConfig({
   base: "./",
   publicDir: false,
   cacheDir: root + "node_modules/.vite",
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   build: {
     outDir: root + "dist/renderer",
     emptyOutDir: true,

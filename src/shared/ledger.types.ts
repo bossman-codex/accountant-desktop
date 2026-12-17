@@ -35,7 +35,13 @@ export interface PostedRef {
 }
 
 // ---- Journals ---------------------------------------------------------------
-export const JOURNAL_STATUSES = ["draft", "approved", "posted", "voided", "reversed"] as const;
+export const JOURNAL_STATUSES = [
+  "draft",
+  "approved",
+  "posted",
+  "voided",
+  "reversed",
+] as const;
 export type JournalStatus = (typeof JOURNAL_STATUSES)[number];
 
 export interface JournalSummary {
@@ -51,6 +57,7 @@ export interface JournalSummary {
   reversalOfId: string | null;
   totalDebit: DecimalString;
   totalCredit: DecimalString;
+  branchId: string | null;
 }
 
 export interface JournalLine {
@@ -69,6 +76,7 @@ export interface JournalDetail extends JournalSummary {
 }
 
 export interface JournalListQuery {
+  branchId?: string;
   status?: JournalStatus;
   sourceType?: string;
   fromDate?: IsoDate;
@@ -80,6 +88,7 @@ export interface JournalListQuery {
 
 /** One voucher typed into the journal register. */
 export interface JournalVoucherInput {
+  branchId?: string;
   transactionDate: IsoDate;
   postingDate: IsoDate;
   description: string;
@@ -94,7 +103,14 @@ export interface JournalVoucherInput {
 
 // ---- Invoices and bills -----------------------------------------------------
 export type TradeKind = "invoice" | "bill";
-export const TRADE_STATUSES = ["draft", "approved", "posted", "partially_paid", "paid", "voided"] as const;
+export const TRADE_STATUSES = [
+  "draft",
+  "approved",
+  "posted",
+  "partially_paid",
+  "paid",
+  "voided",
+] as const;
 export type TradeStatus = (typeof TRADE_STATUSES)[number];
 
 export interface TradeDocumentSummary {
@@ -110,9 +126,13 @@ export interface TradeDocumentSummary {
   amountPaid: DecimalString;
   balanceDue: DecimalString;
   journalId: string | null;
+  branchId: string;
+  branchName: string;
+  approvalStatus: string;
 }
 
 export interface TradeDocumentDetail extends TradeDocumentSummary {
+  approvalRequired: boolean;
   currencyCode: string;
   subtotal: DecimalString;
   taxTotal: DecimalString;
@@ -147,6 +167,7 @@ export interface TradeDocumentDetail extends TradeDocumentSummary {
 }
 
 export interface TradeListQuery {
+  branchId?: string;
   status?: TradeStatus;
   partyId?: string;
   search?: string;
@@ -158,6 +179,7 @@ export interface TradeListQuery {
 
 /** One invoice or bill typed into the sales or purchases register. */
 export interface TradeDocumentInput {
+  branchId?: string;
   partyId: string;
   documentDate: IsoDate;
   dueDate: IsoDate;
@@ -215,7 +237,12 @@ export type PaymentKind = "customer_receipt" | "supplier_payment";
 
 /** How the money changed hands outside this application. Metadata only: it
  * never decides the ledger account, which comes from the bank account. */
-export const PAYMENT_METHODS = ["bank_transfer", "cash", "cheque", "other"] as const;
+export const PAYMENT_METHODS = [
+  "bank_transfer",
+  "cash",
+  "cheque",
+  "other",
+] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 export interface PaymentSummary {
@@ -230,9 +257,13 @@ export interface PaymentSummary {
   partyName: string | null;
   partyId: string | null;
   bankAccountName: string | null;
+  branchId: string;
+  branchName: string;
+  approvalStatus: string;
 }
 
 export interface PaymentInput {
+  branchId?: string;
   kind: PaymentKind;
   partyId: string;
   paymentDate: IsoDate;
@@ -254,9 +285,13 @@ export interface ExpenseSummary {
   expenseAccountCode: string;
   expenseAccountName: string;
   bankAccountName: string | null;
+  branchId: string;
+  branchName: string;
+  approvalStatus: string;
 }
 
 export interface ExpenseInput {
+  branchId?: string;
   expenseDate: IsoDate;
   supplierId?: string | null;
   expenseAccountId: string;
@@ -270,18 +305,35 @@ export interface ExpenseInput {
 
 export interface RecordedRef {
   id: string;
-  journalId: string;
+  journalId: string | null;
 }
 
 // ---- Reports ----------------------------------------------------------------
-export type ReportRequest =
-  | { report: "trial-balance"; asOfDate: IsoDate; includeZeroBalances?: boolean }
+export type ReportRequest = (
+  | {
+      report: "trial-balance";
+      asOfDate: IsoDate;
+      includeZeroBalances?: boolean;
+    }
   | { report: "balance-sheet"; asOfDate: IsoDate }
   | { report: "profit-loss"; fromDate: IsoDate; toDate: IsoDate }
-  | { report: "general-ledger"; fromDate: IsoDate; toDate: IsoDate; accountId?: string; limit?: number; offset?: number }
+  | {
+      report: "general-ledger";
+      fromDate: IsoDate;
+      toDate: IsoDate;
+      accountId?: string;
+      limit?: number;
+      offset?: number;
+    }
   | { report: "receivables-ageing" | "payables-ageing"; asOfDate: IsoDate }
-  | { report: "customer-statement" | "supplier-statement"; partyId: string; fromDate: IsoDate; toDate: IsoDate }
-  | { report: "tax-liabilities"; asOfDate: IsoDate };
+  | {
+      report: "customer-statement" | "supplier-statement";
+      partyId: string;
+      fromDate: IsoDate;
+      toDate: IsoDate;
+    }
+  | { report: "tax-liabilities"; asOfDate: IsoDate }
+) & { branchId?: string };
 
 export type ReportName = ReportRequest["report"];
 
@@ -310,12 +362,21 @@ export interface BalanceRow {
 
 export interface TrialBalanceData {
   accounts: BalanceRow[];
-  totals: { totalDebit: DecimalString; totalCredit: DecimalString; difference: DecimalString; isBalanced: boolean };
+  totals: {
+    totalDebit: DecimalString;
+    totalCredit: DecimalString;
+    difference: DecimalString;
+    isBalanced: boolean;
+  };
 }
 
 export interface ProfitLossData {
   accounts: BalanceRow[];
-  totals: { revenue: DecimalString; expense: DecimalString; netProfit: DecimalString };
+  totals: {
+    revenue: DecimalString;
+    expense: DecimalString;
+    netProfit: DecimalString;
+  };
 }
 
 export interface BalanceSheetData {
@@ -376,21 +437,42 @@ export interface AgeingData {
     bucket: number;
     requiresReview: boolean;
   }>;
-  byParty: Array<{ partyId: string; partyName: string; supportedOutstanding: DecimalString; unresolvedCount: number }>;
+  byParty: Array<{
+    partyId: string;
+    partyName: string;
+    supportedOutstanding: DecimalString;
+    unresolvedCount: number;
+  }>;
   byBucket: Array<{ bucket: number; amount: DecimalString }>;
   buckets: Array<{ index: number; label: string }>;
   supportedOutstanding: DecimalString;
   totalRows: number;
-  reconciliation: { subledgerTotal: DecimalString; ledgerBalance: DecimalString; difference: DecimalString; isReconciled: boolean };
+  reconciliation: {
+    subledgerTotal: DecimalString;
+    ledgerBalance: DecimalString;
+    difference: DecimalString;
+    isReconciled: boolean;
+  };
 }
 
 export interface StatementData {
   rows: LedgerRow[];
-  totals: { openingBalance: DecimalString; debits: DecimalString; credits: DecimalString; closingBalance: DecimalString };
+  totals: {
+    openingBalance: DecimalString;
+    debits: DecimalString;
+    credits: DecimalString;
+    closingBalance: DecimalString;
+  };
 }
 
 export interface TaxLiabilityData {
-  reconciliation: Array<{ accountId: string; subledgerTotal: DecimalString; ledgerBalance: DecimalString; difference: DecimalString; isReconciled: boolean }>;
+  reconciliation: Array<{
+    accountId: string;
+    subledgerTotal: DecimalString;
+    ledgerBalance: DecimalString;
+    difference: DecimalString;
+    isReconciled: boolean;
+  }>;
   limitations: string[];
 }
 
@@ -399,23 +481,52 @@ export interface LedgerApi {
   journals: {
     list(query: JournalListQuery): Promise<Result<Paged<JournalSummary>>>;
     get(id: string): Promise<Result<JournalDetail>>;
-    createBatch(vouchers: JournalVoucherInput[]): Promise<Result<BatchResult<{ id: string }>>>;
+    createBatch(
+      vouchers: JournalVoucherInput[],
+    ): Promise<Result<BatchResult<{ id: string }>>>;
     postBatch(ids: string[]): Promise<Result<BatchResult<PostedRef>>>;
     voidDraft(id: string): Promise<Result<{ id: string; status: "voided" }>>;
-    reverse(input: { id: string; postingDate: IsoDate; reason: string }): Promise<Result<{ journalId: string }>>;
+    reverse(input: {
+      id: string;
+      postingDate: IsoDate;
+      reason: string;
+    }): Promise<Result<{ journalId: string }>>;
   };
   documents: {
-    list(input: { kind: TradeKind; query: TradeListQuery }): Promise<Result<Paged<TradeDocumentSummary>>>;
-    get(input: { kind: TradeKind; id: string }): Promise<Result<TradeDocumentDetail>>;
-    createBatch(input: { kind: TradeKind; documents: TradeDocumentInput[] }): Promise<Result<BatchResult<CreatedDocumentRef>>>;
-    postBatch(input: { kind: TradeKind; ids: string[] }): Promise<Result<BatchResult<PostedRef>>>;
-    voidDraft(input: { kind: TradeKind; id: string }): Promise<Result<{ id: string; status: "voided" }>>;
-    open(input: { kind: TradeKind; partyId: string }): Promise<Result<OpenDocument[]>>;
-    taxOptions(input: { kind: TradeKind; onDate: IsoDate }): Promise<Result<TaxOption[]>>;
+    list(input: {
+      kind: TradeKind;
+      query: TradeListQuery;
+    }): Promise<Result<Paged<TradeDocumentSummary>>>;
+    get(input: {
+      kind: TradeKind;
+      id: string;
+    }): Promise<Result<TradeDocumentDetail>>;
+    createBatch(input: {
+      kind: TradeKind;
+      documents: TradeDocumentInput[];
+    }): Promise<Result<BatchResult<CreatedDocumentRef>>>;
+    postBatch(input: {
+      kind: TradeKind;
+      ids: string[];
+    }): Promise<Result<BatchResult<PostedRef>>>;
+    voidDraft(input: {
+      kind: TradeKind;
+      id: string;
+    }): Promise<Result<{ id: string; status: "voided" }>>;
+    open(input: {
+      kind: TradeKind;
+      partyId: string;
+      branchId?: string;
+    }): Promise<Result<OpenDocument[]>>;
+    taxOptions(input: {
+      kind: TradeKind;
+      onDate: IsoDate;
+    }): Promise<Result<TaxOption[]>>;
   };
   payments: {
     list(query: {
       paymentType?: PaymentKind;
+      branchId?: string;
       partyId?: string;
       /** Inclusive calendar range on the payment date, filtered by the API. */
       fromDate?: IsoDate;
@@ -426,8 +537,17 @@ export interface LedgerApi {
     record(input: PaymentInput): Promise<Result<RecordedRef>>;
   };
   expenses: {
-    list(query: { fromDate?: IsoDate; toDate?: IsoDate; search?: string; limit?: number; offset?: number }): Promise<Result<Paged<ExpenseSummary>>>;
+    list(query: {
+      branchId?: string;
+      fromDate?: IsoDate;
+      toDate?: IsoDate;
+      search?: string;
+      limit?: number;
+      offset?: number;
+    }): Promise<Result<Paged<ExpenseSummary>>>;
     record(input: ExpenseInput): Promise<Result<RecordedRef>>;
   };
-  report<T = unknown>(request: ReportRequest): Promise<Result<ReportEnvelope<T>>>;
+  report<T = unknown>(
+    request: ReportRequest,
+  ): Promise<Result<ReportEnvelope<T>>>;
 }

@@ -1,3 +1,8 @@
+import {
+  isVersionConflict,
+  useEditSnapshot,
+  VersionConflictNotice,
+} from "../master-data/version-conflict";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type {
   ParsedProductServiceImport,
@@ -427,11 +432,16 @@ function ProductServiceRecord({ id }: { id: string }) {
     setDeleteBlocked(false);
     const result = await desktop.productServices.update({
       id,
-      changes: { isActive: !item.isActive },
+      changes: { isActive: !item.isActive, version: item.version },
     });
     setPending(false);
     if (result.ok) query.reload();
-    else setFailure(describeMasterDataError(result.error));
+    else if (isVersionConflict(result.error)) {
+      setFailure(
+        "Someone else changed this item just now. Their changes are shown below; check them and try again.",
+      );
+      query.refresh();
+    } else setFailure(describeMasterDataError(result.error));
   };
 
   const permanentlyDelete = async () => {
@@ -525,6 +535,7 @@ function ProductServiceRecord({ id }: { id: string }) {
         <ProductServiceEditor
           open={editing}
           item={item}
+          onRefresh={query.refresh}
           onClose={() => setEditing(false)}
           onSaved={() => {
             setEditing(false);
@@ -553,10 +564,13 @@ function ProductServiceEditor({
   item,
   onClose,
   onSaved,
+  onRefresh,
 }: {
   open: boolean;
   item?: ProductService;
   onClose: () => void;
+  /** Refetch the item quietly (after a save was refused as outdated). */
+  onRefresh?: () => void;
   onSaved: (item: ProductService) => void;
 }) {
   const desktop = useDesktop();
@@ -574,9 +588,14 @@ function ProductServiceEditor({
   const [pending, setPending] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const inFlight = useRef(false);
+  // The item as it was when the dialog opened; live refreshes behind the
+  // dialog never overwrite what is being typed.
+  const snapshot = useEditSnapshot(open, item, onRefresh);
+  const start = snapshot.base;
 
   useEffect(() => {
     if (!open) return;
+    const item = start;
     setName(item?.name ?? "");
     setType(item?.type ?? null);
     setDescription(item?.description ?? "");
@@ -584,7 +603,7 @@ function ProductServiceEditor({
     setStatus(item?.isActive === false ? "inactive" : "active");
     setErrors({});
     setFailure(null);
-  }, [open, item]);
+  }, [open, start]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -609,11 +628,15 @@ function ProductServiceEditor({
       isActive: status === "active",
     };
     const result = item
-      ? await desktop.productServices.update({ id: item.id, changes: values })
+      ? await desktop.productServices.update({
+          id: item.id,
+          changes: { ...values, version: snapshot.version },
+        })
       : await desktop.productServices.create(values);
     inFlight.current = false;
     setPending(false);
     if (result.ok) return onSaved(result.data);
+    if (item && isVersionConflict(result.error)) return snapshot.markConflict();
     if (result.error.code === "PRODUCT_SERVICE_DUPLICATE") {
       setErrors({ name: describeMasterDataError(result.error) });
       nameRef.current?.focus();
@@ -696,7 +719,15 @@ function ProductServiceEditor({
             />
           </FormRow>
         </FormSection>
-        {failure ? <InlineNotice tone="danger" title={failure} /> : null}
+        {snapshot.conflict ? (
+          <VersionConflictNotice
+            noun="item"
+            waiting={snapshot.waiting}
+            onReload={snapshot.reload}
+          />
+        ) : failure ? (
+          <InlineNotice tone="danger" title={failure} />
+        ) : null}
         <FormActions>
           <Button
             type="button"

@@ -14,13 +14,13 @@ test values, not business or statutory figures.
 Nothing below is hardcoded in application code; each came from the test
 organization's own configuration.
 
-| Role | Account used | Where it came from |
-|---|---|---|
-| Payable control | `2000 Trade payables` | `organization_accounting_settings.accounts_payable_account_id` |
-| Expense, Line A | `6000 Rent expense` | the account chosen on the bill line |
-| Expense, Line B | `6100 Office supplies expense` | the account chosen on the bill line |
-| Paid from (first) | `1010 Fictional bank` | `bank_accounts.ledger_account_id` of the selected account |
-| Paid from (split test) | `1020 Fictional second bank` | a second bank account, moved independently |
+| Role                   | Account used                   | Where it came from                                             |
+| ---------------------- | ------------------------------ | -------------------------------------------------------------- |
+| Payable control        | `2000 Trade payables`          | `organization_accounting_settings.accounts_payable_account_id` |
+| Expense, Line A        | `6000 Rent expense`            | the account chosen on the bill line                            |
+| Expense, Line B        | `6100 Office supplies expense` | the account chosen on the bill line                            |
+| Paid from (first)      | `1010 Fictional bank`          | `bank_accounts.ledger_account_id` of the selected account      |
+| Paid from (split test) | `1020 Fictional second bank`   | a second bank account, moved independently                     |
 
 A payment does not look the payable account up again: it reads the control
 account from the **bill's own posted journal**, so a later settings change
@@ -66,7 +66,7 @@ cannot relieve a different account than the one that was credited.
     account from that bank account and refuses an id that is not this
     organization's.
 12. **Payment method is metadata only.** `bank_transfer | cash | cheque |
-    other` is recorded for the business record and never selects an account —
+other` is recorded for the business record and never selects an account —
     a cheque from one bank account and a transfer from another moved exactly
     their own ledger accounts.
 13. **The same submission twice is one payment.** A repeated `requestId` is
@@ -98,13 +98,13 @@ without duplicating the cash effect.
 
 Deltas are measured against a baseline captured before the bill existed.
 
-| Checkpoint | Payable 2000 | Bank 1010 | Expense | Bill outstanding | Trial balance |
-|---|---|---|---|---|---|
-| A — draft saved | 0.0000 | 0.0000 | 0.0000 | 1,000.0000 (business state only) | balanced, unchanged |
-| B — recorded | +1,000.0000 | 0.0000 | +1,000.0000 (600 + 400) | 1,000.0000 | balanced |
-| C — 300.00 paid | −300.0000 | −300.0000 | +0.0000 | 700.0000 | balanced |
-| D — 700.00 paid | −700.0000 | −700.0000 | +0.0000 | 0.0000 | balanced |
-| D vs baseline | 0.0000 | −1,000.0000 | +1,000.0000 | settled (`paid`) | balanced, difference 0.0000 |
+| Checkpoint      | Payable 2000 | Bank 1010   | Expense                 | Bill outstanding                 | Trial balance               |
+| --------------- | ------------ | ----------- | ----------------------- | -------------------------------- | --------------------------- |
+| A — draft saved | 0.0000       | 0.0000      | 0.0000                  | 1,000.0000 (business state only) | balanced, unchanged         |
+| B — recorded    | +1,000.0000  | 0.0000      | +1,000.0000 (600 + 400) | 1,000.0000                       | balanced                    |
+| C — 300.00 paid | −300.0000    | −300.0000   | +0.0000                 | 700.0000                         | balanced                    |
+| D — 700.00 paid | −700.0000    | −700.0000   | +0.0000                 | 0.0000                           | balanced                    |
+| D vs baseline   | 0.0000       | −1,000.0000 | +1,000.0000             | settled (`paid`)                 | balanced, difference 0.0000 |
 
 AP ageing reported 1,000.0000 → 700.0000 → 0.0000 and stayed reconciled with
 the control account (`difference: 0.0000`) at every checkpoint.

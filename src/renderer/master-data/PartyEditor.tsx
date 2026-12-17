@@ -8,6 +8,11 @@ import { TextInput } from "../ui/TextInput";
 import { FormActions, FormRow, FormSection } from "../ui/form/FormLayout";
 import { useUnsavedGuard } from "../ui/form/hooks";
 import { describeMasterDataError } from "./errors";
+import {
+  isVersionConflict,
+  useEditSnapshot,
+  VersionConflictNotice,
+} from "./version-conflict";
 
 /** Fields shared by customers and suppliers, using the API's field limits. */
 export interface PartyValues {
@@ -27,8 +32,15 @@ export interface PartyEditorProps {
   open: boolean;
   initial?: Partial<PartyValues>;
   onClose: () => void;
+  /** The record's save counter when editing; sent back with the save. */
+  version?: number;
+  /** Refetch the record quietly (after a save was refused as outdated). */
+  onRefresh?: () => void;
   /** Resolve ok to close; an error is shown in the dialog. */
-  onSubmit: (values: PartyValues) => Promise<Result<unknown>>;
+  onSubmit: (
+    values: PartyValues,
+    version: number | undefined,
+  ) => Promise<Result<unknown>>;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -58,9 +70,18 @@ export function PartyEditor({
   mode,
   open,
   initial,
+  version,
   onClose,
+  onRefresh,
   onSubmit,
 }: PartyEditorProps) {
+  // The form starts from the record as it was when the dialog opened; live
+  // refreshes of the record behind it never overwrite what is being typed.
+  const snapshot = useEditSnapshot(
+    open,
+    { ...EMPTY, ...initial, version },
+    onRefresh,
+  );
   const [values, setValues] = useState<PartyValues>({ ...EMPTY, ...initial });
   const [errors, setErrors] = useState<
     Partial<Record<keyof PartyValues, string>>
@@ -74,14 +95,22 @@ export function PartyEditor({
 
   useEffect(() => {
     if (open) {
-      setValues({ ...EMPTY, ...initial });
+      const from = snapshot.base ?? EMPTY;
+      setValues({
+        code: from.code,
+        name: from.name,
+        email: from.email,
+        phone: from.phone,
+        address: from.address,
+        taxIdentificationNumber: from.taxIdentificationNumber,
+      });
       setErrors({});
       setFailure(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, snapshot.base]);
 
-  const base = { ...EMPTY, ...initial };
+  const base: PartyValues = snapshot.base ?? EMPTY;
   const dirty = (Object.keys(EMPTY) as (keyof PartyValues)[]).some(
     (key) => values[key] !== (base[key] ?? ""),
   );
@@ -120,11 +149,12 @@ export function PartyEditor({
       phone: values.phone.trim(),
       address: values.address.trim(),
       taxIdentificationNumber: values.taxIdentificationNumber.trim(),
-    });
+    }, snapshot.version);
     inFlight.current = false;
     setPending(false);
     if (result.ok) return;
     const error: ApiError = result.error;
+    if (isVersionConflict(error)) return snapshot.markConflict();
     if (CODE_CONFLICTS.has(error.code)) {
       setErrors({ code: describeMasterDataError(error) });
       codeRef.current?.focus();
@@ -219,7 +249,15 @@ export function PartyEditor({
             />
           </FormRow>
         </FormSection>
-        {failure ? <InlineNotice tone="danger" title={failure} /> : null}
+        {snapshot.conflict ? (
+          <VersionConflictNotice
+            noun={noun}
+            waiting={snapshot.waiting}
+            onReload={snapshot.reload}
+          />
+        ) : failure ? (
+          <InlineNotice tone="danger" title={failure} />
+        ) : null}
         <FormActions>
           <Button
             type="button"

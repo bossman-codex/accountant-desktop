@@ -28,28 +28,58 @@ const fail = (): never => {
   throw new Invalid();
 };
 const obj = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : fail();
-const uuid = (value: unknown): string => (typeof value === "string" && UUID.test(value) ? value.toLowerCase() : fail());
-const date = (value: unknown): string => (typeof value === "string" && DATE.test(value) ? value : fail());
-const money = (value: unknown): string => (typeof value === "string" && MONEY.test(value) ? value : fail());
+  typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : fail();
+const uuid = (value: unknown): string =>
+  typeof value === "string" && UUID.test(value) ? value.toLowerCase() : fail();
+const date = (value: unknown): string =>
+  typeof value === "string" && DATE.test(value) ? value : fail();
+const money = (value: unknown): string =>
+  typeof value === "string" && MONEY.test(value) ? value : fail();
 const text = (value: unknown, max: number): string =>
-  typeof value === "string" && value.trim().length >= 1 && value.trim().length <= max ? value.trim() : fail();
-const optionalText = (value: unknown, max: number): string | null | undefined => {
+  typeof value === "string" &&
+  value.trim().length >= 1 &&
+  value.trim().length <= max
+    ? value.trim()
+    : fail();
+const optionalText = (
+  value: unknown,
+  max: number,
+): string | null | undefined => {
   if (value === undefined) return undefined;
   if (value === null || value === "") return null;
-  return typeof value === "string" && value.trim().length <= max ? value.trim() || null : fail();
+  return typeof value === "string" && value.trim().length <= max
+    ? value.trim() || null
+    : fail();
 };
 const optionalDate = (value: unknown): string | null | undefined =>
-  value === undefined ? undefined : value === null || value === "" ? null : date(value);
-const optional = <T>(value: unknown, parse: (value: unknown) => T): T | undefined =>
-  value === undefined ? undefined : parse(value);
-const int = (min: number, max: number) => (value: unknown): number =>
-  Number.isInteger(value) && (value as number) >= min && (value as number) <= max ? (value as number) : fail();
-const oneOf = <T extends string>(values: readonly T[]) => (value: unknown): T =>
-  values.includes(value as T) ? (value as T) : fail();
+  value === undefined
+    ? undefined
+    : value === null || value === ""
+      ? null
+      : date(value);
+const optional = <T>(
+  value: unknown,
+  parse: (value: unknown) => T,
+): T | undefined => (value === undefined ? undefined : parse(value));
+const int =
+  (min: number, max: number) =>
+  (value: unknown): number =>
+    Number.isInteger(value) &&
+    (value as number) >= min &&
+    (value as number) <= max
+      ? (value as number)
+      : fail();
+const oneOf =
+  <T extends string>(values: readonly T[]) =>
+  (value: unknown): T =>
+    values.includes(value as T) ? (value as T) : fail();
 
 function compact<T extends Record<string, unknown>>(value: T): T {
-  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
+  return Object.fromEntries(
+    Object.entries(value).filter(([, v]) => v !== undefined),
+  ) as T;
 }
 
 function guard<T>(parse: () => T): Result<T> {
@@ -61,9 +91,12 @@ function guard<T>(parse: () => T): Result<T> {
   }
 }
 
-export const parsePayrollId = (value: unknown): Result<string> => guard(() => uuid(value));
+export const parsePayrollId = (value: unknown): Result<string> =>
+  guard(() => uuid(value));
 
-export const parseEmployeeListQuery = (value: unknown): Result<EmployeeListQuery> =>
+export const parseEmployeeListQuery = (
+  value: unknown,
+): Result<EmployeeListQuery> =>
   guard(() => {
     const v = obj(value);
     return compact({
@@ -88,11 +121,16 @@ export const parseEmployeeCreate = (value: unknown): Result<EmployeeInput> =>
       phone: optionalText(v.phone, 50),
       hireDate,
       terminationDate,
-      employmentStatus: optional(v.employmentStatus, oneOf(EMPLOYMENT_STATUSES)),
+      employmentStatus: optional(
+        v.employmentStatus,
+        oneOf(EMPLOYMENT_STATUSES),
+      ),
     });
   });
 
-export const parseEmployeeUpdate = (value: unknown): Result<{ id: string; changes: EmployeeChanges }> =>
+export const parseEmployeeUpdate = (
+  value: unknown,
+): Result<{ id: string; changes: EmployeeChanges }> =>
   guard(() => {
     const v = obj(value);
     const c = obj(v.changes);
@@ -103,13 +141,23 @@ export const parseEmployeeUpdate = (value: unknown): Result<{ id: string; change
       phone: optionalText(c.phone, 50),
       hireDate: optional(c.hireDate, date),
       terminationDate: optionalDate(c.terminationDate),
-      employmentStatus: optional(c.employmentStatus, oneOf(EMPLOYMENT_STATUSES)),
+      employmentStatus: optional(
+        c.employmentStatus,
+        oneOf(EMPLOYMENT_STATUSES),
+      ),
     });
     if (Object.keys(changes).length === 0) fail();
-    return { id: uuid(v.id), changes };
+    // The version this edit started from; only alongside a real change.
+    const version = optional(c.version, int(1, 2_147_483_647));
+    return {
+      id: uuid(v.id),
+      changes: version === undefined ? changes : { ...changes, version },
+    };
   });
 
-export const parseComponentListQuery = (value: unknown): Result<{ onDate?: string; limit?: number; offset?: number }> =>
+export const parseComponentListQuery = (
+  value: unknown,
+): Result<{ onDate?: string; limit?: number; offset?: number }> =>
   guard(() => {
     const v = obj(value);
     return compact({
@@ -119,26 +167,42 @@ export const parseComponentListQuery = (value: unknown): Result<{ onDate?: strin
     });
   });
 
-export const parseComponentCreate = (value: unknown): Result<PayrollComponentInput> =>
+export const parseComponentCreate = (
+  value: unknown,
+): Result<PayrollComponentInput> =>
   guard(() => {
     const v = obj(value);
     const effectiveFrom = date(v.effectiveFrom);
-    const effectiveTo = v.effectiveTo === null || v.effectiveTo === "" ? null : date(v.effectiveTo);
+    const effectiveTo =
+      v.effectiveTo === null || v.effectiveTo === ""
+        ? null
+        : date(v.effectiveTo);
     if (effectiveTo && effectiveTo < effectiveFrom) fail();
     return {
       code: text(v.code, 200),
       name: text(v.name, 200),
       componentType: oneOf(COMPONENT_TYPES)(v.componentType),
-      calculationType: oneOf(["fixed_amount", "percentage"] as const)(v.calculationType),
+      calculationType: oneOf(["fixed_amount", "percentage"] as const)(
+        v.calculationType,
+      ),
       isStatutory: typeof v.isStatutory === "boolean" ? v.isStatutory : fail(),
       effectiveFrom,
       effectiveTo,
-      expenseAccountId: v.expenseAccountId === null ? null : uuid(v.expenseAccountId),
-      liabilityAccountId: v.liabilityAccountId === null ? null : uuid(v.liabilityAccountId),
+      expenseAccountId:
+        v.expenseAccountId === null ? null : uuid(v.expenseAccountId),
+      liabilityAccountId:
+        v.liabilityAccountId === null ? null : uuid(v.liabilityAccountId),
     };
   });
 
-export const parseAssignmentListQuery = (value: unknown): Result<{ employeeId?: string; onDate?: string; limit?: number; offset?: number }> =>
+export const parseAssignmentListQuery = (
+  value: unknown,
+): Result<{
+  employeeId?: string;
+  onDate?: string;
+  limit?: number;
+  offset?: number;
+}> =>
   guard(() => {
     const v = obj(value);
     return compact({
@@ -149,11 +213,16 @@ export const parseAssignmentListQuery = (value: unknown): Result<{ employeeId?: 
     });
   });
 
-export const parseAssignmentCreate = (value: unknown): Result<PayrollAssignmentInput> =>
+export const parseAssignmentCreate = (
+  value: unknown,
+): Result<PayrollAssignmentInput> =>
   guard(() => {
     const v = obj(value);
     const effectiveFrom = date(v.effectiveFrom);
-    const effectiveTo = v.effectiveTo === null || v.effectiveTo === "" ? null : date(v.effectiveTo);
+    const effectiveTo =
+      v.effectiveTo === null || v.effectiveTo === ""
+        ? null
+        : date(v.effectiveTo);
     if (effectiveTo && effectiveTo < effectiveFrom) fail();
     const percentage =
       v.percentage === null || v.percentage === undefined
@@ -166,20 +235,38 @@ export const parseAssignmentCreate = (value: unknown): Result<PayrollAssignmentI
       componentId: uuid(v.componentId),
       amount: money(v.amount),
       percentage,
-      baseComponentId: v.baseComponentId === null || v.baseComponentId === undefined ? null : uuid(v.baseComponentId),
-      roundingMode: v.roundingMode === "exact" ? "exact" : v.roundingMode === null || v.roundingMode === undefined ? null : fail(),
+      baseComponentId:
+        v.baseComponentId === null || v.baseComponentId === undefined
+          ? null
+          : uuid(v.baseComponentId),
+      roundingMode:
+        v.roundingMode === "exact"
+          ? "exact"
+          : v.roundingMode === null || v.roundingMode === undefined
+            ? null
+            : fail(),
       effectiveFrom,
       effectiveTo,
     };
   });
 
-export const parseAssignmentEnd = (value: unknown): Result<{ id: string; effectiveTo: string }> =>
+export const parseAssignmentEnd = (
+  value: unknown,
+): Result<{ id: string; effectiveTo: string }> =>
   guard(() => {
     const v = obj(value);
     return { id: uuid(v.id), effectiveTo: date(v.effectiveTo) };
   });
 
-export const parseRunListQuery = (value: unknown): Result<{ status?: PayrollRunStatus; fromDate?: string; toDate?: string; limit?: number; offset?: number }> =>
+export const parseRunListQuery = (
+  value: unknown,
+): Result<{
+  status?: PayrollRunStatus;
+  fromDate?: string;
+  toDate?: string;
+  limit?: number;
+  offset?: number;
+}> =>
   guard(() => {
     const v = obj(value);
     const fromDate = optional(v.fromDate, date);
@@ -200,7 +287,12 @@ export const parseRunCreate = (value: unknown): Result<PayrollRunInput> =>
     const periodStart = date(v.periodStart);
     const periodEnd = date(v.periodEnd);
     if (periodEnd < periodStart) fail();
-    const employeeIds = Array.isArray(v.employeeIds) && v.employeeIds.length >= 1 && v.employeeIds.length <= 100 ? v.employeeIds.map(uuid) : fail();
+    const employeeIds =
+      Array.isArray(v.employeeIds) &&
+      v.employeeIds.length >= 1 &&
+      v.employeeIds.length <= 100
+        ? v.employeeIds.map(uuid)
+        : fail();
     if (new Set(employeeIds).size !== employeeIds.length) fail();
     return {
       name: text(v.name, 200),
@@ -208,25 +300,36 @@ export const parseRunCreate = (value: unknown): Result<PayrollRunInput> =>
       periodStart,
       periodEnd,
       paymentDate: date(v.paymentDate),
-      currencyCode: typeof v.currencyCode === "string" && /^[A-Z]{3}$/.test(v.currencyCode) ? v.currencyCode : fail(),
-      frequency: oneOf(["monthly", "weekly", "biweekly", "custom"] as const)(v.frequency),
+      currencyCode:
+        typeof v.currencyCode === "string" && /^[A-Z]{3}$/.test(v.currencyCode)
+          ? v.currencyCode
+          : fail(),
+      frequency: oneOf(["monthly", "weekly", "biweekly", "custom"] as const)(
+        v.frequency,
+      ),
       employeeIds,
     };
   });
 
-export const parseRunApprove = (value: unknown): Result<{ id: string; reason: string }> =>
+export const parseRunApprove = (
+  value: unknown,
+): Result<{ id: string; reason: string }> =>
   guard(() => {
     const v = obj(value);
     return { id: uuid(v.id), reason: text(v.reason, 2000) };
   });
 
-export const parseRunPost = (value: unknown): Result<{ id: string; postingDate: string }> =>
+export const parseRunPost = (
+  value: unknown,
+): Result<{ id: string; postingDate: string }> =>
   guard(() => {
     const v = obj(value);
     return { id: uuid(v.id), postingDate: date(v.postingDate) };
   });
 
-export const parsePayslipRef = (value: unknown): Result<{ runId: string; employeeId: string }> =>
+export const parsePayslipRef = (
+  value: unknown,
+): Result<{ runId: string; employeeId: string }> =>
   guard(() => {
     const v = obj(value);
     return { runId: uuid(v.runId), employeeId: uuid(v.employeeId) };

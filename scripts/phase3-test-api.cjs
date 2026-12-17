@@ -60,7 +60,11 @@ async function reset() {
   });
   const result = spawnSync("npm", ["run", "db:migrate"], {
     cwd: API_DIR,
-    env: { ...process.env, DATABASE_URL: testDatabaseUrl(), NODE_ENV: "development" },
+    env: {
+      ...process.env,
+      DATABASE_URL: testDatabaseUrl(),
+      NODE_ENV: "development",
+    },
     shell: true,
     stdio: "inherit",
   });
@@ -91,17 +95,29 @@ function start() {
 }
 
 async function sql(statement, params = []) {
-  return withPool(testDatabaseUrl(), async (pool) => (await pool.query(statement, params)).rows);
+  return withPool(
+    testDatabaseUrl(),
+    async (pool) => (await pool.query(statement, params)).rows,
+  );
 }
 
-module.exports = { reset, start, sql, TEST_PORT, TEST_DB, testDatabaseUrl, API_DIR };
+module.exports = {
+  reset,
+  start,
+  sql,
+  TEST_PORT,
+  TEST_DB,
+  testDatabaseUrl,
+  API_DIR,
+};
 
 if (require.main === module) {
   const [command, ...rest] = process.argv.slice(2);
   (async () => {
     if (command === "reset") await reset();
     else if (command === "start") start();
-    else if (command === "sql") console.log(JSON.stringify(await sql(rest.join(" ")), null, 1));
+    else if (command === "sql")
+      console.log(JSON.stringify(await sql(rest.join(" ")), null, 1));
     else throw new Error("Usage: reset | start | sql <statement>");
   })().catch((error) => {
     console.error(error.message);

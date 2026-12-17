@@ -57,7 +57,8 @@ export class ApiClient {
         "configuration",
       );
     const auth = options.auth ?? "session";
-    const sessionHeaders = auth === "none" ? {} : (this.security?.headers() ?? {});
+    const sessionHeaders =
+      auth === "none" ? {} : (this.security?.headers() ?? {});
     const carriedSession = Object.keys(sessionHeaders).length > 0;
     const controller = new AbortController();
     let timedOut = false;
@@ -82,7 +83,9 @@ export class ApiClient {
               : { "content-type": "application/json" }),
           },
           body:
-            options.body === undefined ? undefined : JSON.stringify(options.body),
+            options.body === undefined
+              ? undefined
+              : JSON.stringify(options.body),
           signal: controller.signal,
           redirect: "error",
           credentials: "omit",

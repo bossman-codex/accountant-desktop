@@ -8,7 +8,10 @@ const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const { launch } = require("./lab-tour-electron.cjs");
 
-const apiModules = path.resolve(__dirname, "../../accountant-api/api/node_modules");
+const apiModules = path.resolve(
+  __dirname,
+  "../../accountant-api/api/node_modules",
+);
 const { Pool } = require(path.join(apiModules, "pg"));
 const argon2 = require(path.join(apiModules, "argon2"));
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -18,22 +21,50 @@ const ORGANIZATION_NAME = "Uzo accountings";
 const runId = randomUUID();
 const email = `existing-chart-${runId}@example.test`;
 const password = "Fictional existing chart verification password!";
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), "accountant-existing-chart-"));
+const profile = fs.mkdtempSync(
+  path.join(os.tmpdir(), "accountant-existing-chart-"),
+);
 
 function displayMoney(value) {
   const negative = value.startsWith("-") && !/^-?0+(?:\.0+)?$/.test(value);
-  const [whole = "0", fraction = ""] = (negative ? value.slice(1) : value).split(".");
+  const [whole = "0", fraction = ""] = (
+    negative ? value.slice(1) : value
+  ).split(".");
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   const text = `${grouped}.${fraction.slice(0, 2).padEnd(2, "0")}`;
   return negative ? `(${text})` : text;
 }
 
 const expected = {
-  asset: ["Cash", "Main Bank", "Accounts Receivable", "Inventory", "Prepaid Expenses", "Property & Equipment", "Accumulated Depreciation"],
-  liability: ["Accounts Payable", "Tax Payable", "Accrued Expenses", "Loans Payable"],
+  asset: [
+    "Cash",
+    "Main Bank",
+    "Accounts Receivable",
+    "Inventory",
+    "Prepaid Expenses",
+    "Property & Equipment",
+    "Accumulated Depreciation",
+  ],
+  liability: [
+    "Accounts Payable",
+    "Tax Payable",
+    "Accrued Expenses",
+    "Loans Payable",
+  ],
   equity: ["Owner's Capital", "Retained Earnings", "Current Period Earnings"],
   revenue: ["Sales Revenue", "Service Revenue", "Other Income"],
-  expense: ["Cost of Goods Sold", "Salaries & Wages", "Rent", "Utilities", "Advertising & Marketing", "Professional Fees", "Transport", "Bank Charges", "Software Subscriptions", "Insurance"],
+  expense: [
+    "Cost of Goods Sold",
+    "Salaries & Wages",
+    "Rent",
+    "Utilities",
+    "Advertising & Marketing",
+    "Professional Fees",
+    "Transport",
+    "Bank Charges",
+    "Software Subscriptions",
+    "Insurance",
+  ],
 };
 
 async function waitFor(app, expression, label, tries = 160) {
@@ -41,7 +72,9 @@ async function waitFor(app, expression, label, tries = 160) {
     if (await app.evaluate(expression)) return;
     await pause(100);
   }
-  throw new Error(`Timed out waiting for ${label}\n${(await app.evaluate("document.body.innerText")).slice(0, 1200)}`);
+  throw new Error(
+    `Timed out waiting for ${label}\n${(await app.evaluate("document.body.innerText")).slice(0, 1200)}`,
+  );
 }
 
 async function setField(app, labelText, value) {
@@ -60,26 +93,46 @@ async function setField(app, labelText, value) {
 async function cleanup(pool, userId) {
   const ids = userId
     ? [userId]
-    : (await pool.query("SELECT id FROM users WHERE email LIKE 'existing-chart-%@example.test'")).rows.map((row) => row.id);
+    : (
+        await pool.query(
+          "SELECT id FROM users WHERE email LIKE 'existing-chart-%@example.test'",
+        )
+      ).rows.map((row) => row.id);
   if (!ids.length) return;
-  await pool.query("DELETE FROM auth_sessions WHERE user_id=ANY($1::uuid[])", [ids]);
-  await pool.query("DELETE FROM audit_logs WHERE user_id=ANY($1::uuid[])", [ids]);
-  await pool.query("DELETE FROM organization_members WHERE user_id=ANY($1::uuid[])", [ids]);
+  await pool.query("DELETE FROM auth_sessions WHERE user_id=ANY($1::uuid[])", [
+    ids,
+  ]);
+  await pool.query("DELETE FROM audit_logs WHERE user_id=ANY($1::uuid[])", [
+    ids,
+  ]);
+  await pool.query(
+    "DELETE FROM organization_members WHERE user_id=ANY($1::uuid[])",
+    [ids],
+  );
   await pool.query("DELETE FROM users WHERE id=ANY($1::uuid[])", [ids]);
 }
 
 (async () => {
   assert(process.env.DATABASE_URL, "DATABASE_URL is required");
-  assert.equal((await fetch(API + "/health")).status, 200, "live API must be healthy");
+  assert.equal(
+    (await fetch(API + "/health")).status,
+    200,
+    "live API must be healthy",
+  );
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   let userId;
   let app;
   try {
     await cleanup(pool);
     const organization = (
-      await pool.query("SELECT id,name FROM organizations WHERE id=$1", [ORGANIZATION_ID])
+      await pool.query("SELECT id,name FROM organizations WHERE id=$1", [
+        ORGANIZATION_ID,
+      ])
     ).rows[0];
-    assert.deepEqual(organization, { id: ORGANIZATION_ID, name: ORGANIZATION_NAME });
+    assert.deepEqual(organization, {
+      id: ORGANIZATION_ID,
+      name: ORGANIZATION_NAME,
+    });
 
     const before = (
       await pool.query(
@@ -109,7 +162,11 @@ async function cleanup(pool, userId) {
     await setField(app, "Email", email);
     await setField(app, "Password", password);
     await app.key("Enter");
-    await waitFor(app, "!!document.querySelector('nav[aria-label=Primary]')", "signed in");
+    await waitFor(
+      app,
+      "!!document.querySelector('nav[aria-label=Primary]')",
+      "signed in",
+    );
 
     const startup = await app.evaluate("window.accountant.getStartupInfo()");
     assert.equal(startup.config.ok, true);
@@ -118,18 +175,29 @@ async function cleanup(pool, userId) {
     assert.equal(health.ok, true);
     assert.equal(await app.text(".topbar__company"), ORGANIZATION_NAME);
 
-    const apiAccounts = await app.evaluate("window.accountant.accounts.list({limit:500})");
+    const apiAccounts = await app.evaluate(
+      "window.accountant.accounts.list({limit:500})",
+    );
     assert.equal(apiAccounts.ok, true);
     assert.equal(apiAccounts.data.items.length, 30);
     const apiTypeCounts = Object.fromEntries(
       Object.keys(expected).map((type) => [
         type,
-        apiAccounts.data.items.filter((account) => account.accountType === type).length,
+        apiAccounts.data.items.filter((account) => account.accountType === type)
+          .length,
       ]),
     );
-    assert.deepEqual(apiTypeCounts, { asset: 9, liability: 4, equity: 3, revenue: 3, expense: 11 });
+    assert.deepEqual(apiTypeCounts, {
+      asset: 9,
+      liability: 4,
+      equity: 3,
+      revenue: 3,
+      expense: 11,
+    });
 
-    const settings = await app.evaluate("window.accountant.accountingSettings.get()");
+    const settings = await app.evaluate(
+      "window.accountant.accountingSettings.get()",
+    );
     assert.equal(settings.ok, true);
     assert.equal(settings.data.configured, true);
     assert(settings.data.accountsReceivableAccountId);
@@ -144,11 +212,15 @@ async function cleanup(pool, userId) {
     );
     assert.equal(await app.text("main h1"), "Chart of accounts");
     assert.deepEqual(
-      await app.evaluate("[...document.querySelectorAll('thead th')].map((item) => item.textContent.trim())"),
+      await app.evaluate(
+        "[...document.querySelectorAll('thead th')].map((item) => item.textContent.trim())",
+      ),
       ["Account", "Type", "Balance"],
     );
 
-    const workingDates = await app.evaluate("[...document.querySelectorAll('input[type=date]')].slice(0,2).map((input) => input.value)");
+    const workingDates = await app.evaluate(
+      "[...document.querySelectorAll('input[type=date]')].slice(0,2).map((input) => input.value)",
+    );
     assert.equal(workingDates.length, 2);
     const reports = await app.evaluate(`Promise.all([
       window.accountant.ledger.report({report:'balance-sheet',asOfDate:document.querySelectorAll('input[type=date]')[1].value}),
@@ -173,16 +245,30 @@ async function cleanup(pool, userId) {
 
     const ui = {};
     for (const [type, names] of Object.entries(expected)) {
-      const label = type === "asset" ? "Assets" : type === "liability" ? "Liabilities" : type === "expense" ? "Expenses" : type[0].toUpperCase() + type.slice(1);
+      const label =
+        type === "asset"
+          ? "Assets"
+          : type === "liability"
+            ? "Liabilities"
+            : type === "expense"
+              ? "Expenses"
+              : type[0].toUpperCase() + type.slice(1);
       await app.click("[role=tab]", label);
       await waitFor(
         app,
         `document.querySelector('[role=tab][aria-selected=true]')?.textContent.startsWith(${JSON.stringify(label)})`,
         `${label} tab`,
       );
-      const visible = await app.evaluate("[...document.querySelectorAll('tbody tr td:first-child')].map((item) => item.textContent.trim())");
-      for (const name of names) assert(visible.includes(name), `${label} missing ${name}`);
-      await waitFor(app, "document.querySelector('.table__total-amount')?.textContent.trim() !== '…'", `${label} total`);
+      const visible = await app.evaluate(
+        "[...document.querySelectorAll('tbody tr td:first-child')].map((item) => item.textContent.trim())",
+      );
+      for (const name of names)
+        assert(visible.includes(name), `${label} missing ${name}`);
+      await waitFor(
+        app,
+        "document.querySelector('.table__total-amount')?.textContent.trim() !== '…'",
+        `${label} total`,
+      );
       const footer = await app.evaluate(`(() => {
         const row=document.querySelector('.table__total-row');
         const label=row?.querySelector('.table__total-label');
@@ -203,15 +289,27 @@ async function cleanup(pool, userId) {
       assert.equal(footer.border, "solid");
       assert(Number(footer.weight) >= 600);
       assert.equal(footer.alignment, "right");
-      ui[type] = { visible, total: footer.amount, authoritative: authoritativeTotals[type] };
+      ui[type] = {
+        visible,
+        total: footer.amount,
+        authoritative: authoritativeTotals[type],
+      };
       await app.shot(`existing-chart-${type}`);
     }
 
     await app.click("[role=tab]", "Assets");
     const totalBeforeSearch = await app.text(".table__total-amount");
     await setField(app, "Search Assets", "no account can match this text");
-    await waitFor(app, "document.body.innerText.includes('No accounts match')", "filtered empty state");
-    assert.equal(await app.text(".table__total-amount"), totalBeforeSearch, "search must not change Total Assets");
+    await waitFor(
+      app,
+      "document.body.innerText.includes('No accounts match')",
+      "filtered empty state",
+    );
+    assert.equal(
+      await app.text(".table__total-amount"),
+      totalBeforeSearch,
+      "search must not change Total Assets",
+    );
 
     assert.deepEqual(app.problems(), []);
     const after = (
@@ -235,7 +333,10 @@ async function cleanup(pool, userId) {
       accountingDataAfter: after,
     };
     fs.mkdirSync(".artifacts", { recursive: true });
-    fs.writeFileSync(".artifacts/existing-chart-live-verification.json", JSON.stringify(result, null, 2));
+    fs.writeFileSync(
+      ".artifacts/existing-chart-live-verification.json",
+      JSON.stringify(result, null, 2),
+    );
     console.log(JSON.stringify(result, null, 2));
   } finally {
     if (app) await app.close();

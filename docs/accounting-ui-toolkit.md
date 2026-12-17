@@ -22,35 +22,35 @@ structured forms to create and edit them — is in
 
 ## Inventory
 
-| Component | File | Purpose |
-| --- | --- | --- |
-| `Field` | `src/renderer/ui/Field.tsx` | Label / required marker / control / help / inline error with `aria-describedby` and `aria-invalid` |
-| `TextInput` | `ui/TextInput.tsx` | Plain text field on the Field pattern |
-| `DecimalInput` | `ui/DecimalInput.tsx` | Exact decimal text entry for quantities, rates and generic numbers |
-| `MoneyInput` | `ui/MoneyInput.tsx` | DecimalInput preset for money: fixed scale, currency adornment, sign rules |
-| `DateInput` | `ui/DateInput.tsx` | Calendar date control; value is `"YYYY-MM-DD"` or `""` |
-| `SelectInput` | `ui/SelectInput.tsx` | Native select for short fixed lists |
-| `EntityPicker` | `ui/EntityPicker.tsx` | Searchable single-select combobox with display label / internal id separation |
-| `SearchInput` | `ui/SearchInput.tsx` | Compact search box with clear button and Escape-to-clear |
-| `FilterBar` | `ui/FilterBar.tsx` | Row that hosts filter controls and a clear-filters action |
-| `DataTable` | `ui/DataTable.tsx` | Compact read-only grid with selection, keyboard rows, sorting, loading/empty rows |
-| `WorkList` | `ui/WorkList.tsx` | Page header + toolbar + table layout |
-| `RecordHeader` | `ui/RecordHeader.tsx` | Back context, title, status, subtitle, meta, action area |
-| `RecordToolbar` | `ui/RecordToolbar.tsx` | Secondary / destructive / overflow / primary actions |
-| `MenuButton` | `ui/MenuButton.tsx` | Overflow menu with roving focus |
-| `Tabs`, `TabPanel` | `ui/Tabs.tsx` | WAI-ARIA tabs with arrow-key activation |
-| `LoadingState`, `ErrorState` | `ui/states.tsx` | Restrained loading bar; human-readable failure with retry |
-| `EmptyState` | `components/EmptyState.tsx` (Phase 1, extended) | Title, text, optional action, compact size |
-| `StatusBadge` | `components/StatusBadge.tsx` (Phase 1) | Tone + mandatory text |
-| `Dialog` | `ui/Dialog.tsx` | Modal primitive: portal, overlay, `aria-modal`, Tab trap, Escape, focus restore |
-| `ConfirmationDialog` | `ui/ConfirmationDialog.tsx` | Title, explanation, confirm/cancel, destructive variant, busy state |
-| `Popover` | `ui/Popover.tsx` | Fixed-position portal popup used by pickers and menus |
-| `FormPage`, `FormSection`, `FormRow`, `FormActions`, `TotalsPanel` | `ui/form/FormLayout.tsx` | Structured create/edit layout |
-| `LineItemForm`, `LineItemTable` | `ui/form/LineItems.tsx` | Add/edit one line at a time, review the lines in a compact table |
-| `useSubmitGuard`, `useUnsavedGuard`, `useDecimalField` | `ui/form/hooks.tsx` | One request per save, discard confirmation, exact decimal field state |
-| `StatementGrid` | `ui/statement/StatementGrid.tsx` + `types.ts` | Read-only statements, ledgers and report views |
-| `decimal.ts` | `ui/decimal.ts` | Exact decimal text parsing, formatting and BigInt arithmetic |
-| `focus.ts` | `ui/focus.ts` | Focusable query, Tab trap, `localKey()` |
+| Component                                                          | File                                            | Purpose                                                                                            |
+| ------------------------------------------------------------------ | ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `Field`                                                            | `src/renderer/ui/Field.tsx`                     | Label / required marker / control / help / inline error with `aria-describedby` and `aria-invalid` |
+| `TextInput`                                                        | `ui/TextInput.tsx`                              | Plain text field on the Field pattern                                                              |
+| `DecimalInput`                                                     | `ui/DecimalInput.tsx`                           | Exact decimal text entry for quantities, rates and generic numbers                                 |
+| `MoneyInput`                                                       | `ui/MoneyInput.tsx`                             | DecimalInput preset for money: fixed scale, currency adornment, sign rules                         |
+| `DateInput`                                                        | `ui/DateInput.tsx`                              | Calendar date control; value is `"YYYY-MM-DD"` or `""`                                             |
+| `SelectInput`                                                      | `ui/SelectInput.tsx`                            | Native select for short fixed lists                                                                |
+| `EntityPicker`                                                     | `ui/EntityPicker.tsx`                           | Searchable single-select combobox with display label / internal id separation                      |
+| `SearchInput`                                                      | `ui/SearchInput.tsx`                            | Compact search box with clear button and Escape-to-clear                                           |
+| `FilterBar`                                                        | `ui/FilterBar.tsx`                              | Row that hosts filter controls and a clear-filters action                                          |
+| `DataTable`                                                        | `ui/DataTable.tsx`                              | Compact read-only grid with selection, keyboard rows, sorting, loading/empty rows                  |
+| `WorkList`                                                         | `ui/WorkList.tsx`                               | Page header + toolbar + table layout                                                               |
+| `RecordHeader`                                                     | `ui/RecordHeader.tsx`                           | Back context, title, status, subtitle, meta, action area                                           |
+| `RecordToolbar`                                                    | `ui/RecordToolbar.tsx`                          | Secondary / destructive / overflow / primary actions                                               |
+| `MenuButton`                                                       | `ui/MenuButton.tsx`                             | Overflow menu with roving focus                                                                    |
+| `Tabs`, `TabPanel`                                                 | `ui/Tabs.tsx`                                   | WAI-ARIA tabs with arrow-key activation                                                            |
+| `LoadingState`, `ErrorState`                                       | `ui/states.tsx`                                 | Restrained loading bar; human-readable failure with retry                                          |
+| `EmptyState`                                                       | `components/EmptyState.tsx` (Phase 1, extended) | Title, text, optional action, compact size                                                         |
+| `StatusBadge`                                                      | `components/StatusBadge.tsx` (Phase 1)          | Tone + mandatory text                                                                              |
+| `Dialog`                                                           | `ui/Dialog.tsx`                                 | Modal primitive: portal, overlay, `aria-modal`, Tab trap, Escape, focus restore                    |
+| `ConfirmationDialog`                                               | `ui/ConfirmationDialog.tsx`                     | Title, explanation, confirm/cancel, destructive variant, busy state                                |
+| `Popover`                                                          | `ui/Popover.tsx`                                | Fixed-position portal popup used by pickers and menus                                              |
+| `FormPage`, `FormSection`, `FormRow`, `FormActions`, `TotalsPanel` | `ui/form/FormLayout.tsx`                        | Structured create/edit layout                                                                      |
+| `LineItemForm`, `LineItemTable`                                    | `ui/form/LineItems.tsx`                         | Add/edit one line at a time, review the lines in a compact table                                   |
+| `useSubmitGuard`, `useUnsavedGuard`, `useDecimalField`             | `ui/form/hooks.tsx`                             | One request per save, discard confirmation, exact decimal field state                              |
+| `StatementGrid`                                                    | `ui/statement/StatementGrid.tsx` + `types.ts`   | Read-only statements, ledgers and report views                                                     |
+| `decimal.ts`                                                       | `ui/decimal.ts`                                 | Exact decimal text parsing, formatting and BigInt arithmetic                                       |
+| `focus.ts`                                                         | `ui/focus.ts`                                   | Focusable query, Tab trap, `localKey()`                                                            |
 
 Phase 1 `components/` (Button, StatusBadge, EmptyState, InlineNotice, Icon)
 are reused; the toolkit lives in `ui/`, the Lab in `lab/`. Styles are plain
@@ -126,7 +126,11 @@ interface EntityOption { id: string; label: string; secondary?: string; disabled
 ## MoneyInput and DecimalInput value contract
 
 ```ts
-interface DecimalValue { text: string; value: string | null; error: string | null }
+interface DecimalValue {
+  text: string;
+  value: string | null;
+  error: string | null;
+}
 ```
 
 `text` is exactly what was typed (or the normalised text after blur);
@@ -183,8 +187,8 @@ title, body, actions); short records use the same `FormSection` / `FormRow` /
 `FormActions` pieces inside a `Dialog`. `FormRow` gives 1–4 bounded columns
 that stack on narrow windows, so a date or amount field stays short.
 
-`LineItemForm` adds one line at a time and switches to *Cancel edit* /
-*Update item* while a line is loaded for editing; Enter inside it adds the
+`LineItemForm` adds one line at a time and switches to _Cancel edit_ /
+_Update item_ while a line is loaded for editing; Enter inside it adds the
 line. `LineItemTable` reviews the lines with explicit **Edit** and **Remove**
 row actions and an optional totals footer. No table cell is ever editable, and
 line keys stay internal.
@@ -206,11 +210,11 @@ is a large rounded card.
 
 Development builds add a **Development → UI Lab** sidebar entry routed at
 `#/lab` (`resolveRoute` returns Home outside development, and the entry is
-not rendered). Sections: *Work list → record* (six fictional `DEMO-00n`
+not rendered). Sections: _Work list → record_ (six fictional `DEMO-00n`
 records; select, open, read the record, Edit into the structured form, add,
 edit and remove line items, duplicate, remove; discard/remove confirmation
-dialogs), *Entity picker*, *Inputs & validation*
-(value contracts shown live), *Table states*, *Dialogs*, *States & badges*.
+dialogs), _Entity picker_, _Inputs & validation_
+(value contracts shown live), _Table states_, _Dialogs_, _States & badges_.
 All data is fictional, lives in React state, and is reset on restart; the
 currency code `XTS` is ISO 4217's testing code. Nothing calls the API or
 persists anything.

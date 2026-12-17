@@ -23,7 +23,7 @@ The same model records supplier payments, in the other direction.
   **Receive payment**, for a role that holds `payments.create`. A draft invoice
   does not offer it — a draft is not in the books — and a settled invoice does
   not either, because unapplied customer credit is not part of this MVP. The
-  action is hidden in those cases *and* the service refuses the same thing
+  action is hidden in those cases _and_ the service refuses the same thing
   server-side.
 - **From Sales → Payments**, where a receipt is recorded without starting from
   a document.
@@ -35,15 +35,15 @@ checks the customer, the document, the organization and what is outstanding.
 
 ## The fields
 
-| Field | Meaning | Status |
-|---|---|---|
-| Customer | who paid | existed |
-| Payment date | the business date the money was received | existed |
-| Amount applied | what is applied to each document | existed |
-| Paid into | **where the money arrived** — a bank or cash account of this company | existed |
-| Payment method | **how the money changed hands** | added (phase 2.1) |
-| Reference | the external reference: transfer reference, cheque number, teller slip | existed |
-| Applied to invoice | the allocation, one row per document | existed |
+| Field              | Meaning                                                                | Status            |
+| ------------------ | ---------------------------------------------------------------------- | ----------------- |
+| Customer           | who paid                                                               | existed           |
+| Payment date       | the business date the money was received                               | existed           |
+| Amount applied     | what is applied to each document                                       | existed           |
+| Paid into          | **where the money arrived** — a bank or cash account of this company   | existed           |
+| Payment method     | **how the money changed hands**                                        | added (phase 2.1) |
+| Reference          | the external reference: transfer reference, cheque number, teller slip | existed           |
+| Applied to invoice | the allocation, one row per document                                   | existed           |
 
 **Paid into and Payment method are different things.** Paid into is financially
 significant: the backend resolves that bank account's own ledger account and
@@ -56,12 +56,12 @@ own.
 
 The accounting service defines exactly four, and the desktop shows their labels:
 
-| Stored value | Shown as |
-|---|---|
+| Stored value    | Shown as      |
+| --------------- | ------------- |
 | `bank_transfer` | Bank transfer |
-| `cash` | Cash |
-| `cheque` | Cheque |
-| `other` | Other |
+| `cash`          | Cash          |
+| `cheque`        | Cheque        |
+| `other`         | Other         |
 
 The mapping lives in one place (`renderer/books/format.ts`). A value the service
 does not define is refused by the main process and by the API; a payment
@@ -113,12 +113,12 @@ model can link the two later without duplicating the cash effect.
 A fictional 1,000.00 invoice, settled by two bank transfers the business had
 already received:
 
-| Step | Paid | Outstanding | Receivable | Bank | Revenue |
-|---|---|---|---|---|---|
-| Issued | 0.0000 | 1,000.0000 | +1,000.0000 | 0.0000 | +1,000.0000 |
-| 400.00 received (`TEST-TRANSFER-400`) | 400.0000 | 600.0000 | −400.0000 | +400.0000 | +0.0000 |
-| 600.00 received (`TEST-TRANSFER-600`) | 1,000.0000 | 0.0000 | −600.0000 | +600.0000 | +0.0000 |
-| Net | 1,000.0000 | 0.0000 (`paid`) | 0.0000 | +1,000.0000 | +1,000.0000 |
+| Step                                  | Paid       | Outstanding     | Receivable  | Bank        | Revenue     |
+| ------------------------------------- | ---------- | --------------- | ----------- | ----------- | ----------- |
+| Issued                                | 0.0000     | 1,000.0000      | +1,000.0000 | 0.0000      | +1,000.0000 |
+| 400.00 received (`TEST-TRANSFER-400`) | 400.0000   | 600.0000        | −400.0000   | +400.0000   | +0.0000     |
+| 600.00 received (`TEST-TRANSFER-600`) | 1,000.0000 | 0.0000          | −600.0000   | +600.0000   | +0.0000     |
+| Net                                   | 1,000.0000 | 0.0000 (`paid`) | 0.0000      | +1,000.0000 | +1,000.0000 |
 
 Trial balance balanced at every step; AR ageing 1,000 → 600 → 0, reconciled with
 the control account throughout.

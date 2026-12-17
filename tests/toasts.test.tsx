@@ -8,7 +8,11 @@ function Harness() {
   const toasts = useToasts();
   return (
     <>
-      <Button onClick={() => toasts.confirm("Invoice issued", "INV-00001 is now in the books.")}>
+      <Button
+        onClick={() =>
+          toasts.confirm("Invoice issued", "INV-00001 is now in the books.")
+        }
+      >
         Issue
       </Button>
       <Button onClick={() => toasts.note("Draft voided")}>Void</Button>
@@ -41,7 +45,9 @@ describe("Toasts", () => {
     expect(region.getAttribute("aria-live")).toBe("polite");
 
     await user.click(screen.getByRole("button", { name: "Dismiss" }));
-    await waitFor(() => expect(screen.queryByText("Invoice issued")).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByText("Invoice issued")).toBeNull(),
+    );
   });
 
   it("keeps at most three confirmations, newest last", async () => {
@@ -54,7 +60,9 @@ describe("Toasts", () => {
     for (let index = 0; index < 5; index += 1)
       await user.click(screen.getByRole("button", { name: "Void" }));
     // A stack that grows without bound is noise, not feedback.
-    await waitFor(() => expect(screen.getAllByText("Draft voided")).toHaveLength(3));
+    await waitFor(() =>
+      expect(screen.getAllByText("Draft voided")).toHaveLength(3),
+    );
   });
 
   it("does nothing, rather than throwing, outside a provider", async () => {

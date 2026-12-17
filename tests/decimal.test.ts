@@ -29,11 +29,19 @@ describe("decimal text handling", () => {
 
   it("applies negative, zero and scale rules", () => {
     expect(parseDecimal("-5").ok).toBe(false);
-    expect(parseDecimal("-5", { allowNegative: true })).toMatchObject({ ok: true, value: "-5" });
+    expect(parseDecimal("-5", { allowNegative: true })).toMatchObject({
+      ok: true,
+      value: "-5",
+    });
     expect(parseDecimal("0.00", { allowZero: false }).ok).toBe(false);
-    expect(parseDecimal("-0", { allowNegative: true })).toMatchObject({ ok: true, value: "0" });
+    expect(parseDecimal("-0", { allowNegative: true })).toMatchObject({
+      ok: true,
+      value: "0",
+    });
     expect(parseDecimal("1.234", { scale: 2 }).ok).toBe(false);
-    expect(parseDecimal("1,000.5", { scale: 2, fixedScale: true })).toMatchObject({ ok: true, value: "1000.50" });
+    expect(
+      parseDecimal("1,000.5", { scale: 2, fixedScale: true }),
+    ).toMatchObject({ ok: true, value: "1000.50" });
     expect(parseDecimal("007")).toMatchObject({ ok: true, value: "7" });
   });
 
@@ -41,7 +49,9 @@ describe("decimal text handling", () => {
     expect(formatMoney("1000000.99")).toBe("1,000,000.99");
     expect(formatMoney("0.1")).toBe("0.10");
     expect(formatMoney("-1234.5")).toBe("-1,234.50");
-    expect(formatDecimal("12345678901234567890.123456")).toBe("12,345,678,901,234,567,890.123456");
+    expect(formatDecimal("12345678901234567890.123456")).toBe(
+      "12,345,678,901,234,567,890.123456",
+    );
     expect(roundDecimal("2.345", 2)).toBe("2.35");
     expect(roundDecimal("2.344", 2)).toBe("2.34");
     expect(roundDecimal("-2.345", 2)).toBe("-2.35");

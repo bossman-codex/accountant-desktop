@@ -68,7 +68,7 @@ messages such as `ECONNREFUSED` never leave the main process.
 - `app/identity.tsx` is the single identity state (snapshot from main,
   actions, `can()`); `app/startup.ts` and `app/connection.ts` are small hooks
   over the startup and health bridge methods. Connection status is `checking | connected | unavailable |
-  configuration | error`, each with a human-readable label.
+configuration | error`, each with a human-readable label.
 - `app/router.ts` is hash routing inside the one trusted document:
   `#/<module>` opens a work list and `#/<module>/<id>` a record, for the
   master-data modules only; `#/lab` resolves to the development Component Lab

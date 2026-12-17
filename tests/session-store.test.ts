@@ -2,7 +2,11 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { PreferenceStore, SessionStore, type Encryption } from "../src/main/session-store";
+import {
+  PreferenceStore,
+  SessionStore,
+  type Encryption,
+} from "../src/main/session-store";
 import {
   INPUT_INVALID,
   parseAcceptInvitationInput,
@@ -16,9 +20,14 @@ const TOKEN = "s".repeat(43);
 /** Reversible stand-in for Electron safeStorage: XOR with a fixed key + marker. */
 const fakeEncryption: Encryption = {
   isEncryptionAvailable: () => true,
-  encryptString: (text) => Buffer.concat([Buffer.from("enc:"), Buffer.from(text).map((b) => b ^ 0x5a)]),
+  encryptString: (text) =>
+    Buffer.concat([
+      Buffer.from("enc:"),
+      Buffer.from(text).map((b) => b ^ 0x5a),
+    ]),
   decryptString: (buffer) => {
-    if (!buffer.subarray(0, 4).equals(Buffer.from("enc:"))) throw new Error("not encrypted");
+    if (!buffer.subarray(0, 4).equals(Buffer.from("enc:")))
+      throw new Error("not encrypted");
     return Buffer.from(buffer.subarray(4).map((b) => b ^ 0x5a)).toString();
   },
 };
@@ -46,14 +55,22 @@ describe("SessionStore", () => {
     const store = new SessionStore(dir, fakeEncryption);
     expect(() => store.write("not a token")).toThrow();
     store.write(TOKEN);
-    const broken = new SessionStore(dir, { ...fakeEncryption, decryptString: () => { throw new Error("key changed"); } });
+    const broken = new SessionStore(dir, {
+      ...fakeEncryption,
+      decryptString: () => {
+        throw new Error("key changed");
+      },
+    });
     expect(broken.read()).toBeNull();
     expect(existsSync(join(dir, "session.bin"))).toBe(false);
   });
 
   it("keeps the session in memory only when OS encryption is unavailable", () => {
     dir = mkdtempSync(join(tmpdir(), "session-store-"));
-    const store = new SessionStore(dir, { ...fakeEncryption, isEncryptionAvailable: () => false });
+    const store = new SessionStore(dir, {
+      ...fakeEncryption,
+      isEncryptionAvailable: () => false,
+    });
     store.write(TOKEN);
     expect(existsSync(join(dir, "session.bin"))).toBe(false);
     expect(store.read()).toBeNull();
@@ -63,21 +80,34 @@ describe("SessionStore", () => {
     dir = mkdtempSync(join(tmpdir(), "session-store-"));
     const preferences = new PreferenceStore(dir);
     expect(preferences.read()).toEqual({});
-    preferences.write({ activeOrganizationId: "11111111-1111-4111-8111-111111111111" });
-    expect(new PreferenceStore(dir).read()).toEqual({ activeOrganizationId: "11111111-1111-4111-8111-111111111111" });
-    expect(readFileSync(join(dir, "preferences.json"), "utf8")).not.toContain(TOKEN);
+    preferences.write({
+      activeOrganizationId: "11111111-1111-4111-8111-111111111111",
+    });
+    expect(new PreferenceStore(dir).read()).toEqual({
+      activeOrganizationId: "11111111-1111-4111-8111-111111111111",
+    });
+    expect(readFileSync(join(dir, "preferences.json"), "utf8")).not.toContain(
+      TOKEN,
+    );
   });
 });
 
 describe("identity IPC input validation", () => {
   it("normalizes sign-in input and rejects bad shapes", () => {
-    expect(parseSignInInput({ email: " Owner@Example.test ", password: "x" })).toEqual({
+    expect(
+      parseSignInInput({ email: " Owner@Example.test ", password: "x" }),
+    ).toEqual({
       ok: true,
       data: { email: "owner@example.test", password: "x" },
     });
-    expect(parseSignInInput({ email: "a@b.c" })).toEqual({ ok: false, error: INPUT_INVALID });
+    expect(parseSignInInput({ email: "a@b.c" })).toEqual({
+      ok: false,
+      error: INPUT_INVALID,
+    });
     expect(parseSignInInput("nope").ok).toBe(false);
-    expect(parseSignInInput({ email: "a@b.c", password: "p".repeat(129) }).ok).toBe(false);
+    expect(
+      parseSignInInput({ email: "a@b.c", password: "p".repeat(129) }).ok,
+    ).toBe(false);
   });
 
   it("validates company creation against the API's field rules", () => {
@@ -99,22 +129,50 @@ describe("identity IPC input validation", () => {
       email: "owner@example.test",
       password: "correct horse battery",
     });
-    expect(parseCreateCompanyInput({ ...valid, password: "short" }).ok).toBe(false);
-    expect(parseCreateCompanyInput({ ...valid, countryCode: "ng" }).ok).toBe(false);
-    expect(parseCreateCompanyInput({ ...valid, currencyCode: "NGNX" }).ok).toBe(false);
-    expect(parseCreateCompanyInput({ ...valid, setupToken: "bad" }).ok).toBe(false);
-    expect(parseCreateCompanyInput({ ...valid, setupToken: "k".repeat(43) }).ok).toBe(true);
+    expect(parseCreateCompanyInput({ ...valid, password: "short" }).ok).toBe(
+      false,
+    );
+    expect(parseCreateCompanyInput({ ...valid, countryCode: "ng" }).ok).toBe(
+      false,
+    );
+    expect(parseCreateCompanyInput({ ...valid, currencyCode: "NGNX" }).ok).toBe(
+      false,
+    );
+    expect(parseCreateCompanyInput({ ...valid, setupToken: "bad" }).ok).toBe(
+      false,
+    );
+    expect(
+      parseCreateCompanyInput({ ...valid, setupToken: "k".repeat(43) }).ok,
+    ).toBe(true);
   });
 
   it("validates invitation acceptance and organization ids", () => {
-    expect(parseAcceptInvitationInput({ token: "i".repeat(43) })).toEqual({ ok: true, data: { token: "i".repeat(43) } });
-    expect(parseAcceptInvitationInput({ token: "i".repeat(43), firstName: " A ", password: "correct horse battery" })).toEqual({
+    expect(parseAcceptInvitationInput({ token: "i".repeat(43) })).toEqual({
       ok: true,
-      data: { token: "i".repeat(43), firstName: "A", password: "correct horse battery" },
+      data: { token: "i".repeat(43) },
+    });
+    expect(
+      parseAcceptInvitationInput({
+        token: "i".repeat(43),
+        firstName: " A ",
+        password: "correct horse battery",
+      }),
+    ).toEqual({
+      ok: true,
+      data: {
+        token: "i".repeat(43),
+        firstName: "A",
+        password: "correct horse battery",
+      },
     });
     expect(parseAcceptInvitationInput({ token: "short" }).ok).toBe(false);
-    expect(parseAcceptInvitationInput({ token: "i".repeat(43), password: "short" }).ok).toBe(false);
-    expect(parseOrganizationId("11111111-1111-4111-8111-111111111111").ok).toBe(true);
+    expect(
+      parseAcceptInvitationInput({ token: "i".repeat(43), password: "short" })
+        .ok,
+    ).toBe(false);
+    expect(parseOrganizationId("11111111-1111-4111-8111-111111111111").ok).toBe(
+      true,
+    );
     expect(parseOrganizationId("not-a-uuid").ok).toBe(false);
   });
 });

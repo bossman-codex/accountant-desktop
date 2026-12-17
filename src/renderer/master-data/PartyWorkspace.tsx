@@ -1,3 +1,4 @@
+import { isVersionConflict } from "./version-conflict";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Result } from "../../shared/ipc.types";
 import type { Customer, Page, Supplier } from "../../shared/master-data.types";
@@ -55,6 +56,8 @@ export interface PartyRow {
   taxIdentificationNumber: string | null;
   currencyCode: string;
   isActive: boolean;
+  /** Save counter; see Customer.version. */
+  version?: number;
 }
 
 export interface PartyConfig {
@@ -75,7 +78,7 @@ export interface PartyConfig {
     create: (values: PartyValues) => Promise<Result<PartyRow>>;
     update: (
       id: string,
-      values: Partial<PartyValues> & { isActive?: boolean },
+      values: Partial<PartyValues> & { isActive?: boolean; version?: number },
     ) => Promise<Result<PartyRow>>;
   };
 }
@@ -105,6 +108,7 @@ export const toCustomerRow = (c: Customer): PartyRow => ({
   taxIdentificationNumber: c.taxIdentificationNumber,
   currencyCode: c.currencyCode,
   isActive: c.isActive,
+  ...(c.version !== undefined ? { version: c.version } : {}),
 });
 
 export const toSupplierRow = (s: Supplier): PartyRow => ({
@@ -117,6 +121,7 @@ export const toSupplierRow = (s: Supplier): PartyRow => ({
   taxIdentificationNumber: s.taxIdentificationNumber,
   currencyCode: s.currencyCode,
   isActive: s.isActive,
+  ...(s.version !== undefined ? { version: s.version } : {}),
 });
 
 const mapPage = <T,>(
@@ -463,11 +468,19 @@ function PartyRecord({ config, id }: { config: PartyConfig; id: string }) {
   const changeStatus = async () => {
     if (!api) return;
     setBusy(true);
-    const result = await api.update(record.id, { isActive: !record.isActive });
+    const result = await api.update(record.id, {
+      isActive: !record.isActive,
+      version: record.version,
+    });
     setBusy(false);
     setConfirmStatus(false);
     if (result.ok) query.reload();
-    else setNotice(describeMasterDataError(result.error));
+    else if (isVersionConflict(result.error)) {
+      setNotice(
+        `Someone else changed this ${config.noun} just now. Their changes are shown below; check them and try again.`,
+      );
+      query.refresh();
+    } else setNotice(describeMasterDataError(result.error));
   };
 
   return (
@@ -567,9 +580,11 @@ function PartyRecord({ config, id }: { config: PartyConfig; id: string }) {
               address: record.address ?? "",
               taxIdentificationNumber: record.taxIdentificationNumber ?? "",
             }}
+            version={record.version}
+            onRefresh={query.refresh}
             onClose={() => setEditing(false)}
-            onSubmit={async (values) => {
-              const result = await api.update(record.id, values);
+            onSubmit={async (values, version) => {
+              const result = await api.update(record.id, { ...values, version });
               if (result.ok) {
                 setEditing(false);
                 query.reload();

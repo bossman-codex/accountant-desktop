@@ -28,11 +28,11 @@ No break was found in this path; it was exercised for all 58 operations below.
 
 ## Status counts
 
-| Status | Count |
-|---|---|
-| MATCH | 56 |
-| REPAIRED | 2 |
-| BLOCKED | 0 |
+| Status                               | Count                          |
+| ------------------------------------ | ------------------------------ |
+| MATCH                                | 56                             |
+| REPAIRED                             | 2                              |
+| BLOCKED                              | 0                              |
 | DEFERRED BUSINESS-LOGIC VERIFICATION | 6 areas (see the last section) |
 
 ## Matrix
@@ -43,12 +43,12 @@ API authorises it against the caller's membership.
 
 ### Customers (Sales → Customers, and every customer picker)
 
-| User action | Desktop operation | HTTP | Route | Permission | Status |
-|---|---|---|---|---|---|
-| Browse / search / load more | `customers.list` | GET | `/customers` (search = name, email, code) | `customers.view` | MATCH |
-| Open a customer | `customers.get` | GET | `/customers/:id` | `customers.view` | MATCH |
-| New customer | `customers.create` | POST | `/customers` | `customers.manage` | MATCH |
-| Edit a customer | `customers.update` | PATCH | `/customers/:id` | `customers.manage` | MATCH |
+| User action                 | Desktop operation  | HTTP  | Route                                     | Permission         | Status |
+| --------------------------- | ------------------ | ----- | ----------------------------------------- | ------------------ | ------ |
+| Browse / search / load more | `customers.list`   | GET   | `/customers` (search = name, email, code) | `customers.view`   | MATCH  |
+| Open a customer             | `customers.get`    | GET   | `/customers/:id`                          | `customers.view`   | MATCH  |
+| New customer                | `customers.create` | POST  | `/customers`                              | `customers.manage` | MATCH  |
+| Edit a customer             | `customers.update` | PATCH | `/customers/:id`                          | `customers.manage` | MATCH  |
 
 Responses carry `customerCode`, `name`, contact fields, `currencyCode`,
 `isActive` — business-readable throughout; ids are keys only.
@@ -61,15 +61,15 @@ supplier code. All MATCH.
 
 ### Sales → Invoices and Purchases → Bills
 
-| User action | Desktop operation | HTTP | Route | Permission | Status |
-|---|---|---|---|---|---|
-| Register (status filter, search, working period, paging) | `documents.list` | GET | `/invoices`, `/bills` | `invoices.view` / `bills.view` | MATCH |
-| Open a document | `documents.get` | GET | `/invoices/:id` | `invoices.view` | MATCH |
-| Save draft (one or many) | `documents.createBatch` | POST | `/invoices/batch` | `invoices.create` | MATCH |
-| Issue / post drafts | `documents.postBatch` | POST | `/invoices/post-batch` | `invoices.post` | MATCH |
-| Void a draft | `documents.voidDraft` | POST | `/invoices/:id/void` | `invoices.create` | MATCH |
-| Open items for a payment | `documents.open` | GET | `/customers/:id/open-invoices`, `/suppliers/:id/open-bills` | `invoices.view` / `bills.view` | MATCH |
-| Tax choices for a line | `documents.taxOptions` | GET | `/tax-options?documentType&onDate` | `tax.view` | MATCH |
+| User action                                              | Desktop operation       | HTTP | Route                                                       | Permission                     | Status |
+| -------------------------------------------------------- | ----------------------- | ---- | ----------------------------------------------------------- | ------------------------------ | ------ |
+| Register (status filter, search, working period, paging) | `documents.list`        | GET  | `/invoices`, `/bills`                                       | `invoices.view` / `bills.view` | MATCH  |
+| Open a document                                          | `documents.get`         | GET  | `/invoices/:id`                                             | `invoices.view`                | MATCH  |
+| Save draft (one or many)                                 | `documents.createBatch` | POST | `/invoices/batch`                                           | `invoices.create`              | MATCH  |
+| Issue / post drafts                                      | `documents.postBatch`   | POST | `/invoices/post-batch`                                      | `invoices.post`                | MATCH  |
+| Void a draft                                             | `documents.voidDraft`   | POST | `/invoices/:id/void`                                        | `invoices.create`              | MATCH  |
+| Open items for a payment                                 | `documents.open`        | GET  | `/customers/:id/open-invoices`, `/suppliers/:id/open-bills` | `invoices.view` / `bills.view` | MATCH  |
+| Tax choices for a line                                   | `documents.taxOptions`  | GET  | `/tax-options?documentType&onDate`                          | `tax.view`                     | MATCH  |
 
 - **Business-readable list:** `number` (INV-00001), `partyName`, dates, status,
   `total`, `amountPaid`, `balanceDue`. No id is displayed.
@@ -79,7 +79,7 @@ supplier code. All MATCH.
   by the API. The form's running total is a preview and is replaced by the
   saved document's figures.
 - **Status contract:** `draft | approved | posted | partially_paid | paid |
-  voided` — the same strings in the database CHECK constraint, the API and the
+voided` — the same strings in the database CHECK constraint, the API and the
   desktop. No lifecycle state (such as "overdue") is invented in the UI.
 - **Draft round-trip:** party, both dates, reference, notes and every line
   (description, quantity, unit price, account code + name, tax label) come back
@@ -92,10 +92,10 @@ supplier code. All MATCH.
 
 ### Payments (Sales → Payments, Purchases → Payments)
 
-| User action | Desktop operation | HTTP | Route | Permission | Status |
-|---|---|---|---|---|---|
-| Register for the working period | `payments.list` | GET | `/payments` | `payments.view` | **REPAIRED** |
-| Record a receipt / payment | `payments.record` | POST | `/customer-receipts`, `/supplier-payments` | `payments.create` | MATCH |
+| User action                     | Desktop operation | HTTP | Route                                      | Permission        | Status       |
+| ------------------------------- | ----------------- | ---- | ------------------------------------------ | ----------------- | ------------ |
+| Register for the working period | `payments.list`   | GET  | `/payments`                                | `payments.view`   | **REPAIRED** |
+| Record a receipt / payment      | `payments.record` | POST | `/customer-receipts`, `/supplier-payments` | `payments.create` | MATCH        |
 
 **REPAIR — the payment register's working period**
 
@@ -143,15 +143,15 @@ account's code and name.
 
 ### Reports
 
-| Report | Desktop request | Route | Permission | Status |
-|---|---|---|---|---|
-| Trial Balance | `report({report:"trial-balance", asOfDate})` | `/reports/trial-balance` | `reports.view` | MATCH |
-| Balance Sheet | `report({report:"balance-sheet", asOfDate})` | `/reports/balance-sheet` | `reports.view` | MATCH |
-| Profit & Loss | `report({report:"profit-loss", fromDate, toDate})` | `/reports/profit-loss` | `reports.view` | MATCH |
-| General Ledger | `report({report:"general-ledger", …, accountId?})` | `/reports/general-ledger` | `reports.view` | MATCH |
-| Receivables / Payables ageing | `report({report:"receivables-ageing"…})` | `/reports/accounts-receivable-ageing`, `…-payable-…` | `reports.view` | MATCH |
-| Customer / supplier statement | `report({report:"customer-statement"…})` | `/reports/customers/:id/statement` | `reports.view` | MATCH |
-| Tax liabilities | `report({report:"tax-liabilities", asOfDate})` | `/reports/tax-liabilities` | `tax.view` | MATCH |
+| Report                        | Desktop request                                    | Route                                                | Permission     | Status |
+| ----------------------------- | -------------------------------------------------- | ---------------------------------------------------- | -------------- | ------ |
+| Trial Balance                 | `report({report:"trial-balance", asOfDate})`       | `/reports/trial-balance`                             | `reports.view` | MATCH  |
+| Balance Sheet                 | `report({report:"balance-sheet", asOfDate})`       | `/reports/balance-sheet`                             | `reports.view` | MATCH  |
+| Profit & Loss                 | `report({report:"profit-loss", fromDate, toDate})` | `/reports/profit-loss`                               | `reports.view` | MATCH  |
+| General Ledger                | `report({report:"general-ledger", …, accountId?})` | `/reports/general-ledger`                            | `reports.view` | MATCH  |
+| Receivables / Payables ageing | `report({report:"receivables-ageing"…})`           | `/reports/accounts-receivable-ageing`, `…-payable-…` | `reports.view` | MATCH  |
+| Customer / supplier statement | `report({report:"customer-statement"…})`           | `/reports/customers/:id/statement`                   | `reports.view` | MATCH  |
+| Tax liabilities               | `report({report:"tax-liabilities", asOfDate})`     | `/reports/tax-liabilities`                           | `tax.view`     | MATCH  |
 
 Every report is requested with `dateBasis=posting_date`, and the desktop renders
 the envelope the service returns (accounts, totals, review reasons). **No report
@@ -160,15 +160,15 @@ anywhere in `renderer/reports`.
 
 ### Home (Financial overview)
 
-| Metric / section | Authoritative source |
-|---|---|
-| Cash & bank | `trial-balance` rows for the ledger accounts the company's bank accounts post to |
-| Receivables + overdue | `receivables-ageing` (`supportedOutstanding`, buckets) |
-| Payables | `payables-ageing` |
-| Net profit / revenue | `profit-loss` totals |
-| Bank account balances | `trial-balance` joined to `bank-accounts` |
+| Metric / section                          | Authoritative source                                                                                       |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Cash & bank                               | `trial-balance` rows for the ledger accounts the company's bank accounts post to                           |
+| Receivables + overdue                     | `receivables-ageing` (`supportedOutstanding`, buckets)                                                     |
+| Payables                                  | `payables-ageing`                                                                                          |
+| Net profit / revenue                      | `profit-loss` totals                                                                                       |
+| Bank account balances                     | `trial-balance` joined to `bank-accounts`                                                                  |
 | Draft invoices / bills / journals to post | `documents.list` / `journals.list` with `status=draft`, shown as `n` or `n+` when the service reports more |
-| Recently posted | `journals.list` with `status=posted` |
+| Recently posted                           | `journals.list` with `status=posted`                                                                       |
 
 Nothing is fabricated: a report that fails shows "Unavailable" with a retry, a
 report still loading reserves its space, and a role without `reports.view` is

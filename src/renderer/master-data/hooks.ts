@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ApiError, DesktopBridge, Result } from "../../shared/ipc.types";
 import { getBridge } from "../app/bridge";
+import { onLiveChange } from "../app/live-updates";
 
 const BRIDGE_ERROR: ApiError = {
   code: "DESKTOP_BRIDGE_ERROR",
@@ -21,16 +22,33 @@ export type QueryState<T> =
   | { status: "ready"; data: T; error: null }
   | { status: "error"; data: T | null; error: ApiError };
 
+export interface QueryOptions {
+  /**
+   * Refetch quietly when something changes in the company, whoever changed it
+   * (live updates). On by default. A screen whose form copies the data into
+   * its own state must make sure a refresh cannot overwrite unsaved typing.
+   */
+  live?: boolean;
+}
+
+/** Changes arriving within this window cause one refetch, not many. */
+export const LIVE_REFRESH_DELAY_MS = 400;
+
 /**
  * Runs a bridge request and tracks its state. Re-runs when `key` changes;
  * responses from a superseded request are discarded. Components using it are
  * mounted inside OrganizationScope, so an organization switch remounts them
  * and nothing from the previous company survives.
+ *
+ * When the company's data changes elsewhere, a ready query refetches without
+ * going back to "loading": what is shown stays until the new data arrives,
+ * and a failed background refetch leaves it as it was.
  */
 export function useQuery<T>(
   run: (() => Promise<Result<T>>) | null,
   key: string,
-): QueryState<T> & { reload: () => void } {
+  options: QueryOptions = {},
+): QueryState<T> & { reload: () => void; refresh: () => void } {
   const [state, setState] = useState<QueryState<T>>({
     status: "loading",
     data: null,
@@ -71,8 +89,44 @@ export function useQuery<T>(
     };
   }, [key, tick]);
 
+  const statusRef = useRef(state.status);
+  statusRef.current = state.status;
+  const [quietTick, setQuietTick] = useState(0);
+  const live = options.live !== false;
+  useEffect(() => {
+    if (!live) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = onLiveChange(() => {
+      clearTimeout(timer);
+      timer = setTimeout(
+        () => setQuietTick((value) => value + 1),
+        LIVE_REFRESH_DELAY_MS,
+      );
+    });
+    return () => {
+      clearTimeout(timer);
+      stop();
+    };
+  }, [live]);
+  useEffect(() => {
+    // Only a settled, successful query refreshes quietly; a load in progress
+    // will bring fresh data anyway, and an error keeps its retry.
+    if (quietTick === 0 || statusRef.current !== "ready") return;
+    const execute = runRef.current;
+    if (!execute) return;
+    const current = ++version.current;
+    execute()
+      .then((result) => {
+        if (current === version.current && result.ok)
+          setState({ status: "ready", data: result.data, error: null });
+      })
+      .catch(() => undefined);
+  }, [quietTick]);
+
   const reload = useCallback(() => setTick((value) => value + 1), []);
-  return { ...state, reload };
+  /** Refetch without going back to "loading", so open editors stay mounted. */
+  const refresh = useCallback(() => setQuietTick((value) => value + 1), []);
+  return { ...state, reload, refresh };
 }
 
 // Remembered list context (search, filters, sort, selection) so opening a

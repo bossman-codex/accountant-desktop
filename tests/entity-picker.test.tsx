@@ -2,16 +2,30 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { EntityPicker, type EntityOption } from "../src/renderer/ui/EntityPicker";
+import {
+  EntityPicker,
+  type EntityOption,
+} from "../src/renderer/ui/EntityPicker";
 
 const options: EntityOption[] = [
   { id: "a7e4-uuid", label: "4000 — Sales Revenue", secondary: "Revenue" },
   { id: "91c0-uuid", label: "4010 — Service Revenue", secondary: "Revenue" },
   { id: "d58e-uuid", label: "5000 — Cost of Sales", secondary: "Expense" },
-  { id: "off-uuid", label: "9999 — Archived", secondary: "Disabled", disabled: true },
+  {
+    id: "off-uuid",
+    label: "9999 — Archived",
+    secondary: "Disabled",
+    disabled: true,
+  },
 ];
 
-function Harness(props: { initial?: string | null; onChange?: (id: string | null) => void; loading?: boolean; disabled?: boolean; emptyAction?: (q: string) => void }) {
+function Harness(props: {
+  initial?: string | null;
+  onChange?: (id: string | null) => void;
+  loading?: boolean;
+  disabled?: boolean;
+  emptyAction?: (q: string) => void;
+}) {
   const [value, setValue] = useState<string | null>(props.initial ?? null);
   return (
     <>
@@ -27,7 +41,11 @@ function Harness(props: { initial?: string | null; onChange?: (id: string | null
         }}
         placeholder="Search accounts"
         emptyState="No accounts match"
-        emptyAction={props.emptyAction ? { label: "Add option", onSelect: props.emptyAction } : undefined}
+        emptyAction={
+          props.emptyAction
+            ? { label: "Add option", onSelect: props.emptyAction }
+            : undefined
+        }
       />
       <button type="button">After</button>
       <div data-testid="value">{JSON.stringify(value)}</div>
@@ -35,8 +53,11 @@ function Harness(props: { initial?: string | null; onChange?: (id: string | null
   );
 }
 
-const input = () => screen.getByRole("combobox", { name: "Account" }) as HTMLInputElement;
-const value = () => JSON.parse(screen.getByTestId("value").textContent ?? "null") as string | null;
+const input = () =>
+  screen.getByRole("combobox", { name: "Account" }) as HTMLInputElement;
+const value = () =>
+  JSON.parse(screen.getByTestId("value").textContent ?? "null") as
+    string | null;
 
 describe("EntityPicker", () => {
   it("shows the display label, never the internal id", () => {
@@ -52,9 +73,11 @@ describe("EntityPicker", () => {
     render(<Harness onChange={onChange} />);
     await user.type(input(), "serv");
     const list = screen.getByRole("listbox", { name: "Account" });
-    expect(within(list).getAllByRole("option").map((o) => o.textContent)).toEqual([
-      "4010 — Service RevenueRevenue",
-    ]);
+    expect(
+      within(list)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["4010 — Service RevenueRevenue"]);
     expect(input().getAttribute("aria-expanded")).toBe("true");
     await user.keyboard("{Enter}");
     expect(onChange).toHaveBeenCalledWith("91c0-uuid");
@@ -63,7 +86,9 @@ describe("EntityPicker", () => {
     expect(input().getAttribute("aria-expanded")).toBe("false");
     await user.clear(input());
     await user.type(input(), "expense");
-    expect(within(screen.getByRole("listbox")).getAllByRole("option")).toHaveLength(1);
+    expect(
+      within(screen.getByRole("listbox")).getAllByRole("option"),
+    ).toHaveLength(1);
   });
 
   it("navigates with Arrow keys, skips disabled options and tracks aria-activedescendant", async () => {
@@ -73,11 +98,15 @@ describe("EntityPicker", () => {
     await user.keyboard("{ArrowDown}");
     let list = screen.getByRole("listbox");
     expect(within(list).getAllByRole("option")).toHaveLength(4);
-    expect(input().getAttribute("aria-activedescendant")).toBe(within(list).getAllByRole("option")[0]!.id);
+    expect(input().getAttribute("aria-activedescendant")).toBe(
+      within(list).getAllByRole("option")[0]!.id,
+    );
     await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
     list = screen.getByRole("listbox");
     // Third option is the last enabled one; the disabled fourth is skipped.
-    expect(input().getAttribute("aria-activedescendant")).toBe(within(list).getAllByRole("option")[2]!.id);
+    expect(input().getAttribute("aria-activedescendant")).toBe(
+      within(list).getAllByRole("option")[2]!.id,
+    );
     await user.keyboard("{ArrowUp}{Enter}");
     expect(value()).toBe("91c0-uuid");
   });
@@ -168,13 +197,31 @@ describe("EntityPicker", () => {
   it("exposes error and disabled states", () => {
     render(
       <>
-        <EntityPicker label="Required" value={null} options={options} onChange={() => undefined} required error="Choose an account." />
-        <EntityPicker label="Off" value="a7e4-uuid" options={options} onChange={() => undefined} disabled />
+        <EntityPicker
+          label="Required"
+          value={null}
+          options={options}
+          onChange={() => undefined}
+          required
+          error="Choose an account."
+        />
+        <EntityPicker
+          label="Off"
+          value="a7e4-uuid"
+          options={options}
+          onChange={() => undefined}
+          disabled
+        />
       </>,
     );
     const required = screen.getByRole("combobox", { name: /Required/ });
     expect(required.getAttribute("aria-invalid")).toBe("true");
-    expect(screen.getByText("Choose an account.").id).toBe(required.id + "-error");
-    expect((screen.getByRole("combobox", { name: "Off" }) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText("Choose an account.").id).toBe(
+      required.id + "-error",
+    );
+    expect(
+      (screen.getByRole("combobox", { name: "Off" }) as HTMLInputElement)
+        .disabled,
+    ).toBe(true);
   });
 });

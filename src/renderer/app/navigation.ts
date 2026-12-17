@@ -55,6 +55,14 @@ const child = (
 
 export const navigationEntries: readonly NavigationEntry[] = [
   {
+    id: "shortcuts",
+    label: "Dashboard",
+    icon: "search",
+    route: "shortcuts",
+    href: "#/shortcuts",
+    available: true,
+  },
+  {
     id: "home",
     label: "Home",
     icon: "home",

@@ -1,20 +1,20 @@
-# Approved MVP navigation
+# Approved desktop navigation
 
-This is the product owner's navigation contract. It is defined once, in
-`src/renderer/app/navigation.ts`, and rendered by `layout/Sidebar.tsx`.
+The product owner approved a compact top navigation in place of the permanent
+left sidebar. Its product map remains centralized in
+`src/renderer/app/navigation.ts`; `layout/TopNavigation.tsx` renders the
+permission-filtered destinations and `layout/UserMenu.tsx` owns settings.
 
-**The sidebar may only change when explicitly requested by the project owner.**
-A page redesign, a new route or a new backend capability does not authorise a
-navigation change (see [CLAUDE.md](../CLAUDE.md), rules 1–4).
-
-## Structure
+## Visible product structure
 
 ```text
 Home
+  All shortcuts
 
 Sales
   Invoices
   Customers
+  Products & Services
   Payments
 
 Purchases
@@ -36,67 +36,40 @@ Reports
   Trial Balance
   General Ledger
 
-Tax
-  Tax Overview
-  Tax Transactions
-  Tax Review
-
-AI Accountant
-
-Settings
+Company / account menu
   Company
   Users & Access
+  Accept invitation
+  Sign out
 ```
 
-Development builds add one entry, **UI Lab**, which is developer tooling rather
-than product navigation.
+Tax and AI Accountant remain recorded as unavailable product concepts. They are
+not rendered because no desktop routes exist. Journal remains internal and is
+reachable from reliable ledger links, never as normal primary navigation.
 
-## Destinations
+## Routes
 
-| Navigation | Route | Notes |
-|---|---|---|
-| Home | `#/` | The financial overview. |
-| Sales → Invoices | `#/sales` | Register; `#/sales/<id>` opens a document. |
-| Sales → Customers | `#/customers` | |
-| Sales → Payments | `#/receipts` | Customer receipts. |
-| Purchases → Bills | `#/purchases` | |
-| Purchases → Suppliers | `#/suppliers` | |
-| Purchases → Expenses | `#/expenses` | |
-| Purchases → Payments | `#/payments` | Supplier payments. |
-| Banking → Bank Accounts | `#/bank-accounts` | |
-| Accounting → Chart of Accounts | `#/accounts` | |
-| Accounting → Accounting Periods | `#/periods` | |
-| Reports → Profit & Loss | `#/profit-loss` | |
-| Reports → Balance Sheet | `#/balance-sheet` | |
-| Reports → Trial Balance | `#/trial-balance` | |
-| Reports → General Ledger | `#/ledger` | `#/ledger/<accountId>` drills into one account. |
-| Tax → Overview / Transactions / Review | — | Screens do not exist yet: shown, quiet, not links. |
-| AI Accountant | — | Same: reserved in the structure, no screen invented. |
-| Settings → Company / Users & Access | — | Same. |
-
-## Routes that exist but are not navigation
-
-`#/journal` (and journal records), `#/payroll`, `#/receivables`, `#/payables`,
-`#/tax-liabilities` and `#/banking` still resolve and are still reachable from
-the pages that link to them. They are deliberately **not** in the MVP sidebar:
-journal concepts are out of the MVP navigation by the owner's decision, and the
-rest are not part of the approved structure. Nothing about them was removed
-from the backend or the application.
+Existing workspace and record hashes are unchanged. Home quick actions add
+deep links such as `#/sales/new`, `#/expenses/new`, `#/customers/new` and
+`#/products-services/new`; each opens the existing form for that workspace.
+`#/shortcuts` presents all implemented destinations available to the active
+membership in responsive grids. It includes Home and settings destinations,
+while unavailable concepts and internal-only routes remain omitted.
 
 ## Behaviour
 
-- **Sections expand.** Top-level areas with children are buttons with
-  `aria-expanded`; their children are links. **One section is open at a time.**
-- **Route-aware.** The section holding the current page opens automatically,
-  including on a deep link and on record routes (`#/sales/<id>` keeps Sales
-  open and Invoices current). A section the user closes by hand stays closed
-  until they navigate into another section.
-- **One current destination.** The child page carries `aria-current="page"` and
-  the green fill; its parent section is only marked as holding the current
-  page, so nothing else competes.
-- **Permissions.** A real destination the membership cannot view disappears,
-  and a section left with nothing disappears with it. Destinations that do not
-  exist yet always stay, so the approved shape remains visible.
-- **Persistent.** The rail lives outside the organization scope: switching
-  company remounts the workspace, never the navigation. Pages cannot change its
-  structure, order, labels or width, and it scrolls on its own.
+- The whole menu trigger, including its label, empty padding and chevron, opens
+  or closes the dropdown.
+- Only one dropdown stays open. Outside click and Escape close it.
+- Arrow Down opens a menu and focuses its current or first item; Arrow keys,
+  Home and End move focus.
+- A route marks its parent top-level section active. A compact breadcrumb below
+  the top bar names the section and destination, including record deep links.
+- Unavailable routes and destinations missing the membership's API permission
+  are omitted. Empty sections disappear.
+- Company switching stays outside the organization-scoped workspace, while the
+  workspace remounts and permissions refresh for the selected membership.
+- Dropdowns use the shared fixed-position popover, which flips and clamps to the
+  Electron viewport.
+
+Development builds also expose UI Lab as developer tooling.

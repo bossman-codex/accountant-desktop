@@ -13,12 +13,12 @@ Line B 400.00), a 400.00 receipt and a 600.00 receipt. 1,000.00 / 400.00 /
 Nothing below is hardcoded in application code; each came from the test
 organization's own configuration.
 
-| Role | Account used | Where it came from |
-|---|---|---|
-| Receivable control | `1100 Trade receivables` | `organization_accounting_settings.accounts_receivable_account_id` |
-| Revenue, Line A | `4000 Consulting revenue` | the account chosen on the invoice line |
-| Revenue, Line B | `4100 Hosting revenue` | the account chosen on the invoice line |
-| Bank | `1010 Fictional bank` | `bank_accounts.ledger_account_id` of the selected bank account |
+| Role               | Account used              | Where it came from                                                |
+| ------------------ | ------------------------- | ----------------------------------------------------------------- |
+| Receivable control | `1100 Trade receivables`  | `organization_accounting_settings.accounts_receivable_account_id` |
+| Revenue, Line A    | `4000 Consulting revenue` | the account chosen on the invoice line                            |
+| Revenue, Line B    | `4100 Hosting revenue`    | the account chosen on the invoice line                            |
+| Bank               | `1010 Fictional bank`     | `bank_accounts.ledger_account_id` of the selected bank account    |
 
 A receipt does not look the receivable account up again: it reads the control
 account from the **invoice's own posted journal**, so a later settings change
@@ -79,13 +79,13 @@ cannot relieve a different account than the one that was charged.
 Deltas are measured against a baseline captured before the invoice existed, so
 opening balances cannot disguise a wrong posting.
 
-| Checkpoint | Receivable 1100 | Bank 1010 | Revenue | Invoice outstanding | Trial balance |
-|---|---|---|---|---|---|
-| A — draft saved | 0.0000 | 0.0000 | 0.0000 | 1,000.0000 (business state only) | balanced, unchanged |
-| B — issued | +1,000.0000 | 0.0000 | +1,000.0000 (600 + 400) | 1,000.0000 | balanced |
-| C — 400.00 received | −400.0000 | +400.0000 | +0.0000 | 600.0000 | balanced |
-| D — 600.00 received | −600.0000 | +600.0000 | +0.0000 | 0.0000 | balanced |
-| D vs baseline | 0.0000 | +1,000.0000 | +1,000.0000 | settled (`paid`) | balanced, difference 0.0000 |
+| Checkpoint          | Receivable 1100 | Bank 1010   | Revenue                 | Invoice outstanding              | Trial balance               |
+| ------------------- | --------------- | ----------- | ----------------------- | -------------------------------- | --------------------------- |
+| A — draft saved     | 0.0000          | 0.0000      | 0.0000                  | 1,000.0000 (business state only) | balanced, unchanged         |
+| B — issued          | +1,000.0000     | 0.0000      | +1,000.0000 (600 + 400) | 1,000.0000                       | balanced                    |
+| C — 400.00 received | −400.0000       | +400.0000   | +0.0000                 | 600.0000                         | balanced                    |
+| D — 600.00 received | −600.0000       | +600.0000   | +0.0000                 | 0.0000                           | balanced                    |
+| D vs baseline       | 0.0000          | +1,000.0000 | +1,000.0000             | settled (`paid`)                 | balanced, difference 0.0000 |
 
 AR ageing reported 1,000.0000 → 600.0000 → 0.0000 and stayed reconciled with
 the control account (`difference: 0.0000`) at every checkpoint.
