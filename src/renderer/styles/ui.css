@@ -527,6 +527,68 @@
   text-align: left;
 }
 
+/* Grouped tables: a section eyebrow over related groups, then each group's
+   heading with its count, optional actions and subtotal. */
+.table__section-row th {
+  height: 30px;
+  padding: var(--space-3) var(--space-3) 2px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  font: var(--text-eyebrow);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  text-align: left;
+}
+
+.table__group-label,
+.table__group-summary {
+  height: 32px;
+  padding: 0 var(--space-3);
+  background: var(--color-surface-muted);
+  border-bottom: 1px solid var(--color-border);
+  font: var(--text-section);
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.table__group-label {
+  text-align: left;
+}
+
+.table__group-summary {
+  text-align: right;
+}
+
+.table__group-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.table__group-count {
+  font: var(--text-meta);
+  color: var(--color-text-muted);
+}
+
+.table__group-actions {
+  display: inline-flex;
+  margin-left: var(--space-1);
+  font: var(--text-control);
+}
+
+
+/* Dense register: many short rows that should scan as one list. */
+.table-region--dense .table__cell {
+  height: 30px;
+}
+
+.table-region--dense .table__total-label,
+.table-region--dense .table__total-amount {
+  height: 34px;
+}
+
 .table__total-amount {
   text-align: right;
 }

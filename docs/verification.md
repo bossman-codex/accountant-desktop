@@ -972,3 +972,16 @@ Run, against the disposable API on :3001 (migrations 036 and 037 applied):
 | `npm run smoke:electron` | Passed at three sizes; the bridge surface now includes `liveUpdates`. |
 | `node scripts/reconciliation-tour-electron.cjs` | Passed with live updates active. |
 | `npm run tour:master-data` | Passed after updating the tour to the current app: it opens destinations from the top-bar menus (Settings from the company and account menu), reads status from `[data-tone]` badges, and waits for `aria-busy` loading to clear (the `.badge` and `.loading` classes went with the Tailwind migration). Customers, suppliers, periods, settings, company isolation, permissions and window sizes pass; the chart of accounts and bank accounts scenario was already disabled in the script and was not run. |
+
+## Chart of accounts grouped by type (2026-12-18)
+
+What changed: each class of the chart is grouped by account type, with Current / Non-current headings on Assets and Liabilities, a count and exact subtotal on each type heading, and an Add action per type that opens New account with the type chosen. The Type column is gone (the heading says it) and the chart table uses 30px rows. `DataTable` gained optional `groups` (unchanged when not passed); its arrow keys now move from the focused row, which fixes tables that open records without a selection (arrows used to jump back to the first row). No API file was changed.
+
+Run, against the disposable API on :3001:
+
+| Check | Result |
+|---|---|
+| `npm run typecheck`, `npm run build` | Clean. |
+| `npx vitest run --maxWorkers=4` | 28 files, 288 tests pass (4 new chart tests: grouping order, sections, exact subtotals, keyboard order, Add with the type chosen, search, read-only role). With unlimited workers, timing-sensitive tests timed out under load on this machine; the same run passes with 4 workers. |
+| `npm run tour:master-data` | All 8 scenarios pass. The chart and bank accounts scenario is rewritten for the current product and switched back on: over a posted journal (bank 1,000.50, cash 99.50, equipment 5,000.00, accumulated depreciation (1,200.00)) the Fixed asset subtotal reads 3,800.00, every subtotal equals its rows, Total Assets reads 4,900.00 from the balance sheet, no account code is visible, Add inventory account opens with Assets / Inventory chosen, search narrows to one group with no Add actions, and arrow keys and Enter open accounts in screen order. |
+| `node scripts/reconciliation-tour-electron.cjs` | Passed (other tables, after the arrow-key change). |

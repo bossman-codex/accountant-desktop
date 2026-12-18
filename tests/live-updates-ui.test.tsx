@@ -121,7 +121,12 @@ describe("live updates on screen", () => {
       create: vi.fn(),
       update,
     });
-    await screen.findByRole("heading", { name: "Fictional Customer" });
+    // The first record load can be slow while the whole suite runs at once.
+    await screen.findByRole(
+      "heading",
+      { name: "Fictional Customer" },
+      { timeout: 5000 },
+    );
     await user.click(screen.getByRole("button", { name: "Edit" }));
     const dialog = await screen.findByRole("dialog", { name: "Edit customer" });
     await user.type(within(dialog).getByLabelText(/Phone/), "0100 000 000");

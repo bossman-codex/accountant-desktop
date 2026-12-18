@@ -46,6 +46,33 @@ export interface DataTableProps<Row> {
   className?: string;
   /** Optional semantic table footer. It is outside the interactive row body. */
   footer?: ReactNode;
+  /**
+   * Shows the rows in labelled groups, in the order given. Sorting applies
+   * within each group. Rows whose group is not listed are left out, so give
+   * every row a group.
+   */
+  groups?: DataTableGroups<Row>;
+}
+
+export interface DataTableGroup {
+  id: string;
+  label: string;
+  /**
+   * A heading above the group, shown once where it changes from the group
+   * before (for example "Current assets" over several asset groups).
+   */
+  section?: string;
+  /** Right-aligned content in the last column of the heading (a subtotal). */
+  summary?: ReactNode;
+  /** Controls after the label, such as an Add button. */
+  actions?: ReactNode;
+}
+
+export interface DataTableGroups<Row> {
+  of: (row: Row) => string;
+  list: readonly DataTableGroup[];
+  /** Keep headings of groups with no rows, so their actions stay reachable. */
+  showEmpty?: boolean;
 }
 
 /**
@@ -60,6 +87,21 @@ function fromOwnControl(target: EventTarget | null): boolean {
       "button, a, input, select, textarea, label, [role='button'], [role='menuitem'], [role='checkbox']",
     )
   );
+}
+
+/** Rows in display order: by group, then by the active sort within each. */
+function orderByGroup<Row>(
+  rows: readonly Row[],
+  groups: DataTableGroups<Row> | undefined,
+): { group: DataTableGroup; rows: Row[] }[] | null {
+  if (!groups) return null;
+  const buckets = new Map<string, Row[]>(
+    groups.list.map((group) => [group.id, []]),
+  );
+  for (const row of rows) buckets.get(groups.of(row))?.push(row);
+  return groups.list
+    .map((group) => ({ group, rows: buckets.get(group.id) ?? [] }))
+    .filter((entry) => groups.showEmpty || entry.rows.length > 0);
 }
 
 function compare(a: unknown, b: unknown): number {
@@ -98,6 +140,7 @@ export function DataTable<Row>({
   defaultSort,
   className,
   footer,
+  groups,
 }: DataTableProps<Row>) {
   const [internalSort, setInternalSort] = useState<SortState | null>(
     defaultSort ?? null,
@@ -110,7 +153,7 @@ export function DataTable<Row>({
     onSortChange?.(next);
   };
 
-  const sortedRows = (() => {
+  const unGroupedRows = (() => {
     if (!activeSort) return rows;
     const column = columns.find((c) => c.key === activeSort.key);
     if (!column?.value) return rows;
@@ -120,6 +163,11 @@ export function DataTable<Row>({
       (a, b) => compare(accessor(a), accessor(b)) * direction,
     );
   })();
+  const grouped = orderByGroup(unGroupedRows, groups);
+  // Keyboard order follows what is on screen: group by group.
+  const sortedRows = grouped
+    ? grouped.flatMap((entry) => entry.rows)
+    : unGroupedRows;
 
   const selectedIndex = sortedRows.findIndex(
     (row) => rowKey(row) === selectedKey,
@@ -144,7 +192,18 @@ export function DataTable<Row>({
 
   const onKeyDown = (event: KeyboardEvent<HTMLTableSectionElement>) => {
     if (sortedRows.length === 0) return;
-    const current = selectedIndex >= 0 ? selectedIndex : -1;
+    // Move from the row that has focus; a table that only opens records (no
+    // onSelect) has no selected row to count from.
+    const focusedRow =
+      event.target instanceof Element
+        ? event.target.closest("tr[data-row]")
+        : null;
+    const focusedIndex = focusedRow
+      ? Array.from(
+          bodyRef.current?.querySelectorAll("tr[data-row]") ?? [],
+        ).indexOf(focusedRow)
+      : -1;
+    const current = focusedIndex >= 0 ? focusedIndex : selectedIndex;
     switch (event.key) {
       case "ArrowDown":
         event.preventDefault();
@@ -182,7 +241,112 @@ export function DataTable<Row>({
         ? "table__cell--center"
         : "";
 
-  const showEmpty = !loading && sortedRows.length === 0;
+  const showEmpty =
+    !loading &&
+    sortedRows.length === 0 &&
+    !(grouped && grouped.length > 0);
+
+  const renderRow = (row: Row, index: number) => {
+    const key = rowKey(row);
+    const selected = key === selectedKey;
+    return (
+      <tr
+        key={key}
+        role="row"
+        data-row={key}
+        className={[
+          "table__row",
+          selected ? "table__row--selected" : "",
+          onActivate ? "table__row--openable" : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        aria-selected={selected}
+        tabIndex={index === tabStopIndex ? 0 : -1}
+        onClick={(event) => {
+          // A tick box, row action or link inside the row is its own
+          // control: it must not also open the record.
+          if (fromOwnControl(event.target)) return;
+          onSelect?.(key, row);
+          onActivate?.(key, row);
+        }}
+        onDoubleClick={(event) => {
+          if (fromOwnControl(event.target)) return;
+          onActivate?.(key, row);
+        }}
+      >
+        {columns.map((column) => (
+          <td
+            key={column.key}
+            role="gridcell"
+            className={[
+              "table__cell",
+              alignClass(column),
+              column.numeric ? "num" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          >
+            {column.render
+              ? column.render(row)
+              : (column.value?.(row) ?? "")}
+          </td>
+        ))}
+      </tr>
+    );
+  };
+
+  const renderGroups = () => {
+    let index = 0;
+    let section: string | undefined;
+    return grouped!.flatMap(({ group, rows: groupRows }) => {
+      const out: ReactNode[] = [];
+      if (group.section && group.section !== section)
+        out.push(
+          <tr
+            key={`section:${group.id}`}
+            role="row"
+            className="table__section-row"
+          >
+            <th role="rowheader" scope="rowgroup" colSpan={columns.length}>
+              {group.section}
+            </th>
+          </tr>,
+        );
+      section = group.section;
+      const withSummary = group.summary !== undefined && columns.length > 1;
+      out.push(
+        <tr
+          key={`group:${group.id}`}
+          role="row"
+          className="table__group-row"
+          data-group={group.id}
+        >
+          <th
+            role="rowheader"
+            scope="rowgroup"
+            colSpan={withSummary ? columns.length - 1 : columns.length}
+            className="table__group-label"
+          >
+            <div className="table__group-heading">
+              <span className="table__group-name">{group.label}</span>
+              <span className="table__group-count">{groupRows.length}</span>
+              {group.actions ? (
+                <span className="table__group-actions">{group.actions}</span>
+              ) : null}
+            </div>
+          </th>
+          {withSummary ? (
+            <td role="gridcell" className="table__group-summary num">
+              {group.summary}
+            </td>
+          ) : null}
+        </tr>,
+      );
+      for (const row of groupRows) out.push(renderRow(row, index++));
+      return out;
+    });
+  };
 
   return (
     <div className={["table-region", className].filter(Boolean).join(" ")}>
@@ -255,55 +419,7 @@ export function DataTable<Row>({
           </tr>
         </thead>
         <tbody ref={bodyRef} className="table__body" onKeyDown={onKeyDown}>
-          {sortedRows.map((row, index) => {
-            const key = rowKey(row);
-            const selected = key === selectedKey;
-            return (
-              <tr
-                key={key}
-                role="row"
-                data-row={key}
-                className={[
-                  "table__row",
-                  selected ? "table__row--selected" : "",
-                  onActivate ? "table__row--openable" : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-                aria-selected={selected}
-                tabIndex={index === tabStopIndex ? 0 : -1}
-                onClick={(event) => {
-                  // A tick box, row action or link inside the row is its own
-                  // control: it must not also open the record.
-                  if (fromOwnControl(event.target)) return;
-                  onSelect?.(key, row);
-                  onActivate?.(key, row);
-                }}
-                onDoubleClick={(event) => {
-                  if (fromOwnControl(event.target)) return;
-                  onActivate?.(key, row);
-                }}
-              >
-                {columns.map((column) => (
-                  <td
-                    key={column.key}
-                    role="gridcell"
-                    className={[
-                      "table__cell",
-                      alignClass(column),
-                      column.numeric ? "num" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                  >
-                    {column.render
-                      ? column.render(row)
-                      : (column.value?.(row) ?? "")}
-                  </td>
-                ))}
-              </tr>
-            );
-          })}
+          {grouped && !loading ? renderGroups() : sortedRows.map(renderRow)}
           {loading ? (
             <tr className="table__status-row">
               <td colSpan={columns.length}>

@@ -19,7 +19,7 @@ import {
 import { useIdentity } from "../app/identity";
 import { moduleRoute, navigate, recordRoute } from "../app/router";
 import { useWorkingPeriod } from "../app/working-period";
-import { amount, money, shortDate, sourceLabel } from "../books/format";
+import { amount, money, shortDate, sourceLabel, sum } from "../books/format";
 import { useReport } from "../books/hooks";
 import { Button } from "../components/Button";
 import { EmptyState } from "../components/EmptyState";
@@ -39,6 +39,7 @@ import { naturalAmount } from "../reports/report-sheets";
 import {
   DataTable,
   type DataTableColumn,
+  type DataTableGroup,
   type SortState,
 } from "../ui/DataTable";
 import { Dialog } from "../ui/Dialog";
@@ -122,6 +123,58 @@ const categoryLabel = (
     ? account.accountSubtype.replace(/_/g, " ")
     : ACCOUNT_TYPE_LABELS[account.accountType]!);
 
+/** Group id for accounts whose type is missing or no longer offered. */
+const NO_TYPE = "no-type";
+
+/** The group an account is listed under: its type within its class. */
+export const accountGroupOf = (
+  account: Pick<Account, "accountType" | "accountSubtype">,
+): string =>
+  ACCOUNT_CATEGORY_OPTIONS[account.accountType].some(
+    (option) => option.value === account.accountSubtype,
+  )
+    ? account.accountSubtype!
+    : NO_TYPE;
+
+/*
+ * Balance-sheet classes are headed Current / Non-current the way the balance
+ * sheet reads. This follows the type names themselves (a fixed asset and a
+ * long-term liability are non-current); it is presentation only and does not
+ * change how any report classifies an account.
+ */
+const NON_CURRENT_TYPES = new Set(["fixed_asset", "long_term_liability"]);
+const SECTION_LABELS: Partial<
+  Record<AccountType, { current: string; nonCurrent: string }>
+> = {
+  asset: { current: "Current assets", nonCurrent: "Non-current assets" },
+  liability: {
+    current: "Current liabilities",
+    nonCurrent: "Non-current liabilities",
+  },
+};
+
+export function accountGroups(
+  accountClass: AccountType,
+): Omit<DataTableGroup, "summary" | "actions">[] {
+  const sections = SECTION_LABELS[accountClass];
+  return [
+    ...ACCOUNT_CATEGORY_OPTIONS[accountClass].map((option) => ({
+      id: option.value,
+      label: option.label,
+      section: sections
+        ? NON_CURRENT_TYPES.has(option.value)
+          ? sections.nonCurrent
+          : sections.current
+        : undefined,
+    })),
+    {
+      id: NO_TYPE,
+      label: "No type set",
+      section: sections ? "Other" : undefined,
+    },
+  ];
+}
+
 interface ListContext {
   search: string;
   accountClass: AccountType;
@@ -154,7 +207,8 @@ function AccountClassList() {
       sort: { key: "name", direction: "asc" },
     },
   );
-  const [creating, setCreating] = useState(false);
+  /** The new-account dialog, opened with a type already chosen or none. */
+  const [creating, setCreating] = useState<{ type?: string } | null>(null);
   const [postingOpen, setPostingOpen] = useState(false);
   const chart = useChart(orgKey);
   const settings = useQuery<AccountingSettings>(
@@ -222,6 +276,17 @@ function AccountClassList() {
     [all, context.accountClass, context.status, needle],
   );
 
+  const balanceOf = (account: Account): string => {
+    const balance = visibleBalances.get(account.id);
+    return balance ? naturalAmount(balance) : "0";
+  };
+  const balanceText = (value: () => string) =>
+    visibleBalanceQuery.status === "loading"
+      ? "…"
+      : visibleBalanceQuery.status === "error"
+        ? "—"
+        : money(value());
+  // The type is the group heading, so the table needs only name and balance.
   const columns: DataTableColumn<Account>[] = [
     {
       key: "name",
@@ -230,25 +295,44 @@ function AccountClassList() {
       sortable: true,
     },
     {
-      key: "type",
-      header: "Type",
-      value: categoryLabel,
-      sortable: true,
-      width: "15rem",
-    },
-    {
       key: "balance",
       header: "Balance",
       numeric: true,
       width: "12rem",
-      render: (account) => {
-        if (visibleBalanceQuery.status === "loading") return "…";
-        if (visibleBalanceQuery.status === "error") return "—";
-        const balance = visibleBalances.get(account.id);
-        return money(balance ? naturalAmount(balance) : "0");
-      },
+      render: (account) => balanceText(() => balanceOf(account)),
     },
   ];
+  const groupRows = new Map<string, Account[]>();
+  for (const account of classRows) {
+    const id = accountGroupOf(account);
+    groupRows.set(id, [...(groupRows.get(id) ?? []), account]);
+  }
+  // Every type stays visible while browsing the active chart, so an account
+  // can be added where it belongs; searches and other statuses show only hits.
+  const browsing = needle === "" && context.status === "active";
+  const groups: DataTableGroup[] = accountGroups(context.accountClass)
+    .filter((group) => group.id !== NO_TYPE || groupRows.has(NO_TYPE))
+    .map((group) => {
+      const rows = groupRows.get(group.id) ?? [];
+      return {
+        ...group,
+        summary: rows.length
+          ? balanceText(() => sum(rows.map(balanceOf)))
+          : undefined,
+        actions:
+          manage && browsing && group.id !== NO_TYPE ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={`Add ${group.label.toLocaleLowerCase()} account`}
+              onClick={() => setCreating({ type: group.id })}
+            >
+              <Icon name="plus" />
+              Add
+            </Button>
+          ) : undefined,
+      };
+    });
   const counts = new Map<AccountType, number>(
     ACCOUNT_TYPES.map((type) => [
       type,
@@ -287,7 +371,7 @@ function AccountClassList() {
             <Button
               variant="primary"
               size="sm"
-              onClick={() => setCreating(true)}
+              onClick={() => setCreating({})}
             >
               <Icon name="plus" />
               New account
@@ -365,12 +449,21 @@ function AccountClassList() {
         ) : (
           <DataTable
             label={`${CLASS_TABS.find((tab) => tab.id === context.accountClass)?.label ?? "Accounts"} accounts`}
+            className="table-region--dense"
             columns={columns}
             rows={classRows}
+            groups={{ of: accountGroupOf, list: groups, showEmpty: browsing }}
             rowKey={(account) => account.id}
             onActivate={(id) => navigate(recordRoute("accounts", id))}
             loading={chart.status === "loading"}
-            sort={context.sort}
+            // A remembered sort on a column that is gone (Type) falls back to
+            // name order within each group.
+            sort={
+              context.sort &&
+              columns.some((column) => column.key === context.sort!.key)
+                ? context.sort
+                : { key: "name", direction: "asc" }
+            }
             onSortChange={(sort) =>
               setContext((current) => ({ ...current, sort }))
             }
@@ -406,7 +499,7 @@ function AccountClassList() {
                     <Button
                       size="sm"
                       variant="primary"
-                      onClick={() => setCreating(true)}
+                      onClick={() => setCreating({})}
                     >
                       New account
                     </Button>
@@ -420,12 +513,13 @@ function AccountClassList() {
       {manage ? (
         <>
           <AccountDialog
-            open={creating}
+            open={creating !== null}
             initialClass={context.accountClass}
+            initialType={creating?.type}
             accounts={all}
-            onClose={() => setCreating(false)}
+            onClose={() => setCreating(null)}
             onSaved={(account) => {
-              setCreating(false);
+              setCreating(null);
               navigate(recordRoute("accounts", account.id));
             }}
           />
@@ -774,6 +868,7 @@ type AccountField = "name" | "accountClass" | "category";
 function AccountDialog({
   open,
   initialClass,
+  initialType,
   account,
   accounts,
   onClose,
@@ -782,6 +877,8 @@ function AccountDialog({
 }: {
   open: boolean;
   initialClass: AccountType;
+  /** A new account's type, when it was added from that type's group. */
+  initialType?: string;
   account?: Account;
   accounts: readonly Account[];
   onClose: () => void;
@@ -814,9 +911,12 @@ function AccountDialog({
     const nextClass = account?.accountType ?? initialClass;
     setName(account?.name ?? "");
     setAccountClass(nextClass);
+    const offered = ACCOUNT_CATEGORY_OPTIONS[nextClass];
     setCategory(
       account?.accountSubtype ??
-        ACCOUNT_CATEGORY_OPTIONS[nextClass][0]?.value ??
+        (offered.some((option) => option.value === initialType)
+          ? initialType!
+          : offered[0]?.value) ??
         "",
     );
     setParentId(account?.parentAccountId ?? null);
@@ -824,7 +924,7 @@ function AccountDialog({
     setMore(Boolean(account?.parentAccountId || account?.description));
     setErrors({});
     setFailure(null);
-  }, [open, start, initialClass]);
+  }, [open, start, initialClass, initialType]);
 
   const parentOptions: EntityOption[] = accounts
     .filter(

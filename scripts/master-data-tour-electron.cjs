@@ -11,6 +11,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const assert = require("node:assert/strict");
+const { randomUUID } = require("node:crypto");
 const { launch } = require("./lab-tour-electron.cjs");
 const harness = require("./phase3-test-api.cjs");
 
@@ -460,185 +461,262 @@ async function scenarioSuppliers() {
 }
 
 /**
- * STALE: the New account dialog now asks for Account name / Category / Type --
- * codes are system-assigned and there is no parent field -- so the account
- * creation, hierarchy and duplicate-code steps below no longer match the
- * product. That is a chart-of-accounts change made outside the test-recovery
- * phase, not seed fallout, and rewriting these steps would mean guessing at
- * behaviour. The bank-account dependency step above has been updated for the
- * seeded chart and passes.
+ * The chart of accounts, grouped by type within each class, then a bank account
+ * linked to one of its ledger accounts.
+ *
+ * Test-operator setup through the API: one accounting period for the current
+ * month and one posted journal, so the group subtotals are checked against
+ * real, non-zero balances, including a contra account (accumulated
+ * depreciation, a credit balance inside Fixed asset). Everything a person does
+ * runs through the desktop UI.
  */
 async function scenarioAccountsAndBanks() {
-  const app = await open();
+  const login = await json("/auth/login", {
+    method: "POST",
+    body: JSON.stringify(OWNER),
+  });
+  assert.equal(login.status, 200, "operator sign-in");
+  const token = login.body.data.token;
+  const organizationId = login.body.data.organizations[0].id;
+  const authed = (pathname, init = {}) =>
+    json(pathname, {
+      ...init,
+      headers: { authorization: `Bearer ${token}` },
+    });
+  const chart = await authed(
+    `/accounts?organizationId=${organizationId}&limit=500`,
+  );
+  assert.equal(chart.status, 200, "chart listed");
+  const byName = (name) => {
+    const found = chart.body.data.accounts.find((a) => a.name === name);
+    assert(found, `starter account ${name}`);
+    return found.id;
+  };
+  const now = new Date();
+  const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const day = `${month}-01`;
+  const period = await authed("/accounting-periods", {
+    method: "POST",
+    body: JSON.stringify({
+      organizationId,
+      name: "Tour month",
+      startDate: day,
+      endDate: `${month}-${String(lastDay).padStart(2, "0")}`,
+    }),
+  });
+  assert.equal(period.status, 201, `period: ${JSON.stringify(period.body)}`);
+  const line = (name, debit, credit) => ({
+    accountId: byName(name),
+    debit,
+    credit,
+  });
+  const journal = await authed("/journals", {
+    method: "POST",
+    body: JSON.stringify({
+      organizationId,
+      requestId: randomUUID(),
+      transactionDate: day,
+      postingDate: day,
+      description: "Tour opening position",
+      reference: "TOUR-OPEN",
+      lines: [
+        line("Main Bank", "1000.50", "0"),
+        line("Cash", "99.50", "0"),
+        line("Property & Equipment", "5000.00", "0"),
+        line("Accumulated Depreciation", "0", "1200.00"),
+        line("Owner's Capital", "0", "3900.00"),
+        line("Loans Payable", "0", "1000.00"),
+      ],
+    }),
+  });
+  assert.equal(journal.status, 201, `journal: ${JSON.stringify(journal.body)}`);
+  const posted = await authed(`/journals/${journal.body.data.journalId}/post`, {
+    method: "POST",
+    body: JSON.stringify({ organizationId }),
+  });
+  assert.equal(posted.status, 200, `post: ${JSON.stringify(posted.body)}`);
+  const codes = chart.body.data.accounts.map((a) => a.code);
+
+  const app = await open("1440x900");
   try {
     await app.signIn(OWNER);
-    // A new company is seeded with a starter chart of accounts, so a bank
-    // account can be mapped straight away: the ledger-account picker is offered
-    // rather than the "no ledger accounts" dependency state, which now only
-    // appears for a company whose chart has been emptied.
-    await app.navigateTo("Banking", "Bank Accounts");
-    await app.waitFor(LIST_READY, "bank accounts");
-    await app.click("button", "New bank account");
-    await app.waitFor(
-      "!!document.querySelector('[role=dialog]')",
-      "bank account dialog",
-    );
-    const dialog = await app.evaluate(
-      "document.querySelector('[role=dialog]').textContent",
-    );
-    assert.doesNotMatch(
-      dialog,
-      /No ledger accounts are available/,
-      "the seeded chart is available",
-    );
-    await app.waitFor(
-      "[...document.querySelectorAll('[role=dialog] label')].some((l) => l.textContent.startsWith('Ledger account') && l.control)",
-      "ledger account picker",
-    );
-    await app.shot("p4-banks-01-dependency");
-    await app.key("Escape");
-    await app.noDialog();
     await app.navigateTo("Accounting", "Chart of Accounts");
     await app.waitFor(
       "document.querySelector('main h1')?.textContent === 'Chart of accounts'",
-      "routed to accounts",
+      "chart of accounts",
     );
-    // Create accounts.
-    const create = async (code, name, type, parentSearch) => {
-      await app.click("button", "New account");
-      await app.waitFor("!!document.querySelector('[role=dialog]')", "dialog");
-      await app.setField("Account code", code, "[role=dialog]");
-      await app.setField("Account name", name, "[role=dialog]");
-      await app.selectOption("Type", type);
-      if (parentSearch) {
-        await app.evaluate(
-          "[...document.querySelectorAll('[role=dialog] label')].find((l) => l.textContent.startsWith('Parent account')).control.focus()",
-        );
-        await app.typeText(parentSearch);
-        await pause(80);
-        await app.key("Enter");
-      }
-      await app.submit();
-      await app.waitFor(
-        `document.querySelector('main h1')?.textContent === ${JSON.stringify(name)}`,
-        "account record " + code,
-      );
+    await app.click("[role=tab]", "Assets");
+    const GRID = "[role=grid][aria-label='Assets accounts']";
+    const groupsReady = (grid) =>
+      `!!document.querySelector(${JSON.stringify(grid)}) && !document.querySelector('[aria-busy=true]') && document.querySelectorAll(${JSON.stringify(grid + " .table__group-row")}).length > 0 && ![...document.querySelectorAll(${JSON.stringify(grid + " .table__group-summary")})].some((c) => c.textContent === '…')`;
+    await app.waitFor(groupsReady(GRID), "grouped assets");
+    /** What the grouped table shows, in screen order. */
+    const layout = (grid) =>
+      app.evaluate(`(() => {
+        const out = { sections: [], groups: [] };
+        let group = null;
+        for (const tr of document.querySelectorAll(${JSON.stringify(grid + " tbody tr")})) {
+          if (tr.classList.contains('table__section-row')) out.sections.push(tr.textContent);
+          else if (tr.classList.contains('table__group-row')) {
+            group = {
+              id: tr.dataset.group,
+              name: tr.querySelector('.table__group-name').textContent,
+              count: Number(tr.querySelector('.table__group-count').textContent),
+              subtotal: tr.querySelector('.table__group-summary')?.textContent ?? null,
+              rows: [],
+            };
+            out.groups.push(group);
+          } else if (tr.dataset.row && group)
+            group.rows.push([...tr.cells].map((c) => c.textContent));
+        }
+        return out;
+      })()`);
+    const cents = (text) => {
+      const negative = /^\(.*\)$/.test(text);
+      const value = Math.round(Number(text.replace(/[(),]/g, "")) * 100);
+      return negative ? -value : value;
     };
-    await create("1000", "Cash at bank", "asset");
-    assert.equal(
-      await app.detail("Normal balance"),
-      "Debit",
-      "debit suggested for an asset",
-    );
-    assert.equal(await app.detail("Type"), "Asset");
-    await app.click("button", "Chart of accounts");
-    await app.waitFor(LIST_READY, "chart");
-    await create("4000", "Sales revenue", "revenue");
-    assert.equal(await app.detail("Normal balance"), "Credit");
-    await app.click("button", "Chart of accounts");
-    await app.waitFor(LIST_READY, "chart");
-    await create("1010", "Petty cash", "asset", "1000");
-    assert.match(await app.detail("Parent account"), /1000 — Cash at bank/);
-    await app.shot("p4-accounts-01-sub-account");
-    // Parent shows its sub-accounts.
-    await app.click("a", "1000 — Cash at bank");
-    await app.waitFor(
-      "document.querySelector('main h1')?.textContent === 'Cash at bank'",
-      "parent record",
-    );
-    await app.waitFor(
-      "document.body.innerText.includes('Sub-accounts') && document.body.innerText.includes('1010')",
-      "sub-accounts listed",
-    );
-    await app.click("button", "Chart of accounts");
-    await app.waitFor(LIST_READY, "chart");
-    // Duplicate code.
-    await app.click("button", "New account");
-    await app.setField("Account code", "1000", "[role=dialog]");
-    await app.setField("Account name", "Duplicate", "[role=dialog]");
-    await app.selectOption("Type", "asset");
-    await app.submit();
-    await app.waitFor(
-      "!!document.querySelector('[role=dialog] .field__error')",
-      "conflict",
-    );
-    assert.equal(
-      await app.evaluate(
-        "document.querySelector('[role=dialog] .field__error').textContent",
-      ),
-      "An account with this code already exists.",
-    );
-    await app.click("[role=dialog] button", "Cancel");
-    await app.noDialog();
-    // Table: three accounts ordered by code; filter and search.
+    const checkSubtotals = (shown) => {
+      for (const group of shown.groups) {
+        assert.equal(group.count, group.rows.length, `${group.name} count`);
+        if (!group.rows.length) {
+          assert.equal(group.subtotal, null, `${group.name} has no subtotal`);
+          continue;
+        }
+        assert.equal(
+          cents(group.subtotal),
+          group.rows.reduce((total, row) => total + cents(row[1]), 0),
+          `${group.name} subtotal adds its rows`,
+        );
+      }
+    };
+
+    const assets = await layout(GRID);
+    assert.deepEqual(assets.sections, ["Current assets", "Non-current assets"]);
     assert.deepEqual(
-      (await app.rowsText()).map((t) => t.slice(0, 4)),
-      ["1000", "1010", "4000"],
+      assets.groups.map((g) => g.name),
+      [
+        "Cash",
+        "Bank",
+        "Accounts receivable",
+        "Inventory",
+        "Other current asset",
+        "Fixed asset",
+      ],
     );
-    await app.shot("p4-accounts-02-chart");
-    await app.selectOption("Type", "revenue", "#workspace");
+    const group = (shown, id) => shown.groups.find((g) => g.id === id);
+    assert.equal(group(assets, "cash").subtotal, "99.50");
+    assert.equal(group(assets, "bank").subtotal, "1,000.50");
+    assert.deepEqual(group(assets, "fixed_asset").rows, [
+      ["Accumulated Depreciation", "(1,200.00)"],
+      ["Property & Equipment", "5,000.00"],
+    ]);
+    assert.equal(group(assets, "fixed_asset").subtotal, "3,800.00");
+    checkSubtotals(assets);
+    // The class total still comes from the balance sheet, and agrees.
     await app.waitFor(
-      "document.querySelectorAll('tr[data-row]').length === 1",
-      "type filter",
+      `[...document.querySelectorAll(${JSON.stringify(GRID + " tfoot")})].some((f) => f.textContent.includes('Total Assets') && f.textContent.includes('4,900.00'))`,
+      "Total Assets from the balance sheet",
     );
-    await app.click("button", "Clear filters");
+    const tableText = await app.evaluate(
+      `document.querySelector(${JSON.stringify(GRID)}).innerText`,
+    );
+    for (const code of codes)
+      assert(!tableText.includes(code), `account code ${code} is not shown`);
+    await app.auditIds("grouped chart");
+    await app.shot("p4-accounts-01-grouped-assets");
+
+    // Add an account from its type's heading: the type is already chosen.
+    await app.click("button", "Add inventory account");
     await app.waitFor(
-      "document.querySelectorAll('tr[data-row]').length === 3",
-      "filters cleared",
+      "document.querySelector('[role=dialog]')?.innerText.includes('New account')",
+      "new account dialog",
     );
+    const chosen = await app.evaluate(`(() => {
+      const select = (text) => [...document.querySelectorAll('[role=dialog] label')].find((l) => l.textContent.replace('*', '').trim() === text)?.control?.value;
+      return { category: select('Category'), type: select('Type') };
+    })()`);
+    assert.deepEqual(chosen, { category: "asset", type: "inventory" });
+    await app.setField("Account name", "Tour Stock Room");
+    await app.shot("p4-accounts-02-add-from-group");
+    await app.click("[role=dialog] button", "Create account");
+    await app.waitFor(
+      "document.querySelector('main h1')?.textContent === 'Tour Stock Room'",
+      "new account record",
+    );
+    await app.click("button", "Chart of accounts");
+    await app.waitFor(groupsReady(GRID), "chart again");
+    assert.deepEqual(
+      group(await layout(GRID), "inventory").rows.map((r) => r[0]),
+      ["Inventory", "Tour Stock Room"],
+      "listed under its type",
+    );
+
+    // Searching shows only matching types, and nothing to add.
     await app.evaluate("document.querySelector('input[type=search]').focus()");
-    await app.typeText("petty");
+    await app.typeText("stock");
     await app.waitFor(
-      "document.querySelectorAll('tr[data-row]').length === 1",
+      `document.querySelectorAll(${JSON.stringify(GRID + " tr[data-row]")}).length === 1`,
       "search",
     );
+    const found = await layout(GRID);
+    assert.deepEqual(found.groups.map((g) => g.name), ["Inventory"]);
+    assert.equal(
+      await app.evaluate(
+        `document.querySelectorAll(${JSON.stringify(GRID + " .table__group-actions button")}).length`,
+      ),
+      0,
+    );
     await app.key("Escape");
-    await app.click("button.table__sort", "Account");
-    assert.match((await app.rowsText())[0], /Cash at bank/);
-    // Activating a chart row drills into that account's ledger (ERP navigation);
-    // the account record itself is opened from its route.
-    await app.click("tr[data-row] td", "Sales revenue");
-    await app.focus("tr[aria-selected=true]");
+    await app.waitFor(groupsReady(GRID), "search cleared");
+
+    // Arrow keys walk the accounts in the order shown; Enter opens one.
+    await app.focus(`${GRID} tr[data-row]`);
+    await app.key("ArrowDown");
+    assert.match(
+      await app.evaluate("document.activeElement.textContent"),
+      /^Main Bank/,
+    );
     await app.key("Enter");
     await app.waitFor(
-      "location.hash.startsWith('#/ledger/')",
-      "ledger drill-down",
+      "document.querySelector('main h1')?.textContent === 'Main Bank'",
+      "opened from the keyboard",
     );
-    const accountId = decodeURIComponent(
-      await app.evaluate("location.hash.split('/')[2] ?? ''"),
-    );
-    await app.go(
-      `#/accounts/${accountId}`,
-      "document.querySelector('main h1')?.textContent === 'Sales revenue'",
-    );
-    assert.equal(
-      await app.evaluate("!!document.querySelector('[role=toolbar]')"),
-      false,
-      "no edit actions: the API has none",
-    );
-    await app.auditIds("account record");
+    await app.click("button", "Chart of accounts");
+    await app.waitFor(groupsReady(GRID), "back on the chart");
 
-    // Bank account creation now that a ledger account exists.
-    await app.go("#/bank-accounts", LIST_READY);
+    // Liabilities read Current / Non-current too.
+    await app.click("[role=tab]", "Liabilities");
+    const LIABILITIES = "[role=grid][aria-label='Liabilities accounts']";
+    await app.waitFor(groupsReady(LIABILITIES), "grouped liabilities");
+    const liabilities = await layout(LIABILITIES);
+    assert.deepEqual(liabilities.sections, [
+      "Current liabilities",
+      "Non-current liabilities",
+    ]);
+    assert.equal(group(liabilities, "long_term_liability").subtotal, "1,000.00");
+    checkSubtotals(liabilities);
+    await app.shot("p4-accounts-03-grouped-liabilities");
+
+    // A bank account linked to the seeded Main Bank ledger account.
+    await app.navigateTo("Banking", "Bank Accounts");
+    await app.waitFor(LIST_READY, "bank accounts");
     await app.click("button", "New bank account");
     await app.waitFor(
       "!!document.querySelector('[role=dialog] form')",
       "bank form",
     );
-    await app.setField(
-      "Account name",
-      "Main operating account",
-      "[role=dialog]",
-    );
+    await app.setField("Account name", "Main operating account", "[role=dialog]");
     await app.setField("Bank", "Fictional Bank", "[role=dialog]");
     await app.setField("Account number", "0011223344", "[role=dialog]");
     await app.evaluate(
       "[...document.querySelectorAll('[role=dialog] label')].find((l) => l.textContent.startsWith('Ledger account')).control.focus()",
     );
-    await app.typeText("cash at");
+    await app.typeText("main bank");
     await pause(80);
     await app.key("Enter");
-    await app.shot("p4-banks-02-create");
+    await app.shot("p4-banks-01-create");
     await app.submit();
     await app.waitFor(
       "document.querySelector('main h1')?.textContent === 'Main operating account'",
@@ -650,16 +728,15 @@ async function scenarioAccountsAndBanks() {
       "number masked by the API",
     );
     await app.waitFor(
-      "[...document.querySelectorAll('.detail-list__row dd')].some((d) => d.textContent.includes('1000 — Cash at bank'))",
+      "[...document.querySelectorAll('.detail-list__row dd')].some((d) => d.textContent.includes('Main Bank'))",
       "ledger resolved",
     );
     await app.auditIds("bank account record");
-    await app.shot("p4-banks-03-record");
     await app.click("button", "Bank accounts");
     await app.waitFor(LIST_READY, "list");
     assert.match(
       (await app.rowsText())[0],
-      /Main operating account.*Fictional Bank.*\*\*\*\*3344.*1000 — Cash at bank/,
+      /Main operating account.*Fictional Bank.*\*\*\*\*3344.*Main Bank/,
     );
     assert.deepEqual(app.problems(), []);
   } finally {
@@ -1095,12 +1172,14 @@ async function scenarioSizes() {
       scenarioCustomers,
     ],
     ["suppliers: create → record → edit → search", scenarioSuppliers],
-    // Disabled: see the note on scenarioAccountsAndBanks. The chart of
-    // accounts dialog changed shape outside this phase.
-    // ["chart of accounts + bank accounts: …", scenarioAccountsAndBanks],
     [
       "accounting periods: validation → create → chronological → no close actions",
       scenarioPeriods,
+    ],
+    // After periods: its setup adds an accounting period of its own.
+    [
+      "chart of accounts: grouped by type with subtotals → add from a group → search → keyboard; bank account on a seeded ledger account",
+      scenarioAccountsAndBanks,
     ],
     [
       "settings: company identity persists; users & access lists real members",

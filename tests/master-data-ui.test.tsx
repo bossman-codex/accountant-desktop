@@ -1103,6 +1103,230 @@ describe("chart of accounts workspace", () => {
       description: null,
     });
   });
+
+  describe("grouped by type", () => {
+    const ASSETS = [
+      account(11, { name: "Delivery van", accountSubtype: "fixed_asset" }),
+      account(12, { name: "Petty cash", accountSubtype: "cash" }),
+      account(13, { name: "Main bank", accountSubtype: "bank" }),
+      account(14, { name: "Second bank", accountSubtype: "bank" }),
+      account(15, { name: "Unsorted asset", accountSubtype: null }),
+    ];
+    const balances: Record<string, string> = {
+      "Delivery van": "500",
+      "Petty cash": "10",
+      "Main bank": "20.25",
+      "Second bank": "0.75",
+      "Unsorted asset": "5",
+    };
+    const ledgerWithBalances = () => {
+      const ledger = fakeLedger();
+      const rows = ASSETS.map((value) =>
+        reportBalance(value, balances[value.name]!),
+      );
+      ledger.report = vi.fn((request) => {
+        const base = {
+          currencyCode: "XTS",
+          generatedAt: "2026-10-05T00:00:00Z",
+          reviewReasons: [],
+        };
+        if (request.report === "balance-sheet")
+          return Promise.resolve(
+            ok({
+              ...base,
+              name: "balance-sheet",
+              data: {
+                accounts: rows,
+                totals: {
+                  totalAssets: "536",
+                  totalLiabilities: "0",
+                  totalEquity: "0",
+                  liabilitiesAndEquity: "0",
+                  difference: "536",
+                  isBalanced: false,
+                },
+                unclosedRevenueExpenseBalance: "0",
+                currentEarningsAddedToEquity: false,
+              },
+            }),
+          );
+        if (request.report === "profit-loss")
+          return Promise.resolve(
+            ok({
+              ...base,
+              name: "profit-loss",
+              data: {
+                accounts: [],
+                totals: { revenue: "0", expense: "0", netProfit: "0" },
+              },
+            }),
+          );
+        return Promise.resolve(
+          ok({
+            ...base,
+            name: "trial-balance",
+            data: {
+              accounts: rows,
+              totals: {
+                totalDebit: "536",
+                totalCredit: "0",
+                difference: "536",
+                isBalanced: false,
+              },
+            },
+          }),
+        );
+      }) as never;
+      return ledger;
+    };
+    const grid = () => screen.getByRole("grid", { name: "Assets accounts" });
+    const groupNames = () =>
+      Array.from(
+        grid().querySelectorAll(".table__group-row .table__group-name"),
+      ).map((cell) => cell.textContent);
+
+    it("lists each type under Current / Non-current headings in balance sheet order, with subtotals of its rows", async () => {
+      const data = fakeMasterData({
+        accounts: { list: () => Promise.resolve(page(ASSETS)) },
+      });
+      const { user } = mount("#/accounts", data, OWNER, [], {
+        ledger: ledgerWithBalances(),
+      });
+      await waitFor(() => expect(dataRows("Assets accounts")).toHaveLength(5));
+
+      expect(groupNames()).toEqual([
+        "Cash",
+        "Bank",
+        "Accounts receivable",
+        "Inventory",
+        "Other current asset",
+        "Fixed asset",
+        "No type set",
+      ]);
+      expect(
+        Array.from(grid().querySelectorAll(".table__section-row")).map(
+          (row) => row.textContent,
+        ),
+      ).toEqual(["Current assets", "Non-current assets", "Other"]);
+      // Rows sit under their own type, name order within it.
+      expect(
+        dataRows("Assets accounts").map(
+          (row) => row.querySelector("td")?.textContent,
+        ),
+      ).toEqual([
+        "Petty cash",
+        "Main bank",
+        "Second bank",
+        "Delivery van",
+        "Unsorted asset",
+      ]);
+      // The type is the heading; the table no longer repeats it per row.
+      expect(
+        within(grid())
+          .getAllByRole("columnheader")
+          .map((cell) => cell.textContent),
+      ).toEqual(["Account", "Balance"]);
+      // Subtotals add the listed rows exactly; empty types show none.
+      await waitFor(() =>
+        expect(
+          grid().querySelector("[data-group=bank] .table__group-summary")
+            ?.textContent,
+        ).toBe("21.00"),
+      );
+      expect(
+        grid().querySelector("[data-group=fixed_asset] .table__group-summary")
+          ?.textContent,
+      ).toBe("500.00");
+      expect(
+        grid().querySelector("[data-group=inventory] .table__group-summary"),
+      ).toBeNull();
+      expect(
+        screen.getByRole("row", { name: /Total Assets 536\.00/ }),
+      ).toBeTruthy();
+
+      // Arrow keys move through the accounts in the order shown.
+      dataRows("Assets accounts")[0]!.focus();
+      await user.keyboard("{ArrowDown}");
+      expect(document.activeElement?.textContent).toContain("Main bank");
+      await user.keyboard("{ArrowDown}{ArrowDown}");
+      expect(document.activeElement?.textContent).toContain("Delivery van");
+    });
+
+    it("adds an account from its type's heading with that type already chosen", async () => {
+      const data = fakeMasterData({
+        accounts: {
+          list: () => Promise.resolve(page(ASSETS)),
+          get: () => Promise.resolve(ok(account(19))),
+        },
+      });
+      const { user } = mount("#/accounts", data, OWNER, [], {
+        ledger: ledgerWithBalances(),
+      });
+      await waitFor(() => expect(dataRows("Assets accounts")).toHaveLength(5));
+      // Empty types keep their heading so an account can be added there.
+      await user.click(
+        screen.getByRole("button", { name: "Add inventory account" }),
+      );
+      const dialog = await screen.findByRole("dialog", { name: "New account" });
+      expect(
+        (
+          within(dialog).getByRole("combobox", {
+            name: "Category",
+          }) as HTMLSelectElement
+        ).value,
+      ).toBe("asset");
+      expect(
+        (within(dialog).getByRole("combobox", { name: "Type" }) as HTMLSelectElement)
+          .value,
+      ).toBe("inventory");
+      await user.type(within(dialog).getByLabelText(/Account name/), "Stock");
+      await user.click(
+        within(dialog).getByRole("button", { name: "Create account" }),
+      );
+      await screen.findByRole("heading", { name: "Ledger 19" });
+      expect(data.accounts.create).toHaveBeenLastCalledWith({
+        name: "Stock",
+        accountType: "asset",
+        accountSubtype: "inventory",
+        parentAccountId: null,
+        description: null,
+      });
+    });
+
+    it("shows only matching types while searching, and no Add buttons", async () => {
+      const data = fakeMasterData({
+        accounts: { list: () => Promise.resolve(page(ASSETS)) },
+      });
+      const { user } = mount("#/accounts", data, OWNER, [], {
+        ledger: ledgerWithBalances(),
+      });
+      await waitFor(() => expect(dataRows("Assets accounts")).toHaveLength(5));
+      expect(
+        within(grid()).getAllByRole("button", { name: /^Add .* account$/ }),
+      ).toHaveLength(6);
+      await user.type(
+        screen.getByRole("searchbox", { name: "Search Assets" }),
+        "bank",
+      );
+      await waitFor(() => expect(dataRows("Assets accounts")).toHaveLength(2));
+      expect(groupNames()).toEqual(["Bank"]);
+      expect(
+        within(grid()).queryAllByRole("button", { name: /^Add .* account$/ }),
+      ).toHaveLength(0);
+    });
+
+    it("offers no Add buttons to a role that cannot manage accounts", async () => {
+      const data = fakeMasterData({
+        accounts: { list: () => Promise.resolve(page(ASSETS)) },
+      });
+      mount("#/accounts", data, VIEWER, [], { ledger: ledgerWithBalances() });
+      await waitFor(() => expect(dataRows("Assets accounts")).toHaveLength(5));
+      expect(groupNames()).toContain("Inventory");
+      expect(
+        within(grid()).queryAllByRole("button", { name: /^Add .* account$/ }),
+      ).toHaveLength(0);
+    });
+  });
 });
 
 // ---- Bank accounts --------------------------------------------------------
